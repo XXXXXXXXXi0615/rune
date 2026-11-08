@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LIFE_LEDGER_CHANGED_EVENT } from '@/features/integration/appEntityReference';
 import { loadLifeLedgerReadModel, type LifeLedgerReadModel } from '@/features/lifeLedger/readModel';
@@ -43,10 +43,16 @@ function ItemList({ entries }: { entries: LifeLedgerEntry[] }) {
 
 /** Calendar > 生活 is a compact read projection. Item writes remain owned by
  * canonicalItemStore/Life Ledger; receipts and finance are not re-owned here. */
-export function LifeWorkspace() {
+export function LifeWorkspace({ date }: { date?: string } = {}) {
   const [model, setModel] = useState<LifeLedgerReadModel | null>(null);
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  const closeEditor = () => {
+    setEditorOpen(false);
+    requestAnimationFrame(() => addButton.current?.focus({ preventScroll: true }));
+  };
 
   const refresh = useCallback(() => {
     setLoading(true);
@@ -90,15 +96,15 @@ export function LifeWorkspace() {
       )}
 
       <footer className="compact-life-actions">
-        <button type="button" className="is-primary" onClick={() => setEditorOpen(true)}>＋ 加入物品</button>
+        <button type="button" className="is-primary" ref={addButton} onClick={() => setEditorOpen(true)}>＋ 加入物品</button>
         {items.length > 0 && <Link to="/objects/archive">查看全部檔案</Link>}
       </footer>
     </section>
 
-    {editorOpen && <ObjectMemoryEditor
-      onClose={() => setEditorOpen(false)}
+    {editorOpen && <ObjectMemoryEditor defaultDate={date}
+      onClose={closeEditor}
       onSaved={() => {
-        setEditorOpen(false);
+        closeEditor();
         refresh();
       }}
     />}

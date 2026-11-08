@@ -22,6 +22,7 @@ import './ObjectMemoryPage.css';
 
 interface EditorProps {
   object?: ObjectMemory;
+  defaultDate?: string;
   onClose: () => void;
   onSaved?: (id: string) => void;
 }
@@ -82,14 +83,14 @@ function isDirty(initial: Record<string, unknown>, current: Record<string, unkno
   return false;
 }
 
-export function ObjectMemoryEditor({ object, onClose, onSaved }: EditorProps) {
+export function ObjectMemoryEditor({ object, defaultDate, onClose, onSaved }: EditorProps) {
   const updateObject = useObjectMemoryStore((s) => s.updateObject);
 
   const isEdit = !!object;
   const nameRef = useRef<HTMLInputElement>(null);
 
   // Parse initial date values.
-  const initDate = object?.startDate ?? todayIso();
+  const initDate = object?.startDate ?? defaultDate ?? todayIso();
   const [initYear, initMonth, initDay] = parseIsoDateParts(initDate);
   const endInit = object?.endDate ?? '';
   const [endInitYear, endInitMonth, endInitDay] = endInit ? parseIsoDateParts(endInit) : [0, 0, 0];

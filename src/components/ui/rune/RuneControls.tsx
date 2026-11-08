@@ -40,7 +40,21 @@ export function RuneSegmentedControl({ items, value, onChange, label }: { items:
 }
 
 export function RuneSwitch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" className="rune-control rune-switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}><span className="rune-switch__thumb" aria-hidden="true" /></button>;
+  function toggle() {
+    try {
+      navigator.vibrate?.(8);
+    } catch {
+      // Vibration is optional and must never interrupt the toggle.
+    }
+    onChange(!checked);
+  }
+
+  return (
+    <button type="button" role="switch" className="rune-control rune-switch lg-switch"
+      aria-checked={checked} aria-label={label} disabled={disabled} onClick={toggle}>
+      <span className="rune-switch__thumb" aria-hidden="true" />
+    </button>
+  );
 }
 
 export function RuneSlider({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
