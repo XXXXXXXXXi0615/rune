@@ -1,0 +1,1349 @@
+diff --git a/src/components/calendar/CalendarEventEditor.tsx b/src/components/calendar/CalendarEventEditor.tsx
+--- a/src/components/calendar/CalendarEventEditor.tsx
++++ b/src/components/calendar/CalendarEventEditor.tsx
+@@ -29,7 +29,7 @@
+  const toggleAllDay=(value:boolean)=>{setPicker(null);if(value){timed.current={minute:minuteOfDay(draft.start),duration:draft.end-draft.start};const start=+dayStart(draft.start),end=+addDays(dayStart(draft.end-1),1);update({allDay:true,start,end});}else {const start=atMinute(localDateKey(new Date(draft.start)),timed.current.minute);update({allDay:false,start,end:start+timed.current.duration});}};
+  const field=picker?.startsWith('start')?'start':'end';const selected=new Date(draft[field]);const datePicker=picker?.endsWith('date');
+  const dateChange=(year:number,month:number,day:number)=>{const safe=clampWheelDate(year,month,day);const d=new Date(selected);d.setFullYear(safe.year,safe.month-1,safe.day);setTime(field,+d);};
+- return <MobileShellOverlay variant="dialog" onClose={close} className="ct-editor-overlay"><section ref={root} className={`ct-editor ${correction?'is-correcting':''}`} role="dialog" aria-modal="true" aria-label={event.id?t('calendar.mobile.34'):t('calendar.mobile.8')} style={{transform:pull?`translateY(${pull}px)`:undefined}}>
++ return <MobileShellOverlay variant="dialog" onClose={close} className="ct-editor-overlay"><section ref={root} className={`ct-editor lg-surface lg-sheet ${correction?'is-correcting':''}`} role="dialog" aria-modal="true" aria-label={event.id?t('calendar.mobile.34'):t('calendar.mobile.8')} style={{transform:pull?`translateY(${pull}px)`:undefined}}>
+  <div className="ct-sheet-handle" aria-hidden="true"/><header className="ct-editor-head" onPointerDown={e=>{if((e.target as HTMLElement).closest('button'))return;drag.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(drag.current!==null)setPull(Math.max(0,e.clientY-drag.current));}} onPointerUp={()=>{if(pull>90)close();drag.current=null;setPull(0);}} onPointerCancel={()=>{drag.current=null;setPull(0);}}>
+   <RuneIconButton tabIndex={0} aria-label={t('calendar.mobile.35')} onClick={close}><span aria-hidden="true">×</span></RuneIconButton><RuneSegmentedControl label={t('calendar.mobile.33')} value={kind} onChange={v=>{setKind(v as 'event'|'task');if(v==='task'&&['weekdays','yearly'].includes(draft.repeat||''))update({repeat:'none'});}} items={[{value:'event',label:t('calendar.mobile.31')},{value:'task',label:t('calendar.mobile.32'),disabled:!!event.id}]}/><RuneIconButton tabIndex={0} className="ct-save" aria-label={t('calendar.mobile.36')} disabled={!draft.title.trim()} onClick={()=>onSave(draft,kind)}><AppIcon name="check" size={20}/></RuneIconButton>
+  </header><div className="ct-editor-body">
+diff --git a/src/components/calendar/CalendarLifeHub.tsx b/src/components/calendar/CalendarLifeHub.tsx
+--- a/src/components/calendar/CalendarLifeHub.tsx
++++ b/src/components/calendar/CalendarLifeHub.tsx
+@@ -12,6 +12,6 @@
+  return <div className="ct-life-hub"><RuneSegmentedControl label="生活工具" value={tab} onChange={setTab} items={[{value:'period',label:'經期紀錄'},{value:'anniversary',label:'紀念日'},{value:'objects',label:'物品'}]}/>
+  {tab==='period'&&<section className="ct-life-section"><h3>週期與紀錄</h3><p>記下當天的感受，資料只保存在本機。</p><button tabIndex={0} onClick={()=>onPeriod(records.find(r=>r.startDate<=date&&r.endDate>=date))}>＋ 記錄經期</button><Link to="/period">開啟週期總覽</Link>{records.map(r=><button tabIndex={0} key={r.id} onClick={()=>onPeriod(r)}>{r.startDate} — {r.endDate}{r.notes?` · ${r.notes}`:''}</button>)}</section>}
+  {tab==='anniversary'&&<><AnniversaryPanel projections={projections} selectedDate={date} identities={identities}/><button tabIndex={0} onClick={()=>onCountdown(null)}>＋ 新增重要日期</button><CountdownSection scopeDate={date} onCreate={()=>onCountdown(null)} onEdit={onCountdown} showCreateButton={false}/></>}
+- {tab==='objects'&&<LifeWorkspace/>}
++ {tab==='objects'&&<LifeWorkspace date={date}/>}
+  </div>;
+ }
+diff --git a/src/components/calendar/CalendarPanel.tsx b/src/components/calendar/CalendarPanel.tsx
+--- a/src/components/calendar/CalendarPanel.tsx
++++ b/src/components/calendar/CalendarPanel.tsx
+@@ -1,12 +1,74 @@
+-import { useEffect, useRef, type ReactNode } from 'react';
++import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+ import { createPortal } from 'react-dom';
+-/** Calendar-local panel sits below existing period/countdown/object editors. */
+-export function CalendarPanel({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
+- const ref=useRef<HTMLElement>(null);const close=useRef(onClose);close.current=onClose;
+- useEffect(()=>{const previous=document.activeElement as HTMLElement;const app=document.getElementById('app');const wasInert=app?.hasAttribute('inert');app?.setAttribute('inert','');const frame=requestAnimationFrame(()=>ref.current?.querySelector<HTMLElement>('button,input')?.focus());return()=>{cancelAnimationFrame(frame);if(!wasInert)app?.removeAttribute('inert');previous?.focus();};},[]);
+- return createPortal(<div className="ct-panel-overlay" onPointerDown={e=>{if(e.currentTarget===e.target)close.current();}}><section ref={ref} className="ct-utility-sheet" role="dialog" aria-modal="true" aria-label={title} onKeyDown={e=>{
+-  if((e.target as HTMLElement).closest('[role="dialog"]')!==ref.current)return;
+-  if(e.key==='Escape'){e.stopPropagation();close.current();}
+-  if(e.key==='Tab'){const nodes=[...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,[tabindex="0"],a[href]')].filter(n=>n.getClientRects().length);const i=nodes.indexOf(document.activeElement as HTMLElement);if(e.shiftKey&&i<=0){e.preventDefault();nodes.at(-1)?.focus();}else if(!e.shiftKey&&i===nodes.length-1){e.preventDefault();nodes[0]?.focus();}}
+- }}><header><h2>{title}</h2><button tabIndex={0} onClick={onClose} aria-label={`關閉${title}`}>完成</button></header>{children}</section></div>,document.body);
++import { useReducedMotion } from 'framer-motion';
++
++export function CalendarPanel({ title, onClose, children, kind }: {
++  title: string;
++  onClose: () => void;
++  children: ReactNode;
++  kind?: 'settings' | 'search';
++}) {
++  const reduced = useReducedMotion();
++  const ref = useRef<HTMLElement>(null);
++  const drag = useRef<number | null>(null);
++  const [pull, setPull] = useState(0);
++
++  useLayoutEffect(() => {
++    const previous = document.activeElement as HTMLElement | null;
++    const app = document.getElementById('app');
++    const wasInert = app?.inert;
++    if (app) app.inert = true;
++    const initial = kind === 'search' ? ref.current?.querySelector('input') : ref.current;
++    initial?.focus({ preventScroll: true });
++    return () => {
++      if (app && !wasInert) app.inert = false;
++      if (previous?.isConnected) previous.focus({ preventScroll: true });
++    };
++  }, [kind]);
++
++  return createPortal(
++    <div className="ct-panel-overlay" onPointerDown={event => {
++      if (event.target === event.currentTarget) onClose();
++    }}>
++      <section ref={ref} className={`ct-utility-sheet lg-surface lg-sheet${kind ? ` ct-sheet-${kind}` : ''}`} tabIndex={-1}
++        role="dialog" aria-modal="true" aria-label={title} style={pull && !reduced ? { translate: `0 ${pull}px` } : undefined}
++        onKeyDown={event => {
++          if ((event.target as HTMLElement).closest('[role="dialog"]') !== ref.current) return;
++          if (event.key === 'Escape') {
++            event.stopPropagation();
++            onClose();
++          }
++          if (event.key === 'Tab') {
++            const nodes = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,a[href],[tabindex="0"]')]
++              .filter(node => node.getClientRects().length > 0 && node.tabIndex >= 0);
++            const index = nodes.indexOf(document.activeElement as HTMLElement);
++            if (event.shiftKey && index <= 0) {
++              event.preventDefault();
++              nodes.at(-1)?.focus();
++            } else if (!event.shiftKey && index === nodes.length - 1) {
++              event.preventDefault();
++              nodes[0]?.focus();
++            }
++          }
++        }}>
++        <div className="ct-glass-grip" aria-hidden="true" onPointerDown={event => {
++          drag.current = event.clientY;
++          event.currentTarget.setPointerCapture(event.pointerId);
++        }} onPointerMove={event => {
++          if (drag.current !== null) setPull(Math.max(0, event.clientY - drag.current));
++        }} onPointerUp={() => {
++          if (pull >= 60) onClose();
++          drag.current = null;
++          setPull(0);
++        }} onPointerCancel={() => {
++          drag.current = null;
++          setPull(0);
++        }} />
++        <header className="lg-sheet__head">
++          <h2 className="lg-sheet__title">{title}</h2>
++          <button type="button" onClick={onClose} aria-label={`關閉${title}`}>完成</button>
++        </header>
++        {children}
++      </section>
++    </div>, document.body);
+ }
+diff --git a/src/features/calendar/useCalendarHistory.ts b/src/features/calendar/useCalendarHistory.ts
+--- a/src/features/calendar/useCalendarHistory.ts
++++ b/src/features/calendar/useCalendarHistory.ts
+@@ -3,11 +3,22 @@
+ import type { CalendarEvent as StoredEvent } from '@/types';
+ import { compatibleEvent, type CalendarEvent } from './timelineModel';
+ type Command={id:string;before:StoredEvent|null;after:StoredEvent};
++type HistoryNotice = { title: string; verb: string; action: 'undo' | 'redo' };
+ /** Session-local history, committed through the existing event actions. */
+ export function useCalendarHistory(enabled=true){
+  const undoStack=useRef<Command[]>([]),redoStack=useRef<Command[]>([]);const [revision,setRevision]=useState(0);
++ const [notice, setNotice] = useState<HistoryNotice | null>(null);
+  const changed=()=>setRevision(n=>n+1);
+- const record=(command:Command)=>{undoStack.current=[...undoStack.current,command].slice(-50);redoStack.current=[];changed();};
++ const record = (command: Command) => {
++  undoStack.current = [...undoStack.current, command].slice(-50);
++  redoStack.current = [];
++  changed();
++  setNotice({
++   title: command.after.title,
++   verb: command.after.deletedAt ? '已刪除' : command.before ? '已更新' : '已新增',
++   action: 'undo',
++  });
++ };
+  const save=(input:CalendarEvent)=>{
+   const e=compatibleEvent(input),store=useAppStore.getState();
+   const before=e.id?store.customEvents.find(item=>item.id===e.id)??null:null;
+@@ -26,8 +37,13 @@
+   if(direction==='redo'&&!command.before)Object.assign(patch,target,{deletedAt:undefined});
+   store.updateCalendarEvent(command.id,patch);
+  },[]);
+- const undo=useCallback(()=>{const c=undoStack.current.pop();if(c){apply(c,'undo');redoStack.current.push(c);changed();}},[apply]);
+- const redo=useCallback(()=>{const c=redoStack.current.pop();if(c){apply(c,'redo');undoStack.current.push(c);changed();}},[apply]);
++ const undo=useCallback(()=>{const c=undoStack.current.pop();if(c){apply(c,'undo');redoStack.current.push(c);changed();setNotice({title:c.after.title,verb:'已復原',action:'redo'});}},[apply]);
++ const redo=useCallback(()=>{const c=redoStack.current.pop();if(c){apply(c,'redo');undoStack.current.push(c);changed();setNotice({title:c.after.title,verb:'已重做',action:'undo'});}},[apply]);
+  useEffect(()=>{if(!enabled)return;const key=(e:KeyboardEvent)=>{if((e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]'))return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();}else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[enabled,undo,redo]);
+- return {save,remove,undo,redo,canUndo:undoStack.current.length>0,canRedo:redoStack.current.length>0,revision};
++ useEffect(() => {
++  if (!notice) return;
++  const timeout = window.setTimeout(() => setNotice(null), 5000);
++  return () => window.clearTimeout(timeout);
++ }, [notice]);
++ return {save,remove,undo,redo,notice,canUndo:undoStack.current.length>0,canRedo:redoStack.current.length>0,revision};
+ }
+diff --git a/src/pages/CalendarPage.tsx b/src/pages/CalendarPage.tsx
+--- a/src/pages/CalendarPage.tsx
++++ b/src/pages/CalendarPage.tsx
+@@ -4,6 +4,9 @@
+ import { CalendarAllDay } from '@/components/calendar/CalendarAllDay';
+ import { anniversaryOccursOnDate } from '@/components/calendar/anniversaryPanelModel';
+ import { useCalendarHistory } from '@/features/calendar/useCalendarHistory';
++import { createPortal } from 'react-dom';
++import { CalendarDateMenu, calendarLifeEntries, type CalendarDateAction, type CalendarDateAnchor } from '@/components/calendar/CalendarDateMenu';
++import { CalendarDisplaySettings } from '@/components/calendar/CalendarDisplaySettings';
+ import { CalendarPanel } from '@/components/calendar/CalendarPanel';
+ import { CalendarLifeHub } from '@/components/calendar/CalendarLifeHub';
+ import { CalendarTodoList } from '@/components/calendar/CalendarTodoList';
+@@ -25,11 +28,12 @@
+ import { isLocalDateKey, localDateKey } from '@/utils/date';
+ import { CalendarEventEditor } from '@/components/calendar/CalendarEventEditor';
+ import { CalendarTimeline, useCalendarMinute } from '@/components/calendar/CalendarTimeline';
+-import { RuneSegmentedControl, RuneSwitch } from '@/components/ui/rune';
++import { RuneSegmentedControl } from '@/components/ui/rune';
+ import { AppIcon } from '@/components/icons/AppIcon';
+ import { addDays, atMinute, normalizeTimelineEvent, dayStart, isToday, occurrences, compatibleEvent, weekDates, type CalendarEvent } from '@/features/calendar/timelineModel';
+ import '@/styles/calendar-timeline.css';
+ import '@/styles/calendar-glass.css';
++import '@/styles/calendar-dialogs.css';
+ type Range='day'|'week'|'month';
+ function lunar(date:string,full=false){try{const format=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',full?{year:'numeric',month:'long',day:'numeric'}:{day:'numeric'});return format.formatToParts(new Date(`${date}T12:00:00`)).map(p=>p.type==='day'?LUNAR_DAYS_ZH[Number(p.value)-1]||p.value:p.value).join('').replace(/^\d{4}/,'').replace(/日$/,'');}catch{return '';}}
+ function loadPreferences(){try{return JSON.parse(localStorage.getItem('lunartide-calendar-display-v1')||'{}');}catch{return {};}}
+@@ -39,7 +43,7 @@
+  const [wide,setWide]=useState(false);useEffect(()=>{const node=document.getElementById('calendar-view');if(!node)return;const observer=new ResizeObserver(()=>setWide(node.clientWidth>=600));observer.observe(node);return()=>observer.disconnect();},[]);
+  const date=isLocalDateKey(params.get('date')||'')?params.get('date')!:localDateKey(now);const range=(['day','week','month'].includes(params.get('range')||'')?params.get('range'):(isLocalDateKey(params.get('date')||'')?'day':'month')) as Range;
+  const events=useAppStore(s=>s.customEvents);const [draft,setDraft]=useState<CalendarEvent|null>(null);
+- const [dateMenu,setDateMenu]=useState<string|null>(null);const hold=useRef<{timer?:ReturnType<typeof setTimeout>;x:number;y:number;fired:boolean}|null>(null);const [panel,setPanel]=useState<'agenda'|'important'|'search'|'categories'|'life'|null>(()=>['life','anniversary'].includes(params.get('view')||'')?'life':null);const [query,setQuery]=useState('');
++ const [dateMenu,setDateMenu]=useState<CalendarDateAnchor|null>(null);const hold=useRef<{timer?:ReturnType<typeof setTimeout>;x:number;y:number;fired:boolean}|null>(null);const [panel,setPanel]=useState<'important'|'search'|'categories'|'life'|null>(()=>['life','anniversary'].includes(params.get('view')||'')?'life':null);const [query,setQuery]=useState('');
+  const reduce=useReducedMotion();const monthCard=useRef<HTMLDivElement>(null);const monthGrid=useRef<HTMLDivElement>(null);const monthGesture=useRef<{x:number;y:number;id:number;axis?:'x'|'y';dx:number}|null>(null);const monthDragged=useRef(false);
+  useCalendarHighlight(monthCard,range==='month',!!reduce);
+ const [direction,setDirection]=useState(0);const swipe=useRef<{x:number;y:number;axis?:'x'|'y'}|null>(null);const swiped=useRef(false);
+@@ -58,7 +62,7 @@
+  const solarTerms=useMemo(()=>{try{return SOLAR_TERM_NAMES.filter((_,i)=>localDateKey(solarTermInstant(Number(date.slice(0,4)),i))===date);}catch{return [];}},[date]);
+  const openLife=(tab:string)=>{setLifeTab(tab);setPanel('life');};
+  const week=useMemo(()=>weekDates(date,weekStart),[date,weekStart]);
+- const history=useCalendarHistory(!draft&&!panel&&!dateMenu);
++ const history=useCalendarHistory(!draft&&!panel&&!dateMenu&&periodEditor===undefined&&countdownEditor===undefined);
+  const [month,setMonth]=useState(date.slice(0,7));useEffect(()=>setMonth(date.slice(0,7)),[date]);
+  const monthCells=useMemo(()=>{const first=dayStart(`${month}-01`);const start=dayStart(weekDates(localDateKey(first),weekStart)[0]);return Array.from({length:42},(_,i)=>localDateKey(addDays(start,i)));},[month,weekStart]);
+  const timelineDates=range==='week'?week:[date];
+@@ -66,7 +70,7 @@
+  const allItems=useMemo(()=>occurrences(events,+dayStart(from),+dayStart(to)),[events,from,to]);const items=useMemo(()=>allItems.filter(o=>!hidden.includes(o.event.calendarId)),[allItems,hidden]);
+  const weekItems=useMemo(()=>occurrences(events,+dayStart(week[0]),+addDays(dayStart(week[6]),1)),[events,week]);
+  const change=(next:string,nextRange:Range=range)=>{if(next!==date||nextRange!==range)calendarSelectionHaptic();const p=new URLSearchParams(location.search);p.set('date',next);p.set('view','schedule');p.set('range',nextRange);navigate({pathname:'/calendar',search:p.toString()});};
+- const create=(start:number,end:number)=>setDraft({id:'',title:'',start,end,allDay:false,isAllDay:false,date:localDateKey(new Date(start)),type:'event',description:'',completed:false,calendarId:'default',reminders:[]});
++ const create=(start:number,end:number,allDay=false)=>setDraft({id:'',title:'',start,end,allDay,isAllDay:allDay,date:localDateKey(new Date(start)),type:'event',description:'',completed:false,calendarId:'default',reminders:[]});
+  const flipWeek=(delta:number)=>{setDirection(delta);change(localDateKey(addDays(dayStart(date),delta*7)));};
+  const monthShift=(delta:number)=>{calendarSelectionHaptic();setDirection(delta);const d=dayStart(`${month}-01`);d.setMonth(d.getMonth()+delta);setMonth(localDateKey(d).slice(0,7));};
+  const selectedItems=useMemo(()=>occurrences(events,+dayStart(date),+addDays(dayStart(date),1)).filter(o=>!hidden.includes(o.event.calendarId)).sort((a,b)=>a.start-b.start),[events,date,hidden]);
+@@ -85,30 +89,98 @@
+  };
+  const selected=dayStart(date);const important=projections.flatMap(p=>monthCells.filter(d=>d.slice(0,7)===month&&anniversaryOccursOnDate(p,d)).map(d=>({key:`${p.projectionId}:${d}`,start:+dayStart(d),end:+addDays(dayStart(d),1),event:{title:p.title,id:p.eventId,allDay:true,location:''}})));
+  useEffect(()=>()=>{clearTimeout(hold.current?.timer);},[]);
++ const openDateMenu = (date: string, button: HTMLButtonElement, point?: { x: number; y: number }) => {
++  clearTimeout(hold.current?.timer);
++  const rect = button.getBoundingClientRect();
++  button.focus({ preventScroll: true });
++  calendarSelectionHaptic();
++  setDateMenu({ date, button, x: point?.x ?? rect.left + rect.width / 2, y: point?.y ?? rect.top + rect.height / 2 });
++ };
+  const datePress=(d:string)=>({
+-  'aria-label':d,'aria-haspopup':'dialog' as const,'aria-description':t('calendar.dateActionsHint'),'data-date-hint':getLanguage()==='en'?'Open day · Hold for actions':'輕點查看當日 · 長按開啟日期操作',
+-  onContextMenu:(e:React.MouseEvent<HTMLButtonElement>)=>{e.preventDefault();clearTimeout(hold.current?.timer);e.currentTarget.focus({preventScroll:true});setDateMenu(d);},
+-  onKeyDown:(e:React.KeyboardEvent<HTMLButtonElement>)=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();setDateMenu(d);}},
+-  onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{clearTimeout(hold.current?.timer);hold.current=null;if(e.pointerType==='mouse')return;const node=e.currentTarget;const state={x:e.clientX,y:e.clientY,fired:false,timer:undefined as ReturnType<typeof setTimeout>|undefined};hold.current=state;state.timer=setTimeout(()=>{state.fired=true;node.focus({preventScroll:true});setDateMenu(d);},500);},
++  'aria-label':d,'aria-haspopup':'menu' as const,'aria-description':t('calendar.dateActionsHint'),'data-date-hint':getLanguage()==='en'?'Open day · Hold for actions':'輕點查看當日 · 長按開啟日期操作',
++  onContextMenu:(e:React.MouseEvent<HTMLButtonElement>)=>{e.preventDefault();openDateMenu(d,e.currentTarget,{x:e.clientX,y:e.clientY});},
++  onKeyDown:(e:React.KeyboardEvent<HTMLButtonElement>)=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openDateMenu(d,e.currentTarget);}},
++  onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{clearTimeout(hold.current?.timer);hold.current=null;if(e.pointerType==='mouse')return;const node=e.currentTarget;const state={x:e.clientX,y:e.clientY,fired:false,timer:undefined as ReturnType<typeof setTimeout>|undefined};hold.current=state;state.timer=setTimeout(()=>{state.fired=true;openDateMenu(d,node,state);},500);},
+   onPointerMove:(e:React.PointerEvent<HTMLButtonElement>)=>{const h=hold.current;if(h&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>8){clearTimeout(h.timer);hold.current=null;}},
+   onPointerUp:()=>clearTimeout(hold.current?.timer),
+   onPointerCancel:()=>{clearTimeout(hold.current?.timer);hold.current=null;},
+   onClickCapture:(e:React.MouseEvent<HTMLButtonElement>)=>{if(hold.current?.fired){e.preventDefault();e.stopPropagation();hold.current=null;}},
+  });
+- const dateAction=(action:'event'|'allDay'|'categories'|'life'|'agenda')=>{const target=dateMenu;if(!target)return;setDateMenu(null);change(target,range);if(action==='event')create(atMinute(target,540),atMinute(target,600));else if(action==='allDay'){create(+dayStart(target),+addDays(dayStart(target),1));setDraft(d=>d?{...d,allDay:true,isAllDay:true}:d);}else setPanel(action);};
+-
+- const panelTitle=panel==='important'?t('calendar.mobile.18'):panel==='agenda'?t('calendar.mobile.6'):panel==='search'?t('calendar.mobile.7'):panel==='life'?t('calendar.mobile.4'):t('calendar.mobile.19');
++ const openLifeEntry = (entry: 'period' | 'anniversary' | 'objects', target = date) => {
++  if (target !== date) change(target);
++  if (entry === 'period') {
++   setPeriodEditor(records.find(record => record.startDate <= target && record.endDate >= target) ?? null);
++  } else {
++   openLife(entry);
++  }
++ };
++ const dateAction = (action: CalendarDateAction) => {
++  if (!dateMenu) return;
++  const target = dateMenu.date;
++  setDateMenu(null);
++  if (action === 'day') {
++   change(target, 'day');
++  } else if (action === 'event' || action === 'allDay') {
++   if (target !== date) change(target);
++   if (action === 'allDay') create(+dayStart(target), +addDays(dayStart(target), 1), true);
++   else create(atMinute(target, 540), atMinute(target, 600));
++  } else {
++   openLifeEntry(action, target);
++  }
++ };
++ const dateLabel = (day: string, separator = ' · ') => {
++  const value = dayStart(day);
++  return [
++   value.toLocaleDateString(getLanguage(), { month: 'long', day: 'numeric' }),
++   value.toLocaleDateString(getLanguage(), { weekday: 'short' }),
++   lunar(day),
++  ].filter(Boolean).join(separator);
++ };
++ const searchItems = useMemo(() => {
++  if (panel !== 'search') return [];
++  const active = events.filter(event => !event.deletedAt).map(normalizeTimelineEvent);
++  const term = query.trim().toLocaleLowerCase();
++  if (term) return active.filter(event => (event.title + ' ' + (event.location ?? '')).toLocaleLowerCase().includes(term))
++   .map(event => ({ event, start: event.start, key: event.id })).sort((a, b) => a.start - b.start);
++  const upcoming = active.filter(event => !hidden.includes(event.calendarId));
++  const recurring = upcoming.filter(event => event.repeat && event.repeat !== 'none');
++  const firstByEvent = new Map<string, ReturnType<typeof occurrences>[number]>();
++  for (const occurrence of occurrences(recurring, +now, +addDays(now, 366)).sort((a, b) => a.start - b.start)) {
++   if (!firstByEvent.has(occurrence.event.id)) firstByEvent.set(occurrence.event.id, occurrence);
++  }
++  return [...firstByEvent.values(), ...upcoming.filter(event => (!event.repeat || event.repeat === 'none') && event.end > +now)
++   .map(event => ({ event, start: event.start, key: event.id }))].sort((a, b) => a.start - b.start);
++ }, [events, hidden, now, panel, query]);
++ const panelTitle = panel === 'important' ? t('calendar.mobile.18')
++  : panel === 'search' ? t('calendar.mobile.7')
++  : panel === 'life' ? t('calendar.mobile.4') : '日曆設定';
+  return <LayoutGroup id="calendar"><section id="calendar-view" className="calendar-timeline-page" data-range={range} aria-label={t('calendar.mobile.3')}>
+  <header className="ct-toolbar"><div className="ct-month-group"><button className="ct-capsule ct-month-entry" aria-label={t('calendar.mobile.16')} onClick={()=>change(date,'month')}><AppIcon name="calendar" size={20}/></button>{!isToday(date,now)&&<button className="ct-today" onClick={()=>change(localDateKey(now),'day')}>{t('calendar.mobile.5')}</button>}</div>
+  <div className="ct-range-group">{wide&&<div className="ct-nav"><button aria-label={t('calendar.mobile.14')} onClick={()=>flipWeek(-1)}>‹</button><button aria-label={t('calendar.mobile.15')} onClick={()=>flipWeek(1)}>›</button></div>}<div className="ct-segment-shell lg-seg" style={{'--i':['day','week','month'].indexOf(range)} as CSSProperties}><span className="lg-seg__thumb" aria-hidden="true"/><RuneSegmentedControl label={t('calendar.mobile.17')} value={range} onChange={v=>change(date,v as Range)} items={[{value:'day',label:t('calendar.mobile.0')},{value:'week',label:t('calendar.mobile.1')},{value:'month',label:t('calendar.mobile.2')}]}/></div></div>
+- <div className="ct-top-actions"><button aria-label={t('calendar.mobile.7')} onClick={()=>setPanel('search')}><AppIcon name="search" size={20}/></button></div></header>
++ <div className="ct-top-actions">
++ <button type="button" aria-label="日曆設定" onClick={event => {
++  event.currentTarget.focus({ preventScroll: true });
++  setPanel('categories');
++ }}><AppIcon name="settings" size={19}/></button>
++ <button aria-label={t('calendar.mobile.7')} onClick={event => {
++  event.currentTarget.focus({ preventScroll: true });
++  setPanel('search');
++ }}><AppIcon name="search" size={20}/></button></div></header>
+  {range==='month'?<div className="ct-month-overview">
+  <div ref={monthCard} className="ct-month lg-surface"><header><button aria-label="上個月" onClick={()=>monthShift(-1)}>‹</button><h1>{month.replace('-',t('calendar.mobile.42'))}月</h1>{important.length>0&&<button className="ct-important" onClick={()=>setPanel('important')}>重要日期 {important.length}</button>}<button aria-label="下個月" onClick={()=>monthShift(1)}>›</button></header>
+  <div className="ct-month-swipe" {...monthSwipe}><div key={month} ref={monthGrid} className="ct-month-grid" style={{'--month-direction':direction} as CSSProperties}>{week.map(d=><span key={d}>{dayStart(d).toLocaleDateString(getLanguage(),{weekday:'narrow'})}</span>)}{monthCells.map((d,index)=><motion.button tabIndex={0} layoutId={reduce?undefined:`calendar-surface-${d}`} transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}} style={{'--cell-index':index} as CSSProperties} key={d} {...datePress(d)} aria-pressed={d===date} data-date={d} className={`${d.slice(0,7)!==month?'is-outside':''} ${isToday(d,now)?'is-today':''} ${d===date?'is-selected':''}`} onClick={()=>change(d,'day')}><span className="ct-touch-highlight" aria-hidden="true"/><motion.span layoutId={reduce?undefined:`calendar-date-${d}`} className="ct-date-number" transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}}>{dayStart(d).getDate()}</motion.span><small>{preferences.secondary==='none'?'':preferences.secondary==='ganzhi'?`${dayGanzhi(d)} ${fiveElementOf(dayStem(d))}`:lunar(d)}</small><span className="ct-event-dots">{items.filter(o=>o.start<+addDays(dayStart(d),1)&&o.end>+dayStart(d)).slice(0,3).map(o=><i key={o.key}/>)}</span></motion.button>)}</div></div></div>
+- <section className="ct-month-agenda" aria-label="所選日期的日程"><header><h2>{dayStart(date).toLocaleDateString(getLanguage(),{month:'long',day:'numeric'})}</h2><button onClick={()=>create(atMinute(date,540),atMinute(date,600))}>＋ 新增</button></header>
++ <section className="ct-month-agenda lg-surface" aria-label="所選日期的日程"><header><h2>{dateLabel(date)}</h2><button onClick={()=>create(atMinute(date,540),atMinute(date,600))}>＋ 新增</button></header>
+  {selectedItems.map(o=><button className="ct-month-agenda-event" key={o.key} onClick={()=>setDraft(o.event)}><i style={{background:`var(${CALENDAR_CATEGORIES.find(c=>c.id===o.event.calendarId)?.colorToken||'--accent'})`}}/><time>{o.event.allDay?t('calendar.mobile.30'):new Date(o.start).toLocaleTimeString(getLanguage(),{hour:'2-digit',minute:'2-digit',hour12:false})}</time><strong>{o.event.title}</strong></button>)}
+  {!selectedItems.length&&<p>這一天沒有日程</p>}
+- </section></div>:<>
++ </section>
++ <div className="ct-life-shortcuts" role="group" aria-label="生活">
++  <span>生活</span>
++  {calendarLifeEntries.map(entry => (
++   <button type="button" key={entry.id} onClick={() => openLifeEntry(entry.id)}>
++    <AppIcon name={entry.icon} size={16} />{entry.label}
++   </button>
++  ))}
++ </div></div>:<>
+  <div className={`ct-week-navigation ${range==='week'?'is-week':''}`}><div className="ct-week-strip" style={{touchAction:'pan-y'}} onPointerDownCapture={e=>{swiped.current=false;swipe.current={x:e.clientX,y:e.clientY};}} onPointerMoveCapture={e=>{const s=swipe.current;if(!s)return;const x=Math.abs(e.clientX-s.x),y=Math.abs(e.clientY-s.y);if(!s.axis&&Math.max(x,y)>10)s.axis=x>y*1.4?'x':'y';if(s.axis==='x'&&e.currentTarget.hasPointerCapture(e.pointerId)===false)e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUpCapture={e=>{const s=swipe.current;swipe.current=null;if(s&&s.axis==='x'&&Math.abs(e.clientX-s.x)>48){swiped.current=true;e.preventDefault();flipWeek(e.clientX<s.x?1:-1);}}} onPointerCancel={()=>{swipe.current=null;}} onClickCapture={e=>{if(swiped.current){e.preventDefault();e.stopPropagation();swiped.current=false;}}}>
+  <AnimatePresence mode="wait" initial={false}><motion.div className="ct-week-days" key={week[0]} initial={{opacity:0,x:reduce?0:direction*18}} animate={{opacity:1,x:0}} exit={{opacity:0,x:reduce?0:-direction*18}} transition={reduce?{duration:.15}:{type:'spring',stiffness:400,damping:35}} drag={reduce?false:'x'} dragDirectionLock dragConstraints={{left:0,right:0}} dragElastic={.18}>{week.map(d=><button tabIndex={0} key={d} {...datePress(d)} aria-pressed={d===date} className={`${isToday(d,now)?'is-today':''} ${d===date?'is-selected':''}`} onClick={()=>change(d,range==='week'?'day':range)}><span className="ct-weekday">{dayStart(d).toLocaleDateString(getLanguage(),{weekday:'narrow'})}</span><motion.span layoutId={reduce?undefined:`calendar-date-${d}`} className="ct-date-number" transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}}>{dayStart(d).getDate()}</motion.span><small>{lunar(d)}</small><span className="ct-event-dots">{weekItems.some(o=>o.start<+addDays(dayStart(d),1)&&o.end>+dayStart(d))&&<i/>}</span></button>)}</motion.div></AnimatePresence></div></div>
+  <div className="ct-day-heading"><span>第 {weekNumber(date)} 週</span><div><h1>{selected.toLocaleDateString(getLanguage(),{year:'numeric',month:'long',day:'numeric',weekday:'long'})}</h1><small>{lunar(date,true)}{preferences.ganzhi?` · ${dayGanzhi(date)}`:''}</small></div></div>
+@@ -121,10 +193,42 @@
+  </div>{untimedQuests.length>0&&<CalendarTodoList quests={untimedQuests} heading={t('calendar.mobile.71')}/>}</CalendarAllDay>
+  <motion.div layoutId={reduce?undefined:`calendar-surface-${date}`} className="ct-timeline-stage" key={timelineDates.join()} initial={{opacity:0}} animate={{opacity:1}} transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}}><CalendarTimeline dates={timelineDates} selectedDate={date} items={items} quests={range==='week'?quests.filter(q=>q.dueAt&&!['archived','abandoned'].includes(q.status)&&!(new Date(q.dueAt).getHours()===23&&new Date(q.dueAt).getMinutes()===59)):timedQuests} onEdit={setDraft} onChange={history.save} onDelete={history.remove} ghost={draft} onCreate={create}/></motion.div></>}
+
+- {dateMenu&&<CalendarPanel title={`${dateMenu} · ${t('calendar.dateActions')}`} onClose={()=>setDateMenu(null)}><div className="ct-date-actions"><button onClick={()=>dateAction('event')}>{t('calendar.createTimed')}</button><button onClick={()=>dateAction('allDay')}>{t('calendar.createAllDay')}</button><button onClick={()=>dateAction('agenda')}>{t('calendar.mobile.6')}</button><button onClick={()=>dateAction('life')}>{t('calendar.mobile.4')}</button><button onClick={()=>dateAction('categories')}>{t('calendar.mobile.19')}</button><button disabled={!history.canUndo} onClick={()=>{history.undo();setDateMenu(null);}}>{t('calendar.mobile.12')}</button><button disabled={!history.canRedo} onClick={()=>{history.redo();setDateMenu(null);}}>{t('calendar.mobile.13')}</button></div></CalendarPanel>}
+- {panel&&<CalendarPanel title={panelTitle} onClose={()=>setPanel(null)}><div className="ct-panel-content">{panel==='categories'&&<div className="ct-settings">{CALENDAR_CATEGORIES.map(c=><div className="ct-editor-row" key={c.id}><span><i className="ct-dot" style={{background:`var(${c.colorToken})`}}/>{c.name}</span><RuneSwitch tabIndex={0} label={`顯示${c.name}日曆`} checked={!hidden.includes(c.id)} onChange={v=>savePreference({hidden:v?hidden.filter(id=>id!==c.id):[...hidden,c.id]})}/></div>)}<label className="ct-editor-row">{t('calendar.mobile.21')}<select aria-label={t('calendar.mobile.21')} value={weekStart} onChange={e=>savePreference({weekStart:Number(e.target.value)})}><option value={1}>{t('calendar.mobile.22')}</option><option value={0}>{t('calendar.mobile.23')}</option></select></label><label className="ct-editor-row">{t('calendar.mobile.24')}<select aria-label={t('calendar.mobile.24')} value={preferences.secondary||'lunar'} onChange={e=>savePreference({secondary:e.target.value})}><option value="lunar">{t('calendar.mobile.25')}</option><option value="ganzhi">{t('calendar.mobile.26')}</option><option value="none">{t('calendar.mobile.27')}</option></select></label><div className="ct-editor-row"><span>{t('calendar.mobile.28')}</span><RuneSwitch tabIndex={0} label={t('calendar.mobile.28')} checked={!!preferences.ganzhi} onChange={v=>savePreference({ganzhi:v})}/></div></div>}
+- {panel==='life'&&<CalendarLifeHub initial={lifeTab} date={date} records={records} projections={projections} identities={identities} onPeriod={r=>{setPanel(null);setPeriodEditor(r||null);}} onCountdown={e=>{setPanel(null);setCountdownEditor(e);}}/>}
+- {panel==='search'&&<input autoFocus aria-label={t('calendar.mobile.29')} value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('calendar.mobile.29')}/>}{(panel==='agenda'||panel==='important'||panel==='search')&&<div className="ct-agenda">{(panel==='important'?important:panel==='agenda'?items:events.filter(e=>!e.deletedAt).map(e=>{const event=normalizeTimelineEvent(e);return {event,start:event.start,end:event.end,key:event.id};})).filter(o=>panel!=='search'||(o.event.title+' '+(o.event.location||'')).includes(query)).map(o=><button tabIndex={0} key={o.key} onClick={()=>{setPanel(null);change(localDateKey(new Date(o.start)),'day');if(panel==='important'){setLifeTab('anniversary');setPanel('life');}else setDraft(o.event as CalendarEvent);}}><time>{new Date(o.start).toLocaleDateString(getLanguage())} · {o.event.allDay?t('calendar.mobile.30'):new Date(o.start).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})}</time><strong>{o.event.title}</strong></button>)}{!items.length&&panel==='agenda'&&<button tabIndex={0} onClick={()=>{setPanel(null);create(atMinute(date,540),atMinute(date,600));}}>＋ 安排第一個日程</button>}</div>}</div></CalendarPanel>}
++ {dateMenu && <CalendarDateMenu anchor={dateMenu} title={dateLabel(dateMenu.date)}
++  onClose={() => setDateMenu(null)} onAction={dateAction} />}
++ {panel && <CalendarPanel title={panelTitle} onClose={() => setPanel(null)} kind={panel === 'categories' ? 'settings' : panel === 'search' ? 'search' : undefined}>
++  <div className="ct-panel-content">
++   {panel === 'categories' && <CalendarDisplaySettings hidden={hidden} weekStart={weekStart}
++    secondary={preferences.secondary || 'lunar'} ganzhi={!!preferences.ganzhi} onChange={savePreference} />}
++   {panel === 'life' && <CalendarLifeHub key={lifeTab} initial={lifeTab} date={date} records={records}
++    projections={projections} identities={identities} onPeriod={r => { setPanel(null); setPeriodEditor(r || null); }}
++    onCountdown={e => { setPanel(null); setCountdownEditor(e); }} />}
++   {panel === 'search' && (
++    <>
++     <input type="search" aria-label={t('calendar.mobile.29')} value={query} onChange={e => setQuery(e.target.value)} placeholder={t('calendar.mobile.29')} />
++     <h3 className="lg-section-title">{query.trim() ? '搜尋結果' : '即將到來的日程'}</h3>
++    </>
++   )}
++   {(panel === 'important' || panel === 'search') && <div className="ct-agenda">
++    {(panel === 'important' ? important : searchItems).map(item => (
++     <button type="button" key={item.key} onClick={() => {
++      change(localDateKey(new Date(item.start)), 'day');
++      if (panel === 'important') openLife('anniversary');
++      else { setPanel(null); setDraft(item.event as CalendarEvent); }
++     }}>
++      <time>{new Date(item.start).toLocaleDateString(getLanguage())} · {item.event.allDay ? t('calendar.mobile.30')
++       : new Date(item.start).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit', hour12: false })}</time>
++      <strong>{item.event.title}</strong>
++     </button>
++    ))}
++    {panel === 'search' && !searchItems.length && <p>{query.trim() ? '找不到符合的日程' : '暫無即將到來的日程'}</p>}
++   </div>}
++  </div>
++ </CalendarPanel>}
++ {history.notice && !draft && !panel && !dateMenu && periodEditor === undefined && countdownEditor === undefined && createPortal(
++  <div className="ct-history-toast lg-surface">
++   <span role="status">{history.notice.verb}「{history.notice.title}」</span>
++   <button type="button" onClick={history[history.notice.action]}>{history.notice.action === 'undo' ? '復原' : '重做'}</button>
++  </div>, document.body)}
+  {periodEditor!==undefined&&<PeriodRecordSheet open date={date} record={periodEditor} onClose={()=>setPeriodEditor(undefined)} onChanged={setRecords}/>}
+  {countdownEditor!==undefined&&<CountdownEditorSheet event={countdownEditor} defaultDate={date} onClose={()=>setCountdownEditor(undefined)}/>}
+  {draft&&<CalendarEventEditor event={draft} onDelete={history.remove} onClose={()=>setDraft(null)} onSave={(value,kind)=>{const e=compatibleEvent(value);if(kind==='task')useQuestStore.getState().createQuest({title:e.title,dueAt:new Date(e.allDay?atMinute(e.date,1439):e.start).toISOString(),note:e.notes,reminderAt:e.reminders.length?new Date((e.allDay?atMinute(e.date,1439):e.start)-e.reminders[0]*60000).toISOString():undefined,recurrence:e.repeat==='daily'||e.repeat==='weekly'||e.repeat==='monthly'?{frequency:e.repeat,interval:1}:undefined,source:'manual'});else history.save(e);setDraft(null);}}/>}
+diff --git a/src/styles/calendar-glass.css b/src/styles/calendar-glass.css
+--- a/src/styles/calendar-glass.css
++++ b/src/styles/calendar-glass.css
+@@ -10,7 +10,7 @@
+   --lg-ease-spring:cubic-bezier(.34,1.56,.64,1);
+   --lg-ease-out:cubic-bezier(.22,1,.36,1);
+ }
+-#calendar-view {
++body:has(#calendar-view) {
+   --lg-blur:28px;
+   --lg-sat:1.7;
+   --lg-radius:28px;
+@@ -25,7 +25,7 @@
+   --lg-highlight:color-mix(in srgb,var(--on-primary) 50%,transparent);
+   --lg-shadow:inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--border),0 12px 28px -14px color-mix(in srgb,var(--text) 20%,transparent);
+ }
+-[data-theme='dark'] #calendar-view {
++[data-theme='dark'] body:has(#calendar-view) {
+   --lg-tint-a:color-mix(in srgb,var(--text) 14%,transparent);
+   --lg-tint-b:color-mix(in srgb,var(--text) 5%,transparent);
+   --lg-rim-light:color-mix(in srgb,var(--text) 42%,transparent);
+@@ -35,31 +35,30 @@
+   --lg-shadow:inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--border-hi),0 12px 28px -14px color-mix(in srgb,var(--text) 20%,transparent);
+ }
+ /* The filter supplies a stacking context; avoid WebKit's isolation interaction. */
+-#calendar-view .lg-surface {
++body:has(#calendar-view) .lg-surface {
++  --lg-surface-paint:linear-gradient(145deg,var(--lg-tint-a),var(--lg-tint-b) 55%,var(--lg-tint-a)),var(--lg-base);
+   position:relative; isolation:auto; border:0; border-radius:var(--lg-radius); color:var(--lg-text);
+-  background:linear-gradient(145deg,var(--lg-tint-a),var(--lg-tint-b) 55%,var(--lg-tint-a)),var(--lg-base);
++  background:var(--lg-surface-paint);
+   -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)); backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
+   box-shadow:var(--lg-shadow);
+ }
+-#calendar-view .lg-surface::before {
++body:has(#calendar-view) .lg-surface::before {
+   content:''; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
+   background:linear-gradient(135deg,var(--lg-rim-light),transparent 38%,transparent 62%,var(--lg-rim-shade));
+   -webkit-mask:linear-gradient(var(--text) 0 0) content-box,linear-gradient(var(--text) 0 0);
+   -webkit-mask-composite:xor; mask-composite:exclude;
+ }
+-#calendar-view .lg-surface::after {
++body:has(#calendar-view) .lg-surface::after {
+   content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+   background:radial-gradient(120% 70% at var(--mx,18%) var(--my,-6%),var(--lg-highlight),transparent 58%);
+ }
+ #calendar-view .ct-toolbar::before { display:none; }
+-/* Fade only the trailing edge; control hit regions remain fully visible. */
+-#calendar-view .ct-toolbar::after { content:''; position:absolute; inset:auto 0 -6px; height:6px; background:var(--lg-tint-b); mask-image:linear-gradient(to bottom,var(--text),transparent); pointer-events:none; }
+ #calendar-view .ct-toolbar .ct-month-entry,#calendar-view .ct-toolbar .ct-top-actions button,#calendar-view .ct-month>header>button:not(.ct-important) {
+   border:0; border-radius:50%; background:linear-gradient(145deg,var(--glass-bg-strong),var(--glass-bg-soft)); box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow-soft);
+   -webkit-backdrop-filter:none; backdrop-filter:none;
+ }
+ #calendar-view .ct-toolbar .ct-top-actions button { width:44px; height:44px; }
+-#calendar-view .lg-seg { position:relative; border-radius:999px; background:var(--lg-tint-b); box-shadow:inset 0 1px 2px var(--border); -webkit-backdrop-filter:blur(var(--lg-blur)); backdrop-filter:blur(var(--lg-blur)); }
++#calendar-view .lg-seg { position:relative; border-radius:999px; background:var(--lg-tint-b); box-shadow:inset 0 1px 2px var(--border); }
+ #calendar-view .lg-seg>.rune-segmented { position:relative; border:0; background:transparent; box-shadow:none; padding:4px; gap:0; }
+ #calendar-view .lg-seg .rune-segmented__item { position:relative; z-index:1; min-width:44px; height:44px; padding:0 10px; border:0; background:transparent; box-shadow:none; color:var(--lg-text-dim); font-size:15px; font-weight:500; }
+ #calendar-view .lg-seg .rune-segmented__item[aria-selected='true'] { background:transparent; color:var(--lg-text); }
+@@ -68,10 +67,10 @@
+ #calendar-view .ct-month-grid .is-today .ct-date-number { background:var(--lg-text); color:var(--bg); border-color:var(--lg-text); }
+ #calendar-view .ct-month-grid .is-selected .ct-date-number { border-color:var(--lg-accent); }
+ @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+-  #calendar-view .lg-surface { background:var(--bg); }
++  body:has(#calendar-view) .lg-surface { background:var(--bg); }
+ }
+ @media (prefers-reduced-transparency:reduce) {
+-  #calendar-view .lg-surface,#calendar-view .lg-seg { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--bg); }
++  body:has(#calendar-view) .lg-surface,#calendar-view .lg-seg { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--bg); }
+ }
+ #calendar-view, #calendar-view * { text-shadow:none !important; }
+ #calendar-view[data-range='month'] { gap:8px; }
+@@ -86,9 +85,8 @@
+ #calendar-view .ct-month-grid button { position:relative; height:54px; min-height:54px; padding:0; gap:1px; justify-content:center; }
+ #calendar-view .ct-month-grid .ct-date-number { width:34px; height:34px; font-size:17px; font-weight:600; line-height:1; }
+ #calendar-view .ct-month-grid small { font-size:10px; line-height:1; font-weight:500; }
+-#calendar-view .ct-month-grid .is-outside { opacity:.38 !important; }
+ #calendar-view .ct-month-grid .ct-event-dots { position:absolute; bottom:2px; left:0; right:0; }
+-#calendar-view .ct-month-agenda { margin-top:12px; padding:12px 14px; border-radius:20px; background:var(--glass-bg-strong); border:1px solid var(--border); }
++#calendar-view .ct-month-agenda { margin-top:12px; padding:12px 14px; --lg-radius:20px; }
+ #calendar-view .ct-month-agenda>header { display:flex; align-items:center; justify-content:space-between; padding:0; gap:8px; }
+ #calendar-view .ct-month-agenda h2 { margin:0; font-size:15px; font-weight:600; }
+ #calendar-view .ct-month-agenda p { margin:6px 0; font-size:13px; color:var(--text-2); }
+diff --git a/src/styles/calendar-timeline.css b/src/styles/calendar-timeline.css
+--- a/src/styles/calendar-timeline.css
++++ b/src/styles/calendar-timeline.css
+@@ -1,5 +1,5 @@
+ .calendar-timeline-page{--ct-panel:color-mix(in srgb,var(--surface) 78%,var(--bg));color:var(--text);width:100%;max-width:1440px;margin:auto;padding:12px 20px 100px;min-width:0}
+-.calendar-timeline-page button,.ct-editor button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);min-height:44px;border-radius:999px;padding:8px 14px}
++.calendar-timeline-page button,.ct-editor button:not(.rune-switch){font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface-2);min-height:44px;border-radius:999px;padding:8px 14px}
+ .calendar-timeline-page button:focus-visible,.ct-editor :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+ .ct-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px}.ct-toolbar h1{font-size:20px;margin:0}
+ .ct-scroll{height:calc(100dvh - 290px);min-height:260px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:20px;background:var(--ct-panel);backdrop-filter:blur(24px) saturate(1.4);isolation:isolate}
+@@ -8,7 +8,7 @@
+ @media(max-width:767px){.calendar-timeline-page{padding:8px 10px 100px}.ct-scroll{height:calc(100dvh - 265px);border-radius:16px}.ct-event strong{font-size:13px}.ct-event small{font-size:11px}}
+ @media(prefers-reduced-motion:reduce){.calendar-timeline-page *{transition:opacity 150ms!important;animation:none!important}}
+ .ct-editor-overlay{background:color-mix(in srgb,var(--bg) 45%,transparent)!important;backdrop-filter:blur(8px);align-items:center!important;justify-content:center!important}.ct-editor{position:relative;width:min(620px,calc(100vw - 32px));max-height:min(88dvh,880px);display:flex;flex-direction:column;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:32px;box-shadow:var(--shadow-lg);overflow:hidden;animation:ct-sheet var(--rune-motion-surface,320ms) var(--rune-spring-surface,ease);font-family:var(--font-body)}
+-.ct-editor button,.ct-editor input,.ct-editor textarea,.ct-editor select{font:inherit;color:inherit}.ct-editor button{cursor:pointer;min-height:44px;border:1px solid var(--border);background:var(--surface-2);border-radius:999px;padding:8px 14px}.ct-editor button:disabled{opacity:.4;cursor:default}.ct-editor-head{display:flex;gap:12px;align-items:center;padding:16px;background:var(--surface);border-bottom:1px solid var(--border);touch-action:none}.ct-editor-head>.rune-segmented{flex:1}.ct-editor-head>.rune-icon-button{flex-shrink:0;padding:0;width:44px;height:44px}.ct-editor .ct-save{background:var(--accent);color:var(--text)}.ct-editor-body{overflow:auto;padding:16px;overscroll-behavior:contain}.ct-editor-card{display:block;background:color-mix(in srgb,var(--surface) 85%,var(--bg));border:1px solid var(--border);border-radius:24px;padding:8px 16px;margin-bottom:16px}.ct-editor input,.ct-editor textarea{width:100%;border:0;background:transparent;resize:vertical;min-width:0;padding:12px 0;outline-offset:0}.ct-title-input{font-size:22px!important;font-weight:600}.ct-editor-row{display:flex;min-height:60px;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border)}.ct-editor-row:last-child{border-bottom:0}.ct-date-time{display:flex;gap:6px;align-items:center}.ct-date-time button{padding:8px 12px;font-variant-numeric:tabular-nums;font-size:13px}.ct-editor select{max-width:65%;background:transparent;border:0;min-height:44px;padding:8px}.ct-text-field>span{display:block;padding-top:10px;font-size:12px;color:var(--text-2)}.ct-inline-picker{padding:8px;background:var(--surface-2);border-radius:16px;animation:ct-fade var(--rune-motion-standard,220ms) ease}.ct-inline-picker>button{display:block;margin:8px auto}.ct-help,.ct-correction{font-size:12px;color:var(--text-2);margin:8px 0}.ct-correction:empty{display:none}.ct-category-anchor{position:relative}.ct-editor .ct-category-trigger{border:0;border-bottom:1px solid var(--border);background:none;border-radius:0;width:100%;padding:0}.ct-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;flex-shrink:0}.ct-category-menu{position:absolute;right:0;top:52px;z-index:4;width:230px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow-lg)}.ct-category-menu button{display:flex;width:100%;align-items:center;border:0;background:transparent;text-align:left;border-radius:12px}.ct-category-menu button span{margin-left:auto}.ct-editor .ct-menu-dismiss{position:fixed;inset:0;border:0;border-radius:0;background:transparent;z-index:3;cursor:default}.ct-discard{position:absolute;bottom:12px;left:12px;right:12px;background:var(--bg);border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:var(--shadow-lg);z-index:6}.ct-discard button{margin-right:8px}.ct-delete{width:100%;margin-bottom:8px}.is-correcting .ct-time-card{animation:ct-shake 300ms ease}.ct-editor-overlay:has(.ct-editor)~*{pointer-events:none}
++.ct-editor button,.ct-editor input,.ct-editor textarea,.ct-editor select{font:inherit;color:inherit}.ct-editor button:not(.rune-switch){cursor:pointer;min-height:44px;border:1px solid var(--border);background:var(--surface-2);border-radius:999px;padding:8px 14px}.ct-editor button:disabled{opacity:.4;cursor:default}.ct-editor-head{display:flex;gap:12px;align-items:center;padding:16px;background:var(--surface);border-bottom:1px solid var(--border);touch-action:none}.ct-editor-head>.rune-segmented{flex:1}.ct-editor-head>.rune-icon-button{flex-shrink:0;padding:0;width:44px;height:44px}.ct-editor .ct-save{background:var(--accent);color:var(--text)}.ct-editor-body{overflow:auto;padding:16px;overscroll-behavior:contain}.ct-editor-card{display:block;background:color-mix(in srgb,var(--surface) 85%,var(--bg));border:1px solid var(--border);border-radius:24px;padding:8px 16px;margin-bottom:16px}.ct-editor input,.ct-editor textarea{width:100%;border:0;background:transparent;resize:vertical;min-width:0;padding:12px 0;outline-offset:0}.ct-title-input{font-size:22px!important;font-weight:600}.ct-editor-row{display:flex;min-height:60px;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border)}.ct-editor-row:last-child{border-bottom:0}.ct-date-time{display:flex;gap:6px;align-items:center}.ct-date-time button{padding:8px 12px;font-variant-numeric:tabular-nums;font-size:13px}.ct-editor select{max-width:65%;background:transparent;border:0;min-height:44px;padding:8px}.ct-text-field>span{display:block;padding-top:10px;font-size:12px;color:var(--text-2)}.ct-inline-picker{padding:8px;background:var(--surface-2);border-radius:16px;animation:ct-fade var(--rune-motion-standard,220ms) ease}.ct-inline-picker>button{display:block;margin:8px auto}.ct-help,.ct-correction{font-size:12px;color:var(--text-2);margin:8px 0}.ct-correction:empty{display:none}.ct-category-anchor{position:relative}.ct-editor .ct-category-trigger{border:0;border-bottom:1px solid var(--border);background:none;border-radius:0;width:100%;padding:0}.ct-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;flex-shrink:0}.ct-category-menu{position:absolute;right:0;top:52px;z-index:4;width:230px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow-lg)}.ct-category-menu button{display:flex;width:100%;align-items:center;border:0;background:transparent;text-align:left;border-radius:12px}.ct-category-menu button span{margin-left:auto}.ct-editor .ct-menu-dismiss{position:fixed;inset:0;border:0;border-radius:0;background:transparent;z-index:3;cursor:default}.ct-discard{position:absolute;bottom:12px;left:12px;right:12px;background:var(--bg);border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:var(--shadow-lg);z-index:6}.ct-discard button{margin-right:8px}.ct-delete{width:100%;margin-bottom:8px}.is-correcting .ct-time-card{animation:ct-shake 300ms ease}.ct-editor-overlay:has(.ct-editor)~*{pointer-events:none}
+ @keyframes ct-sheet{from{opacity:0;transform:translateY(32px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes ct-fade{from{opacity:0}to{opacity:1}}@keyframes ct-shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+ @media(max-width:767px){.ct-editor-overlay{align-items:flex-end!important}.ct-editor{width:100%;max-height:90dvh;border-radius:30px 30px 0 0}.ct-editor-body{padding:14px 12px calc(20px + env(safe-area-inset-bottom))}.ct-editor-card{padding:6px 12px}.ct-editor-head{gap:8px;padding:16px 12px}.ct-editor-row{gap:6px;font-size:14px}.ct-date-time button{font-size:12px;padding:8px 10px}}
+ @media(prefers-reduced-motion:reduce){.ct-editor,.ct-editor *{animation:ct-fade 150ms!important;transition:opacity 150ms!important}}
+@@ -19,7 +19,7 @@
+ /* The shell already reserves the canonical Dock and top bar. Fit its content box. */
+ .calendar-timeline-page{height:100%;min-height:0;padding:8px 20px 0;box-sizing:border-box}
+ @media(max-width:767px){.calendar-timeline-page{height:100%;padding:8px 10px 0}}
+-.ct-panel-overlay{position:fixed;inset:0;z-index:150;background:var(--overlay-backdrop);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center}.ct-utility-sheet{width:min(600px,100%);max-height:86dvh;overflow:auto;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:28px 28px 0 0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:var(--glass-shadow-float);animation:ct-sheet var(--rune-motion-surface) ease}.ct-utility-sheet>header{display:flex;align-items:center;justify-content:space-between;gap:12px}.ct-utility-sheet h2{font-size:20px}.ct-utility-sheet button{min-height:44px;border:1px solid var(--border);border-radius:999px;padding:8px 14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}.ct-utility-sheet :focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ct-life-section{display:grid;gap:10px;padding-top:12px}.ct-life-section p{color:var(--text-2)}.ct-life-section a{color:var(--text);padding:12px}.ct-life-section button{text-align:left}.ct-all-day-content{min-width:0;max-height:68px;overflow:hidden}.ct-all-day.is-expanded{max-height:190px}.ct-all-day.is-expanded .ct-all-day-content{max-height:none;overflow:visible}.ct-all-day-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.ct-all-day .calendar-todo-list{flex-basis:100%;padding:0 4px}.ct-all-day .calendar-todo-heading{font-size:11px;margin:4px 0}.ct-all-day .calendar-todo-toggle{min-height:30px;width:30px}.ct-period-chip{background:color-mix(in srgb,var(--amber) 12%,var(--bg))!important}.ct-solar-chip{font-size:11px;padding:5px 8px}.ct-settings select{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:12px}.ct-settings .rune-switch{padding:0}.ct-expand-all{align-self:flex-start;flex-shrink:0}
++.ct-panel-overlay{position:fixed;inset:0;z-index:150;background:var(--overlay-backdrop);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center}.ct-utility-sheet{width:min(600px,100%);max-height:86dvh;overflow:auto;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:28px 28px 0 0;padding:16px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:var(--glass-shadow-float);animation:ct-sheet var(--rune-motion-surface) ease}.ct-utility-sheet>header{display:flex;align-items:center;justify-content:space-between;gap:12px}.ct-utility-sheet h2{font-size:20px}.ct-utility-sheet button:not(.rune-switch){min-height:44px;border:1px solid var(--border);border-radius:999px;padding:8px 14px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}.ct-utility-sheet :focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ct-life-section{display:grid;gap:10px;padding-top:12px}.ct-life-section p{color:var(--text-2)}.ct-life-section a{color:var(--text);padding:12px}.ct-life-section button{text-align:left}.ct-all-day-content{min-width:0;max-height:68px;overflow:hidden}.ct-all-day.is-expanded{max-height:190px}.ct-all-day.is-expanded .ct-all-day-content{max-height:none;overflow:visible}.ct-all-day-chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.ct-all-day .calendar-todo-list{flex-basis:100%;padding:0 4px}.ct-all-day .calendar-todo-heading{font-size:11px;margin:4px 0}.ct-all-day .calendar-todo-toggle{min-height:30px;width:30px}.ct-period-chip{background:color-mix(in srgb,var(--amber) 12%,var(--bg))!important}.ct-solar-chip{font-size:11px;padding:5px 8px}.ct-settings select{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:12px}.ct-settings .rune-switch{padding:0}.ct-expand-all{align-self:flex-start;flex-shrink:0}
+ @media(prefers-reduced-motion:reduce){.ct-utility-sheet{animation:ct-fade 150ms ease}}
+ .calendar-timeline-page button:disabled{opacity:.4;cursor:default}.ct-bottom>.ct-capsule{padding:3px}.ct-bottom .ct-capsule button[aria-label="撤銷"],.ct-bottom .ct-capsule button[aria-label="重做"]{padding:6px;width:38px;font-size:21px}.ct-event:active{z-index:6}.ct-event:focus-visible{z-index:5}.ct-resize:after{content:'';position:absolute;width:24px;height:3px;border-radius:999px;background:var(--event-color);bottom:3px;left:calc(50% - 12px)}
+ .ct-timeline-stage{display:flex;flex:1;min-height:0;position:relative}.ct-timeline-stage>.ct-scroll{width:100%}.ct-toolbar{position:relative;isolation:isolate}.ct-toolbar:before{content:'';position:absolute;inset:0 -4px -8px;background:linear-gradient(var(--bg),transparent);filter:blur(5px);z-index:-1;pointer-events:none}.ct-week-navigation{position:relative}.ct-week-navigation>button{position:absolute;top:-52px;min-width:44px;width:44px;min-height:44px;font-size:20px}.ct-week-navigation>button:first-child{left:100px}.ct-week-navigation>button:last-child{left:144px}.ct-week-strip{width:100%}.ct-week-days button{min-height:88px}.ct-week-navigation.is-week{padding-left:64px}.ct-week-navigation.is-week .ct-week-days{gap:0}.ct-week-navigation.is-week .ct-week-days>button{border-left:1px solid var(--border)}.ct-bottom .ct-capsule button[aria-label="撤銷"],.ct-bottom .ct-capsule button[aria-label="重做"]{width:44px;min-width:44px}.ct-now>span{color:var(--on-primary)}.ct-editor-head .ct-save{color:var(--on-primary)}.calendar-timeline-page{--ct-panel:color-mix(in srgb,var(--bg) 78%,transparent)}
+@@ -32,10 +32,6 @@
+ .ct-week-strip{user-select:none;-webkit-user-select:none}.ct-week-strip button{-webkit-user-drag:none}
+
+ /* Mobile repair A: scope primitive overrides to this editor only. */
+-.ct-editor .rune-switch { width:44px; height:26px; min-height:26px; flex:0 0 44px; aspect-ratio:auto; padding:2px; border:0; border-radius:13px; display:flex; align-items:center; position:relative; overflow:visible; }
+-.ct-editor .rune-switch::after { content:''; position:absolute; inset:-9px 0; }
+-.ct-editor .rune-switch__thumb { width:22px; height:22px; flex:0 0 22px; }
+-.ct-editor .rune-switch[aria-checked='true'] .rune-switch__thumb { transform:translateX(18px); }
+ .ct-editor-head .rune-segmented__item { background:transparent; font-weight:400; }
+ .ct-editor-head .rune-segmented__item[aria-selected='true'] { background:color-mix(in srgb,var(--accent) 22%,transparent); font-weight:700; }
+ .ct-editor-body { scroll-padding-top:0; }
+diff --git a/src/styles/period-bento.css b/src/styles/period-bento.css
+--- a/src/styles/period-bento.css
++++ b/src/styles/period-bento.css
+@@ -1103,14 +1103,9 @@
+ #period-view .pb-recent h3 { margin-top:0; }
+ #period-view .pb-recent ul { list-style:none; padding:0; margin:0; }
+ .pb-privacy { color:var(--text); font-size:12px; line-height:1.6; }
+-.pb-privacy button,.pb-privacy select { min-height:44px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; padding:8px 12px; font:inherit; }
++.pb-privacy button:not(.rune-switch),.pb-privacy select { min-height:44px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; padding:8px 12px; font:inherit; }
+ .pb-privacy label { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+-.pb-privacy button { margin-top:8px; }
++.pb-privacy button:not(.rune-switch) { margin-top:8px; }
+ @container period-actions (max-width:280px) { #period-view .pb-action-meta { grid-column:2; align-items:flex-start; flex-direction:row; flex-wrap:wrap; } }
+ .pb-privacy-switch { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+-.pb-privacy-switch .rune-switch { flex-shrink:0; padding:3px; }
+ #period-view.view > header.pb-header { padding-left:var(--period-page-padding); padding-right:var(--period-page-padding); }
+-.pb-privacy-switch .rune-switch { position:relative; display:flex; align-items:center; width:44px; height:26px; min-height:26px; flex:0 0 44px; padding:2px; border:0; border-radius:13px; }
+-.pb-privacy-switch .rune-switch::after { content:''; position:absolute; inset:-9px 0; }
+-.pb-privacy-switch .rune-switch__thumb { width:22px; height:22px; flex:0 0 22px; }
+-.pb-privacy-switch .rune-switch[aria-checked='true'] .rune-switch__thumb { transform:translateX(18px); }
+diff --git a/src/components/calendar/CalendarMenu.tsx b/src/components/calendar/CalendarMenu.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/components/calendar/CalendarMenu.tsx
+@@ -0,0 +1,37 @@
++import { type KeyboardEvent, type ReactNode, type RefObject } from 'react';
++
++export function calendarMenuKeys(event: KeyboardEvent<HTMLElement>) {
++  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
++  const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role^="menuitem"]:not(:disabled)')];
++  if (!items.length) return;
++  event.preventDefault();
++  const current = items.indexOf(document.activeElement as HTMLButtonElement);
++  const next = event.key === 'Home' ? 0
++    : event.key === 'End' ? items.length - 1
++    : event.key === 'ArrowDown' ? (current + 1) % items.length
++    : (current <= 0 ? items.length : current) - 1;
++  items[next]?.focus();
++}
++
++export function CalendarMenu({ label, children, menuRef, onEscape, className = '', id }: {
++  label: string;
++  children: ReactNode;
++  menuRef?: RefObject<HTMLDivElement | null>;
++  onEscape: () => void;
++  className?: string;
++  id?: string;
++}) {
++  return (
++    <div ref={menuRef} id={id} className={`lg-menu ${className}`} role="menu" aria-label={label} onKeyDown={event => {
++      if (event.key === 'Escape') {
++        event.preventDefault();
++        event.stopPropagation();
++        onEscape();
++      } else {
++        calendarMenuKeys(event);
++      }
++    }}>
++      {children}
++    </div>
++  );
++}
+diff --git a/src/components/calendar/CalendarDateMenu.tsx b/src/components/calendar/CalendarDateMenu.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/components/calendar/CalendarDateMenu.tsx
+@@ -0,0 +1,142 @@
++import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
++import { createPortal } from 'react-dom';
++import { motion, useReducedMotion } from 'framer-motion';
++import { AppIcon, type AppIconName } from '@/components/icons/AppIcon';
++import { t } from '@/i18n';
++import { CalendarMenu } from './CalendarMenu';
++
++export const calendarLifeEntries = [
++  { id: 'period', label: '記錄經期', icon: 'calendarHeart' },
++  { id: 'anniversary', label: '紀念日', icon: 'sparkle' },
++  { id: 'objects', label: '物品', icon: 'archiveBox' },
++] as const;
++
++export type CalendarLifeEntry = typeof calendarLifeEntries[number]['id'];
++export type CalendarDateAction = 'event' | 'allDay' | 'day' | CalendarLifeEntry;
++export type CalendarDateAnchor = { date: string; button: HTMLButtonElement; x: number; y: number };
++
++export function CalendarDateMenu({ anchor, title, onClose, onAction }: {
++  anchor: CalendarDateAnchor;
++  title: string;
++  onClose: () => void;
++  onAction: (action: CalendarDateAction) => void;
++}) {
++  const reduced = useReducedMotion();
++  const surface = useRef<HTMLDivElement>(null);
++  const menu = useRef<HTMLDivElement>(null);
++  const drag = useRef<number | null>(null);
++  const [closing, setClosing] = useState(false);
++  const dismiss = () => setClosing(true);
++  const [submenu, setSubmenu] = useState(false);
++  const [pull, setPull] = useState(0);
++  const [position, setPosition] = useState<{ left: number; top: number; sheet: boolean; origin: string }>();
++
++  useLayoutEffect(() => {
++    const place = () => {
++      const node = surface.current;
++      if (!node) return;
++      const cell = anchor.button.getBoundingClientRect();
++      const frame = document.getElementById('app')?.getBoundingClientRect();
++      const height = node.offsetHeight;
++      const width = node.offsetWidth;
++      const bottom = window.visualViewport?.height ?? window.innerHeight;
++      const left = Math.min(Math.max(anchor.x - width / 2, (frame?.left ?? 0) + 8), (frame?.right ?? window.innerWidth) - width - 8);
++      const above = cell.top - height - 6;
++      const below = cell.bottom + 6;
++      const top = below + height < bottom - 8 ? below : above;
++      setPosition({ left, top, sheet: top < 8, origin: `${anchor.x - left}px ${Math.min(height, Math.max(0, anchor.y - top))}px` });
++    };
++    place();
++    window.addEventListener('resize', place);
++    window.visualViewport?.addEventListener('resize', place);
++    return () => {
++      window.removeEventListener('resize', place);
++      window.visualViewport?.removeEventListener('resize', place);
++    };
++  }, [anchor, submenu]);
++
++  useLayoutEffect(() => {
++    const app = document.getElementById('app');
++    const wasInert = app?.inert;
++    if (app) app.inert = true;
++    return () => {
++      if (app && !wasInert) app.inert = false;
++      if (anchor.button.isConnected) anchor.button.focus({ preventScroll: true });
++    };
++  }, [anchor]);
++
++  useLayoutEffect(() => {
++    if (position) menu.current?.querySelector('button')?.focus({ preventScroll: true });
++  }, [position, submenu]);
++
++  const style: CSSProperties = position?.sheet
++    ? { transformOrigin: '50% 100%' }
++    : { left: position?.left, top: position?.top, transformOrigin: position?.origin };
++  const items: { id: CalendarDateAction; label: string; icon: AppIconName }[] = [
++    { id: 'event', label: t('calendar.createTimed'), icon: 'plus' },
++    { id: 'allDay', label: t('calendar.createAllDay'), icon: 'calendar' },
++    { id: 'day', label: '查看這一天', icon: 'timeline' },
++  ];
++
++  return createPortal(
++    <motion.div className="ct-date-layer" onPointerDown={event => {
++      if (event.target === event.currentTarget) dismiss();
++    }}>
++      <motion.div ref={surface} className={`ct-date-surface lg-surface${position?.sheet ? ' is-sheet' : ''}`}
++        data-ready={!!position} style={style} onKeyDown={event => {
++          if (event.key === 'Tab') { event.preventDefault(); dismiss(); }
++        }}
++        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: .94 }}
++        animate={closing ? { opacity: 0, ...(reduced ? {} : { scale: .97 }) }
++          : reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: pull }}
++        transition={{ duration: reduced ? .15 : closing ? .14 : .22, ease: closing ? 'easeOut' : [.34, 1.56, .64, 1] }}
++        onAnimationComplete={() => { if (closing) onClose(); }}>
++        <div className="ct-date-heading" onPointerDown={event => {
++          drag.current = event.clientY;
++          event.currentTarget.setPointerCapture(event.pointerId);
++        }} onPointerMove={event => {
++          if (drag.current !== null) setPull(Math.max(0, event.clientY - drag.current));
++        }} onPointerUp={() => {
++          if (pull >= 60) dismiss();
++          drag.current = null;
++          setPull(0);
++        }} onPointerCancel={() => {
++          drag.current = null;
++          setPull(0);
++        }}>
++          <div className="ct-glass-grip" aria-hidden="true" />
++          <p className="lg-menu__head">{title}</p>
++        </div>
++        <CalendarMenu label={submenu ? '在這天記錄' : t('calendar.dateActions')} menuRef={menu}
++          onEscape={submenu ? () => setSubmenu(false) : dismiss}>
++          {submenu ? (
++            <>
++              <button className="lg-menu__item" type="button" role="menuitem" onClick={() => setSubmenu(false)}>
++                <AppIcon name="arrowLeft" size={20} />返回日期操作
++              </button>
++              {calendarLifeEntries.map(entry => (
++                <button className="lg-menu__item" type="button" role="menuitem" key={entry.id} onClick={() => onAction(entry.id)}>
++                  <AppIcon name={entry.icon} size={20} />{entry.label}
++                </button>
++              ))}
++            </>
++          ) : (
++            <>
++              {items.map(item => (
++                <button className="lg-menu__item" data-primary={item.id === 'event' || undefined} type="button" role="menuitem"
++                  key={item.id} onClick={() => onAction(item.id)}>
++                  <AppIcon name={item.icon} size={20} />{item.label}
++                </button>
++              ))}
++              <button className="lg-menu__item" type="button" role="menuitem" aria-haspopup="menu"
++                onClick={() => setSubmenu(true)} onKeyDown={event => {
++                  if (event.key === 'ArrowRight') { event.preventDefault(); setSubmenu(true); }
++                }}>
++                <AppIcon name="calendarHeart" size={20} />在這天記錄<span className="ct-menu-chevron" aria-hidden="true">›</span>
++              </button>
++            </>
++          )}
++        </CalendarMenu>
++      </motion.div>
++    </motion.div>, document.body);
++}
+diff --git a/src/components/calendar/CalendarDisplaySettings.tsx b/src/components/calendar/CalendarDisplaySettings.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/components/calendar/CalendarDisplaySettings.tsx
+@@ -0,0 +1,89 @@
++import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
++import { RuneSwitch } from '@/components/ui/rune';
++import { CALENDAR_CATEGORIES } from '@/features/calendar/timelineModel';
++import { t } from '@/i18n';
++import { CalendarMenu } from './CalendarMenu';
++
++function DisplayChoice({ label, value, options, onChange }: {
++  label: string;
++  value: string;
++  options: { value: string; label: string }[];
++  onChange: (value: string) => void;
++}) {
++  const [open, setOpen] = useState(false);
++  const row = useRef<HTMLDivElement>(null);
++  const menu = useRef<HTMLDivElement>(null);
++  const trigger = useRef<HTMLButtonElement>(null);
++  const id = useId();
++  const close = () => {
++    setOpen(false);
++    trigger.current?.focus({ preventScroll: true });
++  };
++
++  useLayoutEffect(() => {
++    if (open) menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
++  }, [open]);
++
++  useEffect(() => {
++    if (!open) return;
++    const dismiss = (event: PointerEvent) => {
++      if (!row.current?.contains(event.target as Node)) setOpen(false);
++    };
++    document.addEventListener('pointerdown', dismiss);
++    return () => document.removeEventListener('pointerdown', dismiss);
++  }, [open]);
++
++  return (
++    <div className="lg-row ct-choice-row" ref={row}>
++      <span>{label}</span>
++      <button ref={trigger} type="button" className="lg-row__value" aria-label={`${label} · ${options.find(option => option.value === value)?.label ?? ''}`}
++        aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}
++        onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); } }}>
++        {options.find(option => option.value === value)?.label}<span aria-hidden="true">⌄</span>
++      </button>
++      {open && <CalendarMenu id={id} label={label} menuRef={menu} className="ct-choice-menu" onEscape={close}>
++        {options.map(option => (
++          <button className="lg-menu__item" type="button" role="menuitemradio" aria-checked={option.value === value}
++            key={option.value} onClick={() => { onChange(option.value); close(); }}>
++            {option.label}{option.value === value && <span className="ct-menu-chevron" aria-hidden="true">✓</span>}
++          </button>
++        ))}
++      </CalendarMenu>}
++    </div>
++  );
++}
++
++export function CalendarDisplaySettings({ hidden, weekStart, secondary, ganzhi, onChange }: {
++  hidden: string[];
++  weekStart: 0 | 1;
++  secondary: string;
++  ganzhi: boolean;
++  onChange: (patch: Record<string, unknown>) => void;
++}) {
++  return (
++    <div className="ct-settings">
++      <section aria-label="顯示的日曆">
++        <h3 className="lg-section-title">顯示的日曆</h3>
++        {CALENDAR_CATEGORIES.map(category => (
++          <div className="lg-row" key={category.id}>
++            <i className="ct-calendar-color" aria-hidden="true" style={{ background: `var(${category.colorToken})` }} />
++            <span className="lg-row__label">{category.name}</span>
++            <RuneSwitch label={`顯示${category.name}日曆`} checked={!hidden.includes(category.id)}
++              onChange={visible => onChange({ hidden: visible ? hidden.filter(id => id !== category.id) : [...hidden, category.id] })} />
++          </div>
++        ))}
++      </section>
++      <section aria-label="顯示方式">
++        <h3 className="lg-section-title">顯示方式</h3>
++        <DisplayChoice label={t('calendar.mobile.21')} value={String(weekStart)} onChange={value => onChange({ weekStart: Number(value) })}
++          options={[{ value: '1', label: t('calendar.mobile.22') }, { value: '0', label: t('calendar.mobile.23') }]} />
++        <DisplayChoice label={t('calendar.mobile.24')} value={secondary} onChange={value => onChange({ secondary: value })}
++          options={[{ value: 'lunar', label: t('calendar.mobile.25') }, { value: 'ganzhi', label: t('calendar.mobile.26') }, { value: 'none', label: t('calendar.mobile.27') }]} />
++        <div className="lg-row">
++          <span className="lg-row__label">{t('calendar.mobile.28')}</span>
++          <RuneSwitch label={t('calendar.mobile.28')} checked={ganzhi} onChange={value => onChange({ ganzhi: value })} />
++        </div>
++      </section>
++    </div>
++  );
++}
+diff --git a/src/styles/calendar-dialogs.css b/src/styles/calendar-dialogs.css
+new file mode 100644
+--- /dev/null
++++ b/src/styles/calendar-dialogs.css
+@@ -0,0 +1,251 @@
++/* Calendar overlays share the month material and keep one filter per surface. */
++body:has(#calendar-view) {
++  --calendar-glass-chip: linear-gradient(145deg, var(--lg-tint-a), var(--lg-tint-b)), var(--rune-surface-control);
++  --calendar-overlay-ink: color-mix(in srgb, var(--text) 82%, var(--accent));
++}
++
++#calendar-view .ct-month-grid button:not(.is-outside) small {
++  color: color-mix(in srgb, var(--text) 82%, var(--text-2));
++}
++#calendar-view .ct-month-grid .is-outside:not(.is-today) .ct-date-number {
++  color: color-mix(in srgb, var(--text) 60%, transparent);
++}
++#calendar-view .ct-month-grid .is-outside small { color: color-mix(in srgb, var(--text) 57%, transparent); }
++#calendar-view .ct-month-grid .is-outside .ct-event-dots { opacity: .55; }
++
++body:has(#calendar-view) .system-top-bar { border-bottom-color: transparent; }
++#calendar-view .ct-top-actions { gap: 4px; }
++#calendar-view .ct-month-agenda { padding-block: 8px; }
++#calendar-view .ct-month-agenda h2 { min-width: 0; line-height: 1.4; }
++#calendar-view .ct-month-agenda>header>button,
++#calendar-view .ct-life-shortcuts button {
++  flex-shrink: 0;
++  white-space: nowrap;
++  background: var(--calendar-glass-chip);
++  border: 1px solid var(--glass-edge);
++  box-shadow: inset 0 1px 0 var(--glass-edge);
++}
++#calendar-view .ct-life-shortcuts {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: 6px;
++  margin-top: 7px;
++}
++#calendar-view .ct-life-shortcuts>span { color: var(--text-2); font-size: 12px; margin-inline: 4px; }
++#calendar-view .ct-life-shortcuts button {
++  display: inline-flex;
++  align-items: center;
++  gap: 5px;
++  padding-inline: 9px;
++  font-size: 13px;
++}
++
++body:has(.ct-date-layer, .ct-panel-overlay, .ct-editor-overlay, .period-composer, .cde-sheet) #calendar-view :is(.ct-month, .ct-month-agenda, .ct-scroll) {
++  backdrop-filter: none;
++  -webkit-backdrop-filter: none;
++}
++body:has(#calendar-view) :is(.ct-panel-overlay, .ct-editor-overlay) {
++  backdrop-filter: none;
++  -webkit-backdrop-filter: none;
++}
++
++.ct-panel-overlay {
++  z-index: 150;
++  align-items: flex-end;
++  background: var(--overlay-backdrop);
++}
++.ct-panel-overlay .ct-utility-sheet {
++  box-sizing: border-box;
++  width: min(100%, 430px);
++  max-height: 90dvh;
++  border-radius: 28px 28px 0 0;
++  padding: 0 0 env(safe-area-inset-bottom, 0px);
++  overscroll-behavior: contain;
++  margin: 0;
++  outline: none;
++}
++html[data-wallpaper-image='true'] body:has(#calendar-view) :is(.ct-utility-sheet, .ct-editor).lg-surface {
++  background: var(--lg-surface-paint) !important;
++  border-color: var(--glass-edge) !important;
++}
++.ct-glass-grip {
++  display: grid;
++  place-items: center;
++  height: 20px;
++  touch-action: none;
++  cursor: grab;
++}
++.ct-glass-grip::before {
++  content: '';
++  width: 34px;
++  height: 4px;
++  border-radius: 999px;
++  background: var(--border-hi);
++}
++.ct-utility-sheet .lg-sheet__head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  height: 56px;
++  min-height: 56px;
++  padding: 0 16px;
++}
++.ct-utility-sheet .lg-sheet__title { font-size: 17px; font-weight: 600; margin: 0; line-height: 1.25; min-width: 0; }
++.ct-utility-sheet .lg-sheet__head button {
++  flex: none;
++  white-space: nowrap;
++  background: var(--calendar-glass-chip);
++  border: 0;
++}
++.ct-utility-sheet .lg-sheet__head button:focus:not(:focus-visible) { outline: none; }
++.ct-utility-sheet .ct-panel-content { padding: 0 14px 14px; }
++.ct-utility-sheet.ct-sheet-settings .ct-panel-content { padding-inline: 0; }
++.ct-utility-sheet .ct-panel-content input { min-height: 44px; margin: 4px 0; }
++.ct-utility-sheet .ct-agenda button { background: var(--calendar-glass-chip); }
++.ct-agenda>p { font-size: 14px; margin: 10px 6px; }
++.ct-utility-sheet .lg-section-title {
++  padding: 10px 16px 5px;
++  margin: 0;
++  color: var(--text-2);
++  font-size: 12px;
++  font-weight: 600;
++}
++.ct-utility-sheet .ct-settings section+section { margin-top: 8px; }
++.ct-utility-sheet .lg-row {
++  display: flex;
++  align-items: center;
++  gap: 10px;
++  min-height: 56px;
++  margin: 0 16px;
++  padding: 0 3px;
++}
++.ct-utility-sheet .lg-row+.lg-row { border-top: 1px solid var(--border); }
++.ct-utility-sheet .lg-row__label { flex: 1; min-width: 0; }
++.ct-utility-sheet .ct-calendar-color { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; }
++.ct-choice-row { position: relative; }
++.ct-choice-row:has([aria-expanded='true']) { z-index: 2; }
++.ct-utility-sheet .ct-choice-row>.lg-row__value {
++  margin-inline-start: auto;
++  background: transparent;
++  border: 0;
++  padding: 0 0 0 8px;
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  white-space: nowrap;
++  color: var(--calendar-overlay-ink);
++}
++
++.ct-date-layer { position: fixed; inset: 0; z-index: 151; }
++.ct-date-layer .ct-date-surface {
++  position: absolute;
++  box-sizing: border-box;
++  width: min(270px, calc(100vw - 16px));
++  --lg-radius: 22px;
++  padding: 0 6px 6px;
++  max-height: min(90dvh, 520px);
++  overflow: auto;
++}
++.ct-date-surface[data-ready='false'] { visibility: hidden; }
++.ct-date-layer .ct-date-surface.is-sheet {
++  width: min(430px, 100%);
++  inset: auto 0 0;
++  margin-inline: auto;
++  --lg-radius: 28px 28px 0 0;
++  padding-bottom: max(8px, env(safe-area-inset-bottom));
++}
++.ct-date-heading { touch-action: none; }
++.ct-date-surface:not(.is-sheet) .ct-glass-grip { display: none; }
++.ct-date-layer .lg-menu__head {
++  margin: 0;
++  padding: 10px 12px 5px;
++  font-size: 12px;
++  font-weight: 600;
++  color: var(--text-2);
++}
++.ct-date-layer .lg-menu, .ct-choice-menu { padding: 3px; }
++.ct-date-layer .lg-menu__item, .ct-utility-sheet .lg-menu__item {
++  display: flex;
++  align-items: center;
++  gap: 10px;
++  width: 100%;
++  min-height: 46px;
++  padding: 0 10px;
++  border: 0;
++  border-radius: 12px;
++  background: transparent;
++  text-align: left;
++  font: inherit;
++  color: var(--text);
++}
++.ct-date-layer .lg-menu__item[data-primary='true'] {
++  background: color-mix(in srgb, var(--accent) 15%, transparent);
++  color: var(--calendar-overlay-ink);
++  font-weight: 600;
++}
++.ct-date-layer .lg-menu__item:is(:hover, :focus-visible),
++.ct-utility-sheet .lg-menu__item:is(:hover, :focus-visible) {
++  background: color-mix(in srgb, var(--accent) 18%, transparent);
++}
++.ct-date-layer .lg-menu__item:focus-visible,
++.ct-utility-sheet .lg-menu__item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
++.ct-menu-chevron { margin-inline-start: auto; }
++.ct-date-layer .lg-menu__item svg { flex: none; }
++.ct-choice-menu {
++  position: absolute;
++  right: 0;
++  bottom: calc(100% - 5px);
++  min-width: 148px;
++  border: 1px solid var(--glass-edge);
++  border-radius: 16px;
++  background: color-mix(in srgb, var(--bg) 95%, var(--accent));
++  box-shadow: var(--glass-shadow-float);
++}
++
++body:has(#calendar-view) .ct-history-toast {
++  position: fixed;
++  z-index: 152;
++  left: 50%;
++  bottom: max(86px, calc(80px + env(safe-area-inset-bottom)));
++  transform: translateX(-50%);
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  width: max-content;
++  max-width: calc(min(430px, 100vw) - 24px);
++  padding: 2px 5px 2px 12px;
++  --lg-radius: 22px;
++  backdrop-filter: none;
++  -webkit-backdrop-filter: none;
++}
++.ct-history-toast span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
++.ct-history-toast button {
++  flex: none;
++  min-height: 44px;
++  padding: 0 12px;
++  border: 0;
++  border-radius: 18px;
++  background: var(--calendar-glass-chip);
++  color: var(--calendar-overlay-ink);
++  font: inherit;
++  font-weight: 600;
++}
++
++@media (min-width: 768px) {
++  .ct-panel-overlay .ct-utility-sheet { margin: auto; border-radius: 28px; }
++  .ct-utility-sheet .ct-glass-grip { display: none; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .ct-utility-sheet, .ct-editor.lg-sheet { animation: ct-fade 150ms linear !important; }
++  .ct-utility-sheet .rune-switch, .ct-editor .rune-switch { transition: background-color 150ms linear, border-color 150ms linear !important; }
++  .ct-utility-sheet .rune-switch__thumb, .ct-editor .rune-switch__thumb { transition: background-color 150ms linear !important; }
++}
++
++[data-theme='light'] body:has(#calendar-view) :is(.ct-utility-sheet, .ct-date-surface, .ct-editor, .ct-history-toast).lg-surface {
++  --lg-tint-a: color-mix(in srgb, var(--on-primary) 62%, transparent);
++  --lg-tint-b: color-mix(in srgb, var(--surface-3) 44%, transparent);
++  --lg-base: color-mix(in srgb, var(--surface-3) 77%, var(--journal) 3%);
++}
+diff --git a/e2e/calendar-dialog-glass.spec.ts b/e2e/calendar-dialog-glass.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/e2e/calendar-dialog-glass.spec.ts
+@@ -0,0 +1,298 @@
++import { expect, test, type Page } from '@playwright/test';
++import { mkdirSync, writeFileSync } from 'node:fs';
++import { createRequire } from 'node:module';
++import { unlockWithDefaults, prepareInteractiveApp } from './helpers/unlock';
++
++const evidence = process.env.CALENDAR_DIALOG_EVIDENCE ?? '/Users/shidaoxiang/Documents/Rune-Calendar-Dialogs-20261108/evidence';
++const date = '2026-11-08';
++const route = '/calendar?date=' + date + '&range=month';
++const widthCases = [{ width: 390, height: 844 }, { width: 430, height: 932 }];
++
++async function start(page: Page, path: string, theme: string) {
++  await page.clock.setFixedTime(new Date('2026-11-08T02:00:00Z'));
++  await unlockWithDefaults(page);
++  await page.addInitScript(() => {
++    const persisted = JSON.parse(localStorage.getItem('lunartide_data')!);
++    if (persisted.state.customEvents?.length) return;
++    persisted.state.customEvents = [
++      { id: 'dialog-test-next', date: '2026-11-08', title: '下次日程', type: 'event', startTime: '15:00', endTime: '16:00', calendarId: 'work', completed: false },
++      { id: 'dialog-test-past', date: '2026-11-04', title: '過去日程', type: 'event', startTime: '10:00', endTime: '11:00', calendarId: 'default', completed: false },
++    ];
++    localStorage.setItem('lunartide_data', JSON.stringify(persisted));
++  });
++  await page.goto(path);
++  await prepareInteractiveApp(page);
++  await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
++}
++
++async function inspect(page: Page, selector: string) {
++  const result = await page.locator(selector).evaluate(root => {
++    const rect = root.getBoundingClientRect();
++    const visible = [...document.querySelectorAll<HTMLElement>('body *')].filter(node => {
++      const r = node.getBoundingClientRect();
++      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(node).visibility !== 'hidden';
++    });
++    return {
++      overflow: document.documentElement.scrollWidth > innerWidth || rect.left < 0 || rect.right > innerWidth + 1,
++      filters: visible.filter(node => getComputedStyle(node).backdropFilter !== 'none').map(node => node.className),
++      shadows: [root, ...root.querySelectorAll('*')].filter(node => getComputedStyle(node).textShadow !== 'none').map(node => node.className),
++    };
++  });
++  expect(result.overflow).toBe(false);
++  expect(result.filters.length, String(result.filters)).toBeLessThanOrEqual(3);
++  expect(result.shadows).toEqual([]);
++  return result;
++}
++
++async function inspectSwitch(page: Page, selector: string, count: number) {
++  const switches = page.locator(selector);
++  await expect(switches).toHaveCount(count);
++  const sizes = await switches.evaluateAll(nodes => nodes.map(node => {
++    const style = getComputedStyle(node);
++    const thumb = getComputedStyle(node.querySelector('.rune-switch__thumb')!);
++    return { width: style.width, height: style.height, thumb: thumb.width, bg: style.backgroundColor };
++  }));
++  for (const size of sizes) {
++    expect(size).toMatchObject({ width: '52px', height: '32px', thumb: '28px' });
++  }
++  return sizes;
++}
++
++for (const viewport of widthCases) for (const theme of ['light', 'dark']) {
++  test.describe(`${viewport.width} ${theme}`, () => {
++    test.use({ viewport, hasTouch: true });
++    test('calendar settings, context menu and editor', async ({ page }, info) => {
++      const errors: string[] = [];
++      page.on('pageerror', error => errors.push(error.message));
++      await start(page, route, theme);
++      const prefix = `${evidence}/${viewport.width}-${theme}-${info.project.name}`;
++      mkdirSync(evidence, { recursive: true });
++      await expect(page.locator('.ct-month h1')).toHaveText(/2026/);
++      await expect(page.locator('.ct-month-agenda h2')).toHaveText(/11月8日.*週日.*三十/);
++      const agenda = await inspect(page, '.ct-month');
++      await page.screenshot({ path: prefix + '-agenda.png', animations: 'disabled' });
++      await page.getByRole('button', { name: '日曆設定', exact: true }).click();
++      const panel = page.getByRole('dialog', { name: '日曆設定' });
++      await expect(panel).toBeFocused();
++      const settings = await inspect(page, '.ct-sheet-settings');
++      const settingsSwitches = await inspectSwitch(page, '.ct-sheet-settings .rune-switch', 4);
++      const work = panel.getByRole('switch', { name: '顯示工作日曆' });
++      await work.focus();
++      await page.keyboard.press('Space');
++      await expect(work).toHaveAttribute('aria-checked', 'false');
++      if (viewport.width === 390 && theme === 'light') {
++        const box = (await work.boundingBox())!;
++        const hit = await work.evaluate(node => {
++          const rect = node.getBoundingClientRect();
++          return document.elementFromPoint(rect.x + rect.width / 2, rect.top - 5) === node;
++        });
++        expect(hit).toBe(true);
++        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
++        await page.mouse.down();
++        await expect(work.locator('.rune-switch__thumb')).toHaveCSS('width', '36px');
++        await page.mouse.move(box.x - 20, box.y);
++        await page.mouse.up();
++        await expect(work.locator('.rune-switch__thumb')).toHaveCSS('width', '28px');
++      }
++      await page.screenshot({ path: prefix + '-settings.png', animations: 'disabled' });
++      await panel.getByRole('button', { name: /一週開始/ }).click();
++      const weekMenu = panel.getByRole('menu');
++      await expect(weekMenu).toBeVisible();
++      await weekMenu.getByRole('menuitemradio', { name: '週日' }).click();
++      await panel.getByRole('button', { name: /格內次要資訊/ }).click();
++      await panel.getByRole('menuitemradio', { name: '干支五行', exact: true }).click();
++      await expect(panel.getByRole('button', { name: /格內次要資訊/ })).toHaveText(/干支/);
++      await panel.getByRole('button', { name: /格內次要資訊/ }).click();
++      await panel.getByRole('menuitemradio', { name: '農曆', exact: true }).click();
++      await panel.getByRole('switch', { name: /干支/ }).press('Enter');
++      await expect(panel.getByRole('switch', { name: /干支/ })).toHaveAttribute('aria-checked', 'true');
++      await page.keyboard.press('Escape');
++      await expect(page.locator('.ct-month-grid>span').first()).toHaveText('日');
++      await expect(page.getByRole('button', { name: '日曆設定', exact: true })).toBeFocused();
++
++      const cell = page.locator('[data-date="2026-11-12"]');
++      await cell.press('Shift+F10');
++      const menu = page.getByRole('menu', { name: '日期操作' });
++      await expect(menu).toBeVisible();
++      const menuStyles = await inspect(page, '.ct-date-surface');
++      await expect(menu.getByRole('menuitem')).toHaveCount(4);
++      await expect(menu).not.toContainText(/撤銷|復原|重做|完成/);
++      await page.screenshot({ path: prefix + '-date-menu.png', animations: 'disabled' });
++      await page.keyboard.press('ArrowDown');
++      await expect(menu.getByRole('menuitem', { name: '建立全天日程' })).toBeFocused();
++      await page.keyboard.press('Enter');
++      const editor = page.getByRole('dialog', { name: '新增日程' });
++      await expect(editor).toBeVisible();
++      const editorStyles = await inspect(page, '.ct-editor');
++      const editorSwitches = await inspectSwitch(page, '.ct-editor .rune-switch', 2);
++      const allDay = editor.getByRole('switch', { name: '全天', exact: true });
++      const privateSwitch = editor.getByRole('switch', { name: '私人', exact: true });
++      await expect(allDay).toHaveAttribute('aria-checked', 'true');
++      await allDay.press('Space');
++      await expect(allDay).toHaveAttribute('aria-checked', 'false');
++      await expect(editor.getByRole('button', { name: /開始時間/ })).toBeVisible();
++      await allDay.press('Enter');
++      await privateSwitch.press('Space');
++      await expect(privateSwitch).toHaveAttribute('aria-checked', 'true');
++      await privateSwitch.scrollIntoViewIfNeeded();
++      await page.screenshot({ path: prefix + '-editor.png', animations: 'disabled' });
++      expect(errors).toEqual([]);
++      writeFileSync(prefix + '-layout.json', JSON.stringify({ agenda, settings, settingsSwitches, menuStyles, editorStyles, editorSwitches }, null, 2));
++    });
++  });
++}
++
++for (const theme of ['light', 'dark']) {
++  test(`period privacy switch at 390 ${theme}`, async ({ page }, info) => {
++    await page.setViewportSize(widthCases[0]);
++    await start(page, '/period', theme);
++    const privacy = page.locator('.pb-privacy-switch .rune-switch');
++    await expect(privacy).toBeVisible();
++    await privacy.scrollIntoViewIfNeeded();
++    await inspectSwitch(page, '.pb-privacy-switch .rune-switch', 1);
++    await expect(privacy).toHaveAttribute('aria-checked', 'false');
++    await page.screenshot({ path: `${evidence}/390-${theme}-${info.project.name}-period.png`, animations: 'disabled' });
++    await privacy.press('Space');
++    await expect(privacy).toHaveAttribute('aria-checked', 'true');
++    await page.reload();
++    await prepareInteractiveApp(page);
++    await expect(privacy).toHaveAttribute('aria-checked', 'true');
++    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
++  });
++}
++
++test('date context, search and undo use existing records', async ({ page }, info) => {
++  await page.setViewportSize(widthCases[0]);
++  await page.emulateMedia({ reducedMotion: 'reduce' });
++  await start(page, route, 'light');
++  const cell = page.locator('[data-date="2026-11-12"]');
++  await cell.click({ button: 'right' });
++  const menu = page.getByRole('menu', { name: '日期操作' });
++  await expect(menu).toBeVisible();
++  await page.keyboard.press('Escape');
++  await expect(menu).toHaveCount(0);
++  await expect(cell).toBeFocused();
++  await cell.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 21, clientX: 228, clientY: 337 });
++  await expect(menu).toBeVisible();
++  await page.getByRole('menuitem', { name: '在這天記錄' }).click();
++  await page.getByRole('menuitem', { name: '記錄經期' }).click();
++  await expect(page.getByTestId('period-record-sheet')).toContainText(/11\s*(?:月|[./-])\s*12/);
++  await inspect(page, '.period-composer');
++  await page.keyboard.press('Escape');
++  await page.locator('.ct-life-shortcuts').getByRole('button', { name: '紀念日' }).click();
++  await page.getByRole('button', { name: /新增重要日期/ }).click();
++  await expect(page.locator('.cde-trigger--date')).toContainText(/11\s*(?:月|[./-])\s*12/);
++  await inspect(page, '.cde-sheet');
++  await page.getByRole('dialog', { name: '建立倒數' }).getByRole('button', { name: '取消', exact: true }).click();
++  await page.locator('.ct-life-shortcuts').getByRole('button', { name: '物品' }).click();
++  await page.getByRole('button', { name: /加入物品/ }).click();
++  await expect(page.locator('.olm-collapse-trigger')).toContainText('2026-11-12');
++  await page.getByRole('button', { name: '取消', exact: true }).last().click();
++  await expect(page.getByRole('button', { name: /加入物品/ })).toBeFocused();
++  await page.keyboard.press('Escape');
++
++  await page.getByRole('button', { name: '搜尋日程', exact: true }).click();
++  const search = page.getByRole('dialog', { name: '搜尋日程' });
++  await expect(search).toContainText('下次日程');
++  await expect(search).not.toContainText('過去日程');
++  await inspect(page, '.ct-sheet-search');
++  await search.getByRole('searchbox').fill('過去');
++  await search.getByRole('button', { name: /過去日程/ }).click();
++  const edit = page.getByRole('dialog', { name: '編輯日程' });
++  await expect(edit).toBeVisible();
++  const sw = edit.getByRole('switch', { name: '全天' });
++  expect(await sw.evaluate(node => getComputedStyle(node).transitionDuration)).toMatch(/0.15s/);
++  const toast = page.locator('.ct-history-toast');
++  await edit.getByRole('textbox', { name: '標題' }).fill('已編輯日程');
++  await edit.getByRole('button', { name: '儲存日程' }).click();
++  await expect(toast).toContainText('已更新「已編輯日程」');
++  await toast.getByRole('button', { name: '復原' }).click();
++  await page.getByRole('button', { name: '搜尋日程', exact: true }).click();
++  await search.getByRole('button', { name: /過去日程/ }).click();
++  await edit.getByRole('button', { name: '刪除日程' }).click();
++  await expect(toast).toContainText('已刪除「過去日程」');
++  await page.screenshot({ path: `${evidence}/390-light-${info.project.name}-undo.png`, animations: 'disabled' });
++  await toast.getByRole('button', { name: '復原' }).click();
++  await expect(toast).toContainText('已復原');
++  await page.keyboard.press('Control+Shift+z');
++  await expect(toast).toContainText('已重做');
++  await page.keyboard.press('Control+z');
++  await expect(toast).toContainText('已復原');
++  await expect(toast).toHaveCount(0, { timeout: 6500 });
++});
++
++test('short viewport date menu falls back to a dismissible sheet', async ({ page }) => {
++  await page.setViewportSize(widthCases[0]);
++  await start(page, route, 'light');
++  await page.setViewportSize({ width: 390, height: 360 });
++  const cell = page.locator('[data-date="2026-11-12"]');
++  await cell.scrollIntoViewIfNeeded();
++  await cell.press('Shift+F10');
++  const sheet = page.locator('.ct-date-surface.is-sheet');
++  await expect(sheet).toBeVisible();
++  const grip = sheet.locator('.ct-glass-grip');
++  const box = (await grip.boundingBox())!;
++  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
++  await page.mouse.down();
++  await page.mouse.move(box.x + box.width / 2, box.y + 92, { steps: 8 });
++  await page.mouse.up();
++  await expect(sheet).toHaveCount(0);
++  await expect(cell).toBeFocused();
++});
++
++for (const viewport of widthCases) for (const theme of ['light', 'dark']) {
++  test(`date contrast ${viewport.width} ${theme}`, async ({ page }, info) => {
++    await page.setViewportSize(viewport);
++    await start(page, route, theme);
++    await page.evaluate(() => {
++      const base = document.querySelector<HTMLElement>('.global-wallpaper__base')!;
++      base.style.backgroundImage = 'repeating-conic-gradient(from 35deg, #735e99 0% 15%, #b4c9df 15% 30%, #ded2bf 30% 50%)';
++      base.style.backgroundSize = '190px 210px';
++      document.documentElement.dataset.wallpaperImage = 'true';
++    });
++    await page.waitForTimeout(850);
++    const folder = `${evidence}/contrast`;
++    mkdirSync(folder, { recursive: true });
++    const prefix = `${folder}/${viewport.width}-${theme}-${info.project.name}`;
++    const axeModule = process.env.CALENDAR_AXE_MODULE ?? '/Users/shidaoxiang/Documents/Rune-Calendar-Glass-20261107/qa/node_modules/@axe-core/playwright';
++    const { AxeBuilder } = createRequire(import.meta.url)(axeModule);
++    const result = await new AxeBuilder({ page }).include('.ct-month').withRules(['color-contrast']).analyze();
++    writeFileSync(prefix + '-axe.json', JSON.stringify(result, null, 2));
++    const samples = await page.locator('.ct-month-grid button :is(.ct-date-number, small)').evaluateAll(nodes => nodes.map(node => {
++      const rect = node.getBoundingClientRect();
++      const cell = node.closest('button')!;
++      return { day: cell.dataset.date, outside: cell.classList.contains('is-outside'), lunar: node.tagName === 'SMALL',
++        color: getComputedStyle(node).color, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
++    }));
++    const hide = await page.addStyleTag({ content: '#calendar-view .ct-month-grid button :is(.ct-date-number, small) { color: transparent !important; }' });
++    const screenshot = (await page.screenshot()).toString('base64');
++    await hide.evaluate(node => node.remove());
++    const ratios = await page.evaluate(async ({ screenshot, samples }) => {
++      const img = new Image();
++      img.src = 'data:image/png;base64,' + screenshot;
++      await img.decode();
++      const bg = document.createElement('canvas').getContext('2d')!;
++      bg.canvas.width = img.width;
++      bg.canvas.height = img.height;
++      bg.drawImage(img, 0, 0);
++      const ink = document.createElement('canvas').getContext('2d')!;
++      const luma = (rgb: number[]) => rgb.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
++        .reduce((sum, v, index) => sum + v * [.2126, .7152, .0722][index], 0);
++      return samples.map(sample => {
++        const back = [...bg.getImageData(Math.floor(sample.x), Math.floor(sample.y), 1, 1).data].slice(0, 3);
++        ink.clearRect(0, 0, 1, 1);
++        ink.fillStyle = sample.color;
++        ink.fillRect(0, 0, 1, 1);
++        const color = [...ink.getImageData(0, 0, 1, 1).data];
++        const alpha = color[3] / 255;
++        const front = color.slice(0, 3).map((v, index) => v * alpha + back[index] * (1 - alpha));
++        const a = luma(front), b = luma(back);
++        return { ...sample, ratio: (Math.max(a, b) + .05) / (Math.min(a, b) + .05) };
++      });
++    }, { screenshot, samples });
++    writeFileSync(prefix + '-pixels.json', JSON.stringify(ratios, null, 2));
++    await page.screenshot({ path: prefix + '.png' });
++    expect(Math.min(...ratios.filter(item => !item.outside).map(item => item.ratio))).toBeGreaterThanOrEqual(4.5);
++    expect(Math.min(...ratios.filter(item => item.outside).map(item => item.ratio))).toBeGreaterThanOrEqual(3);
++  });
++}
