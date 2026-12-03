@@ -1,0 +1,49 @@
+/* The new study wrapper is scoped from this file so moonlex.css stays byte-identical. */
+.moonlex-page .moonlex-grid-block{display:flow-root;flex:0 0 auto;min-width:0}
+.lexicon-study{margin:2px 0 10px;display:grid;gap:10px;min-width:0;color:var(--text);--lxs-ink:color-mix(in srgb,var(--text-2) 82%,var(--text));--lxs-glass:color-mix(in srgb,var(--surface) 58%,transparent);--lxs-glass-strong:color-mix(in srgb,var(--surface) 78%,transparent)}
+.lexicon-study-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.lexicon-study-titles{min-width:0}
+.lexicon-study-title{margin:0;font-size:15px;line-height:1.3;font-weight:650;letter-spacing:.01em;overflow-wrap:anywhere}
+.lexicon-study-sub{margin:2px 0 0;font-size:11px;line-height:1.45;color:var(--lxs-ink)}
+.lexicon-study-close{flex:none;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--lxs-ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background 160ms ease}
+.lexicon-study-close:hover{background:var(--lxs-glass)}
+.lexicon-study-notice{margin:0;font-size:11px;line-height:1.5;color:var(--lxs-ink)}
+.lexicon-pill-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;list-style:none;margin:0;padding:0}
+.lexicon-pill-item{min-width:0}
+/* The page-wide control floor `.moonlex-page :is(button, select)` (0,1,1) would otherwise cap the pill at 44px. */
+.moonlex-page .lexicon-pill{min-height:64px}
+.lexicon-pill{position:relative;width:100%;min-width:0;min-height:64px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--lxs-glass);color:var(--text);display:grid;align-content:center;justify-items:center;gap:1px;font:inherit;text-align:center;cursor:pointer;transition:background 160ms ease,border-color 160ms ease}
+.lexicon-pill:hover{background:var(--lxs-glass-strong);border-color:var(--border-hi)}
+.lexicon-pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lexicon-pill-word{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.25;font-weight:600;color:var(--text)}
+.lexicon-pill-reading{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.2;color:var(--lxs-ink)}
+.lexicon-pill-star{position:absolute;top:5px;right:8px;font-size:9px;line-height:1;color:var(--accent)}
+.lexicon-study-actions{display:grid;gap:6px;min-width:0}
+.lexicon-quiz{min-height:44px;padding:0 14px;justify-self:start;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background 160ms ease}
+.lexicon-quiz:hover{background:var(--lxs-glass)}
+.lexicon-quiz:disabled{opacity:.4;cursor:default}
+.lexicon-quiz:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lexicon-study-hint{margin:0;font-size:11px;line-height:1.5;color:var(--lxs-ink)}
+.lexicon-detail{width:min(420px,100%);max-height:min(76dvh,520px);min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border:1px solid var(--border-hi);border-radius:18px;background:color-mix(in srgb,var(--surface-3) 92%,transparent);color:var(--text);text-align:left}
+.lexicon-detail:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lexicon-detail-head{display:flex;align-items:center;gap:8px;min-width:0}
+.lexicon-detail-kicker{flex:1;min-width:0;font-size:11px;letter-spacing:.04em;color:var(--lxs-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lexicon-detail-progress{font-size:11px;color:var(--lxs-ink);font-variant-numeric:tabular-nums}
+.lexicon-detail-close{flex:none;width:44px;height:44px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--text);font-size:17px;line-height:1;cursor:pointer}
+.lexicon-detail-term{margin:0;font-size:clamp(24px,7vw,34px);line-height:1.22;font-weight:700;overflow-wrap:anywhere}
+.lexicon-detail-reading{margin:0;font-size:13px;color:var(--lxs-ink)}
+.lexicon-detail-meaning{margin:0;font-size:15px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.lexicon-detail-example{margin:0;padding:0 0 0 10px;border-left:2px solid var(--border);display:grid;gap:2px;font-size:14px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.lexicon-detail-example cite{font-style:normal;font-size:12px;color:var(--lxs-ink)}
+.lexicon-detail-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.lexicon-detail-tool{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--lxs-glass-strong);color:var(--text);font:inherit;font-size:14px;line-height:1;cursor:pointer}
+.lexicon-detail-tool:disabled{opacity:.35;cursor:default}
+.lexicon-detail-tool:focus-visible,.lexicon-detail-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lexicon-detail-notice{margin:0;font-size:11px;color:var(--lxs-ink)}
+.lexicon-detail-hint{margin:0;font-size:11px;line-height:1.5;color:var(--lxs-ink)}
+/* The canonical overlay already isolates the workspace; this guard stops a keyboard
+   scroll from moving the grid behind the open detail. */
+.lexicon-study[data-lexicon-detail='on']{overflow:clip}
+@media (prefers-reduced-transparency:reduce){.lexicon-study{--lxs-glass:var(--surface-3);--lxs-glass-strong:var(--surface-3)}.lexicon-detail{background:var(--surface-3)}}
+@media (prefers-reduced-motion:reduce){.lexicon-pill,.lexicon-study-close,.lexicon-quiz,.lexicon-detail-tool,.lexicon-detail-close{transition-duration:.01ms !important}}
+@media (forced-colors:active){.lexicon-pill,.lexicon-study-close,.lexicon-quiz,.lexicon-detail,.lexicon-detail-tool,.lexicon-detail-close,.lexicon-detail-example{border:1px solid CanvasText}}

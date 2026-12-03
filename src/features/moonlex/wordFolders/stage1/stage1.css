@@ -1,0 +1,163 @@
+.moonlex-word-folders-root.wf-inline-view{color-scheme:normal;color:var(--text);background:transparent;width:100%;height:100%;min-height:280px;font-family:var(--font-body);display:flex;flex-direction:column}
+.moonlex-word-folders-root .s1-study{position:relative;flex:1;min-height:280px;isolation:isolate;width:100%;height:100%}
+.moonlex-word-folders-root .s1-book{position:absolute;inset:0;transform-origin:50% 70%;will-change:transform,opacity}
+.moonlex-word-folders-root .s1-study .mlx-folders{height:100%;min-height:280px;--folder-tint:var(--accent);--gf-rear0:color-mix(in srgb,var(--accent) 60%,var(--surface-3));--gf-rear1:var(--accent);--gf-rear2:color-mix(in srgb,var(--accent) 76%,var(--bg));--gf-glass0:color-mix(in srgb,var(--accent) 35%,var(--surface-3));--gf-glass1:color-mix(in srgb,var(--accent) 50%,var(--surface-3));--gf-glass2:color-mix(in srgb,var(--accent) 65%,var(--surface-3));--gf-glass3:color-mix(in srgb,var(--accent) 76%,var(--surface-3));--gf-base:var(--accent);--gf-depth:var(--accent);--gf-highlight:var(--surface-3)}
+.moonlex-word-folders-root .s1-study .mlx-folder{touch-action:none}
+.moonlex-word-folders-root .s1-study .word-peeks rect{fill:var(--surface-3);stroke:var(--border)}
+.moonlex-word-folders-root .s1-study[data-source-hidden=true] .mlx-folder:not([aria-hidden=true]) .word-peeks>g:first-child{visibility:hidden}
+.moonlex-word-folders-root .s1-study[data-animating=true] .word-peeks>g:nth-child(2){transform:translate(40px,10px) rotate(3deg)}
+.moonlex-word-folders-root .s1-study[data-animating=true] .word-peeks>g:nth-child(3){transform:translate(80px,20px) rotate(-3deg)}
+.moonlex-word-folders-root .s1-pocket-glass{position:absolute;left:8.4%;top:38.3%;width:83%;height:50.5%;border-radius:12px;clip-path:polygon(0 0,51% 0,57% 20%,100% 20%,97% 100%,3% 100%);background:color-mix(in srgb,var(--accent) 30%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none;transform:translateY(calc(16px * var(--pocket-progress,0))) scaleY(calc(1 - .02 * var(--pocket-progress,0)));transform-origin:bottom}
+.moonlex-word-folders-root .s1-study[data-animating=true] .s1-pocket-glass,.moonlex-word-folders-root .s1-study[data-mode=review] .s1-pocket-glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 55%,var(--surface-3)),color-mix(in srgb,var(--accent) 70%,transparent))}
+.moonlex-word-folders-root .s1-folder-caption{position:absolute;bottom:58px;left:0;right:0;text-align:center;font-size:15px;color:var(--text);pointer-events:none;animation:s1-caption-in var(--rune-motion-quick,140ms) ease-out}
+.moonlex-word-folders-root .s1-folder-caption strong{font-weight:500}
+.moonlex-word-folders-root .s1-rolling-count{display:inline-block;font-variant-numeric:tabular-nums;font-weight:600}
+.moonlex-word-folders-root .s1-study:not([data-mode=shelf]) .s1-folder-caption,.moonlex-word-folders-root .s1-study:not([data-mode=shelf]) .mlx-position-dots{opacity:0;pointer-events:none}
+.moonlex-word-folders-root .s1-study .mlx-position-dots{bottom:4px;gap:0;z-index:140}
+.moonlex-word-folders-root .s1-study .mlx-position-dots button{width:44px;height:44px}
+.moonlex-word-folders-root .s1-study .mlx-position-dots span{width:8px;height:8px;background:var(--text-2);opacity:.75;transition:transform var(--rune-motion-quick,140ms) ease}
+.moonlex-word-folders-root .s1-study .mlx-position-dots [aria-pressed=true] span{width:20px;height:8px;border-radius:99px;background:var(--text);opacity:1}
+.moonlex-word-folders-root.s1-portal{position:fixed;inset:0;z-index:190;pointer-events:none;background:none;color-scheme:normal;color:var(--text);font:16px/1.5 var(--font-body)}
+.moonlex-word-folders-root .s1-review-shell{position:fixed;isolation:isolate;pointer-events:none}
+.moonlex-word-folders-root .s1-review-content{position:absolute;inset:0;pointer-events:none}
+.moonlex-word-folders-root .s1-review-bar{position:absolute;top:0;left:8px;right:8px;height:56px;display:grid;grid-template-columns:44px 1fr 44px;gap:16px;align-items:center;pointer-events:auto;transition:opacity 150ms ease}
+.moonlex-word-folders-root .s1-review-bar .mlx-back{position:static;padding:0;min-width:44px;height:44px;background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:50%}
+.moonlex-word-folders-root .s1-review-progress{text-align:center;color:var(--text);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.moonlex-word-folders-root .s1-review-progress i{display:block;max-width:140px;height:2px;background:var(--border);margin:4px auto 0;overflow:hidden}
+.moonlex-word-folders-root .s1-review-progress b{display:block;width:100%;height:100%;background:var(--text);transform-origin:left;transition:transform 220ms ease}
+.moonlex-word-folders-root .s1-card-area{position:absolute;left:16px;right:16px;top:72px;bottom:124px;transform-origin:0 0;will-change:transform,opacity;pointer-events:none}
+.moonlex-word-folders-root .s1-card{position:absolute;inset:0;border-radius:28px;pointer-events:auto;touch-action:pan-y;outline:none;user-select:none;cursor:grab}
+.moonlex-word-folders-root .s1-card:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.moonlex-word-folders-root .s1-face{position:absolute;inset:0;border-radius:28px;border:1px solid var(--glass-edge);background:var(--rune-surface-content,var(--surface-3));box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow-float);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transform-origin:50% 50%;overflow:hidden}
+.moonlex-word-folders-root .s1-front{height:100%;padding:24px;display:flex;flex-direction:column}
+.moonlex-word-folders-root .s1-part{align-self:flex-start;font-size:12px;line-height:24px;padding:0 8px;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);color:var(--text-2);max-width:calc(100% - 88px)}
+.moonlex-word-folders-root .s1-term{margin:auto 0;text-align:center;overflow-wrap:anywhere}
+.moonlex-word-folders-root .s1-term h2{font:600 40px/1.25 var(--font-body);letter-spacing:-.025em;margin:8px 0 12px;color:var(--text)}
+.moonlex-word-folders-root .s1-term rt{font-size:16px;font-weight:400;letter-spacing:.04em;color:var(--text-2)}
+.moonlex-word-folders-root .s1-term p{font-size:16px;color:var(--text-2);margin:0}
+.moonlex-word-folders-root .s1-flip-hint{margin:0;text-align:center;font-size:13px;color:var(--text-2);opacity:.8}
+.moonlex-word-folders-root .s1-card-tools{position:absolute;right:12px;top:12px;display:flex;gap:0;z-index:5}
+.moonlex-word-folders-root .s1-card-tools .mlx-star{position:static;right:auto;top:auto;width:44px;height:44px;color:var(--text)!important;background:transparent!important}
+.moonlex-word-folders-root .s1-card-tools .mlx-star[aria-pressed=true]{color:var(--text)!important;background:var(--surface-active)!important}
+.moonlex-word-folders-root .s1-icon{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;border:1px solid var(--border);border-radius:50%;padding:0;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;touch-action:manipulation}
+.moonlex-word-folders-root .s1-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.moonlex-word-folders-root .s1-ghost{position:absolute;inset:0;border-radius:28px;background:var(--surface-2);border:1px solid var(--border);pointer-events:none;transform-origin:50% 100%}
+.moonlex-word-folders-root .s1-ghost-one{transform:translateY(9px) scale(.97) rotate(-1.2deg);opacity:.5}
+.moonlex-word-folders-root .s1-ghost-two{transform:translateY(17px) scale(.94) rotate(1.6deg);opacity:.3}
+.moonlex-word-folders-root .s1-back{height:100%;overflow:auto;overscroll-behavior:contain;padding:60px 24px 24px;color:var(--text);user-select:text;touch-action:pan-y}
+.moonlex-word-folders-root .s1-back h2{font-size:16px;font-weight:500;margin:0 0 12px;color:var(--text-2)}
+.moonlex-word-folders-root .s1-back h3{font-size:24px;line-height:1.35;margin:0 0 16px;font-weight:600}
+.moonlex-word-folders-root .s1-back blockquote{font-size:16px;margin:0 0 16px;padding:0}
+.moonlex-word-folders-root .s1-back blockquote p{color:var(--text-2);font-size:14px;margin:8px 0}
+.moonlex-word-folders-root .s1-back label{display:block;font-size:14px;font-weight:600;margin:16px 0 8px}
+.moonlex-word-folders-root .s1-back textarea{resize:vertical;min-height:72px;width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;user-select:text}
+.moonlex-word-folders-root .s1-back small{display:block;color:var(--text-2);margin-top:16px}
+.moonlex-word-folders-root .s1-save{min-height:44px;padding:8px 16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);margin-top:8px;cursor:pointer}
+.moonlex-word-folders-root .s1-judgment{position:absolute;inset:0;border-radius:28px;display:grid;place-items:center;font-size:28px;font-weight:600;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--surface-3) 88%,transparent);color:var(--text);z-index:6}
+.moonlex-word-folders-root .s1-rating{position:absolute;left:16px;right:16px;bottom:48px;display:grid;grid-template-columns:1fr 44px 1fr;gap:12px;align-items:center;pointer-events:auto;transition:opacity 100ms ease,transform 100ms ease}
+.moonlex-word-folders-root .s1-rating button{position:static;height:56px;min-height:56px;border-radius:20px;border:1px solid var(--border)!important;background:var(--surface)!important;color:var(--text)!important;font:600 16px var(--font-body);padding:0;cursor:pointer;touch-action:manipulation}
+.moonlex-word-folders-root .s1-rating .mlx-undo{height:44px;min-height:44px;border-radius:50%;font-size:24px}
+.moonlex-word-folders-root .s1-rating .mlx-positive{background:var(--surface-3)!important}
+.moonlex-word-folders-root .s1-menu{position:absolute;z-index:20;top:56px;right:8px;width:min(260px,calc(100% - 16px));padding:8px;border-radius:20px;background:var(--modal-bg);border:1px solid var(--border);box-shadow:var(--glass-shadow-float);pointer-events:auto;backdrop-filter:none;-webkit-backdrop-filter:none}
+.moonlex-word-folders-root .s1-menu button{display:block;width:100%;min-height:44px;padding:8px 12px;text-align:left;color:var(--text);font:inherit;background:none;border:0;border-radius:12px;cursor:pointer}
+.moonlex-word-folders-root .s1-menu button:hover{background:var(--surface-hover)}
+.moonlex-word-folders-root .s1-gesture-hint{position:absolute;z-index:10;bottom:132px;left:24px;right:24px;background:var(--modal-bg);border:1px solid var(--border);border-radius:16px;padding:8px 4px 8px 12px;display:flex;align-items:center;gap:8px;color:var(--text);font-size:12px;box-shadow:var(--shadow);pointer-events:auto}
+.moonlex-word-folders-root .s1-gesture-hint span{flex:1}
+.moonlex-word-folders-root .s1-gesture-hint .s1-icon{flex:0 0 44px;background:none;border:0}
+.moonlex-word-folders-root .s1-tray-count{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:600 13px var(--font-body);font-variant-numeric:tabular-nums;border-radius:99px;background:var(--surface-3);border:1px solid var(--border);color:var(--text);padding:2px 10px;pointer-events:none}
+.moonlex-word-folders-root .s1-review-status{position:absolute;left:16px;right:16px;bottom:0;margin:0;font-size:12px;color:var(--text);pointer-events:none;background:var(--surface-3);text-align:center}
+.moonlex-word-folders-root .s1-review-status:empty{display:none}
+.moonlex-word-folders-root .s1-review-summary{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;text-align:left}
+.moonlex-word-folders-root .s1-review-summary>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.moonlex-word-folders-root .s1-review-summary .s1-review-progress{grid-column:1;grid-row:2;text-align:left}
+.moonlex-word-folders-root .s1-review-summary .s1-review-progress i{margin:3px 0 0;max-width:none}
+.moonlex-word-folders-root .s1-view-all{grid-column:2;grid-row:1/3;min-height:44px;padding:0 8px;border:0;background:transparent;color:var(--text);font:600 13px var(--font-body);cursor:pointer;border-radius:12px}
+.moonlex-word-folders-root .s1-view-all:hover{background:var(--surface-hover)}
+.moonlex-word-folders-root .s1-all-words{position:absolute;z-index:30;left:12px;right:12px;top:64px;bottom:8px;border:1px solid var(--border);border-radius:24px;background:var(--modal-bg);pointer-events:auto;overflow:hidden;display:flex;flex-direction:column}
+.moonlex-word-folders-root .s1-all-words>header{min-height:56px;display:flex;align-items:center;gap:12px;padding:6px 12px;border-bottom:1px solid var(--border)}
+.moonlex-word-folders-root .s1-all-words>header strong{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.moonlex-word-folders-root .s1-all-words ul{list-style:none;margin:0;padding:8px;overflow:auto;overscroll-behavior:contain}
+.moonlex-word-folders-root .s1-all-words li+li{border-top:1px solid var(--border)}
+.moonlex-word-folders-root .s1-all-words li button{width:100%;min-height:56px;border:0;background:transparent;color:var(--text);display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1fr);gap:12px;text-align:left;padding:10px 8px;font:inherit;cursor:pointer}
+.moonlex-word-folders-root .s1-all-words li button:hover{background:var(--surface-hover)}
+.moonlex-word-folders-root .s1-all-words li span{min-width:0;overflow-wrap:anywhere}
+.moonlex-word-folders-root .s1-all-words li span:first-child{display:flex;flex-direction:column}
+.moonlex-word-folders-root .s1-all-words li small{color:var(--text-2)}
+.moonlex-word-folders-root .s1-all-words article{padding:20px;overflow:auto;overscroll-behavior:contain;color:var(--text)}
+.moonlex-word-folders-root .s1-all-words article h2{font-size:28px;margin:0 0 6px;overflow-wrap:anywhere}
+.moonlex-word-folders-root .s1-all-words article h3{font-size:20px;margin:20px 0 12px}
+.moonlex-word-folders-root .s1-all-words article blockquote{margin:16px 0}.moonlex-word-folders-root .s1-all-words article blockquote p{color:var(--text-2)}
+.moonlex-word-folders-root .s1-all-words article .lg-btn{min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.moonlex-word-folders-root .s1-empty-folder{position:absolute;inset:80px 16px 80px;display:grid;place-content:center;text-align:center;pointer-events:auto;color:var(--text)}
+.moonlex-word-folders-root .s1-empty-folder strong{font-size:20px}.moonlex-word-folders-root .s1-empty-folder p,.moonlex-word-folders-root .s1-empty-list{color:var(--text-2)}
+.moonlex-word-folders-root .s1-empty-folder .lg-btn{min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.moonlex-word-folders-root.s1-portal[data-mode=pulling] .s1-rating,.moonlex-word-folders-root.s1-portal[data-mode=returning] .s1-rating{opacity:0;transform:translateY(12px);pointer-events:none}
+.moonlex-word-folders-root.s1-portal[data-mode=returning] .s1-review-bar{opacity:0}
+.moonlex-word-folders-root.s1-portal[data-mode=pulling] .s1-card-tools,.moonlex-word-folders-root.s1-portal[data-mode=returning] .s1-card-tools,.moonlex-word-folders-root.s1-portal[data-mode=pulling] .s1-front,.moonlex-word-folders-root.s1-portal[data-mode=pulling] .s1-ghost{opacity:0;pointer-events:none}
+.moonlex-word-folders-root.s1-portal[data-mode=pulling] .s1-face,.moonlex-word-folders-root.s1-portal[data-mode=returning] .s1-face{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface-3)}
+.moonlex-word-folders-root .s1-review-shell button:disabled{opacity:var(--rune-disabled-opacity,.46);cursor:default}
+.moonlex-word-folders-root .s1-review-shell :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@keyframes s1-caption-in{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.moonlex-word-folders-root .s1-folder-caption{animation:none}.moonlex-word-folders-root .s1-review-bar,.moonlex-word-folders-root .s1-rating,.moonlex-word-folders-root .s1-review-progress b{transition:none}}
+
+.moonlex-word-folders-root .s1-study .mlx-folder[aria-hidden=true] .s1-pocket-glass{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+.moonlex-word-folders-root .s1-study .mlx-position-dots{gap:8px;bottom:16px;height:8px}
+.moonlex-word-folders-root .s1-study .mlx-position-dots>span{width:8px;height:8px;flex:none;border-radius:99px}
+.moonlex-word-folders-root .s1-study .mlx-position-dots>span[data-current=true]{width:20px;background:var(--text);opacity:1}
+.moonlex-word-folders-root .s1-folder-caption{bottom:40px}
+.moonlex-word-folders-root .s1-flip-hint{color:var(--text);opacity:.6}
+.moonlex-word-folders-root .s1-review-shell button:active:not(:disabled){transform:translateY(var(--rune-press-offset,1px)) scale(var(--rune-press-scale,.97))}
+.moonlex-word-folders-root .s1-menu [data-destructive]{color:var(--text);border-top:1px solid var(--border)}
+
+.moonlex-word-folders-root .s1-study .mlx-folder .pocket{transform:translateY(calc(16px * var(--pocket-progress,0))) scaleY(calc(1 - .02 * var(--pocket-progress,0)))}
+.moonlex-word-folders-root .s1-study[data-animating=true] .mlx-folder .pocket{transition:none}
+.moonlex-word-folders-root.s1-portal[data-mode=pulling] .s1-front{opacity:clamp(0,calc((var(--pull-progress) - .2) * 1.25),1)}
+
+@media(prefers-reduced-motion:reduce){.moonlex-word-folders-root .s1-study .mlx-folder .pocket{transform:translateY(0px) scaleY(1)}.moonlex-word-folders-root .s1-pocket-glass{transform:none}}
+
+/* GF-08 production shelf: six stable, overlapping folders replace the single-folder carousel. */
+.moonlex-word-folders-root .s1-study .mlx-collage{overflow:visible;touch-action:pan-y}
+.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder{touch-action:pan-y;transform-origin:50% 50%;will-change:transform,opacity;cursor:grab}
+.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder[data-dragging=true]{cursor:grabbing;z-index:120!important;transition:none!important}
+.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder::before{pointer-events:none}
+.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder-hit{position:absolute;inset:20% 6% 7%;z-index:3;border-radius:18px;pointer-events:auto}
+.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder-label{top:31%;left:9%;z-index:4;font-weight:600;background:color-mix(in srgb,var(--surface) 88%,transparent);box-shadow:0 3px 10px color-mix(in srgb,var(--text) 9%,transparent)}
+.moonlex-word-folders-root .s1-study .mlx-collage .s1-pocket-glass{pointer-events:none}
+.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder:focus-visible::after{z-index:5}
+.moonlex-word-folders-root .s1-study .mlx-collage-reset{position:absolute;right:12px;bottom:8px;z-index:130;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:600 13px var(--font-body);cursor:pointer;touch-action:manipulation}
+.moonlex-word-folders-root .s1-study .mlx-collage-reset:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){.moonlex-word-folders-root .s1-study .mlx-collage .mlx-folder{transition:none!important}}
+
+/* User-approved Finder palette: intentionally local, independent of purple app accent. */
+.moonlex-word-folders-root .s1-study .mlx-folders{--s1-folder-blue:#6fb8f0;--gf-rear0:#8cc8f5;--gf-rear1:#6fb8f0;--gf-rear2:#5aaeeb;--gf-glass0:#8cc8f5;--gf-glass1:#83c3f2;--gf-glass2:#74bbed;--gf-glass3:#6fb8f0;--gf-base:#5aaeeb;--gf-depth:#5aaeeb;--gf-highlight:#eef8ff}
+.moonlex-word-folders-root:where([data-theme='dark'] *) .s1-study .mlx-folders{--s1-folder-blue:#3986c4;--gf-rear0:#65abe0;--gf-rear1:#3986c4;--gf-rear2:#2769a6;--gf-glass0:#64a5d8;--gf-glass1:#4c95cb;--gf-glass2:#3986c4;--gf-glass3:#3478b4;--gf-base:#2769a6;--gf-depth:#2769a6;--gf-highlight:#badff8}
+.moonlex-word-folders-root .s1-study .mlx-folder linearGradient[id$="-glass"] stop{stop-opacity:.96}
+.moonlex-word-folders-root .s1-study .mlx-folder .pocket>use:first-child{fill-opacity:.94}
+.moonlex-word-folders-root .s1-study .s1-pocket-glass{left:1%;top:26.7%;width:97.5%;height:59.4%;background:linear-gradient(135deg,color-mix(in srgb,var(--gf-glass0) 96%,transparent),color-mix(in srgb,var(--gf-glass3) 96%,transparent))}
+.moonlex-word-folders-root .s1-study[data-animating=true] .s1-pocket-glass,.moonlex-word-folders-root .s1-study[data-mode=review] .s1-pocket-glass{background:linear-gradient(135deg,var(--gf-glass0),var(--gf-glass3))}
+.moonlex-word-folders-root .s1-book{transform-origin:0 0}
+.moonlex-word-folders-root .s1-folder-caption{line-height:24px;margin:0}
+.moonlex-word-folders-root .s1-study .mlx-position-dots{margin:0}
+.moonlex-word-folders-root .s1-card{border:0!important;box-shadow:none!important;outline:none!important;background:transparent!important;isolation:isolate}
+.moonlex-word-folders-root .s1-face{border:1px solid color-mix(in srgb,var(--text) 10%,transparent)!important;box-shadow:inset 0 1px 0 var(--glass-edge),0 8px 24px color-mix(in srgb,var(--text) 6%,transparent)!important;outline:none!important}
+.moonlex-word-folders-root .s1-ghost{border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:color-mix(in srgb,var(--text) 7%,var(--surface-2));box-shadow:0 8px 20px color-mix(in srgb,var(--text) 12%,transparent)}
+.moonlex-word-folders-root .s1-ghost-one{opacity:.85;transform:translateY(10px) scale(.968)}
+.moonlex-word-folders-root .s1-ghost-two{opacity:.6;transform:translateY(20px) scale(.936)}
+.moonlex-word-folders-root .s1-review-shell :focus-visible{outline:none}
+.moonlex-word-folders-root.s1-portal[data-keyboard=true] .s1-review-shell :focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px}
+.moonlex-word-folders-root .s1-card-area{min-width:0;min-height:0;max-width:none;max-height:none;box-sizing:border-box}
+.moonlex-word-folders-root .s1-review-shell{box-sizing:border-box;overflow:visible}
+.moonlex-word-folders-root .s1-tray-count{width:24px;height:24px;line-height:22px;padding:0;text-align:center;transform:none;z-index:2}
+.moonlex-word-folders-root .s1-gesture-hint{bottom:auto;top:76px;max-width:calc(100% - 48px)}
+
+.moonlex-word-folders-root .s1-study[data-keyboard=false] .mlx-folder:focus-visible::after{display:none}
+
+/* Round 2: real pointer arbitration and geometry independent of legacy content sizing. */
+.moonlex-word-folders-root .s1-study .mlx-single,.moonlex-word-folders-root .s1-study .mlx-single .mlx-folder{touch-action:pan-y}
+.moonlex-word-folders-root .s1-card[data-draggable=true]{touch-action:none}
+.moonlex-word-folders-root .s1-review-bar,.moonlex-word-folders-root .s1-card-area,.moonlex-word-folders-root .s1-card,.moonlex-word-folders-root .s1-rating{box-sizing:border-box!important;margin:0!important}
+.moonlex-word-folders-root .s1-review-bar{padding:0!important;min-height:0!important;max-height:56px!important}
+.moonlex-word-folders-root .s1-card-area,.moonlex-word-folders-root .s1-card{padding:0!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important}
+.moonlex-word-folders-root .s1-study .mlx-position-dots{height:44px;gap:0;align-items:center}
+.moonlex-word-folders-root .s1-study .mlx-position-dots button{width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;touch-action:manipulation}

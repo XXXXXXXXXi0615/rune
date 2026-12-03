@@ -1,0 +1,15 @@
+/* Bound diagnostic output so recovery controls are not buried below a long stack. */
+.moonlex-route-boundary > [data-testid='moonlex-error'] > code:last-of-type {
+  max-height: min(24vh, 200px);
+  overflow: auto;
+}
+
+.moonlex-route-boundary > [data-testid='moonlex-error'] > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.moonlex-route-boundary > [data-testid='moonlex-error'] > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

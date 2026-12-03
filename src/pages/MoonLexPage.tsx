@@ -1,12 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { AppIcon } from '@/components/icons/AppIcon';
+import { RuneGlassSurface } from '@/components/ui/rune/RuneGlassSurface';
 import {
-  selectDueCount,
+  getMoonLexPersistenceStatus,
   selectFavorites,
   selectFilteredDeck,
-  selectMasteryCounts,
   selectTodayVocabulary,
   useMoonLexStore,
 } from '@/store/useMoonLexStore';
@@ -19,16 +18,30 @@ import type {
   VocabularyPracticeResult,
 } from '@/features/moonlex/types';
 import '@/styles/moonlex.css';
+import { filterShelfEntries, filterFolderMemberships, type ShelfDifficulty } from '@/features/moonlex/wordFolders/stage1/shelfFilters';
+import { WordBookToolbar } from '@/features/moonlex/wordFolders/stage1/WordBookToolbar';
+import type { StudyMode } from '@/features/moonlex/wordFolders/stage1/flow';
+import { browserStudyNavigation } from '@/features/moonlex/wordFolders/stage1/navigation';
+import { deriveStoreFolders } from '@/features/moonlex/wordFolders/moonlexAdapter';
+import { LexiconHomeCompact } from '@/features/moonlex/wordFolders/home/LexiconHomeCompact';
+import { MediaStage } from '@/features/moonlex/media/MediaStage';
+import { LexiconStudySurface } from '@/features/moonlex/wordFolders/study/LexiconStudySurface';
+import { useLocalMediaSession } from '@/features/moonlex/media/useLocalMediaSession';
+import { MoonlexWordFoldersView } from '@/features/moonlex/wordFolders/MoonlexWordFoldersEntry';
+import { DailyRecommendationSection } from '@/features/moonlex/daily/DailyRecommendationSection';
+import { preferenceFromStore } from '@/features/moonlex/daily/policy';
+import type { DailyWord } from '@/features/moonlex/daily/useDailyRecommendation';
+
+// Old presentation stays available for a deliberate rollback; no hidden keyboard runtime.
+const SHOW_LEGACY_DECK = false;
 
 const MASTERY_LABEL: Record<VocabularyMastery, string> = {
   new: '新收錄', learning: '學習中', familiar: '熟悉', mastered: '已掌握',
 };
-const FILTERS: Array<{ id: MoonLexLibraryFilter; label: string }> = [
-  { id: 'today', label: '今天' }, { id: 'all', label: '全部' }, { id: 'favorites', label: '收藏' }, { id: 'learning', label: '學習中' },
-];
+
 
 function ReadingLine({ entry }: { entry: VocabularyEntry }) {
-  return entry.language === 'ja' && entry.reading ? <ruby>{entry.term}<rt>{entry.reading}</rt></ruby> : <>{entry.term}</>;
+  return entry.language === 'ja' && entry.reading ? <ruby><span className="moonlex-ruby-base">{entry.term}</span><rt><span className="moonlex-ruby-reading">{entry.reading}</span></rt></ruby> : <>{entry.term}</>;
 }
 
 /** Fit long terms to the available reading width without changing vocabulary data. */
@@ -40,15 +53,15 @@ function StudyWord({ entry }: { entry: VocabularyEntry }) {
     let disposed = false;
     const fit = () => {
       if (disposed) return;
-      element.style.fontSize = '';
-      element.style.whiteSpace = 'nowrap';
-      const nominal = parseFloat(getComputedStyle(element).fontSize);
       const available = element.clientWidth;
-      const needed = element.scrollWidth;
-      if (needed > available && available > 0) {
-        element.style.fontSize = `${Math.max(32, Math.floor(nominal * available / needed))}px`;
-      }
-      element.style.whiteSpace = '';
+      const floor = entry.language === 'ja' ? 40 : 32;
+      const nominal = Math.min(56, Math.max(40, available / 6));
+      const context = document.createElement('canvas').getContext('2d');
+      if (context) context.font = `${getComputedStyle(element).fontWeight} ${nominal}px ${getComputedStyle(element).fontFamily}`;
+      const measured = context?.measureText(entry.term).width ?? entry.term.length * nominal;
+      // Fit the unscaled baseline once. CSS applies the canonical preference once;
+      // large accessibility text wraps instead of cancelling the user's scale.
+      element.style.setProperty('--moonlex-word-base', `${Math.max(floor, Math.min(nominal, nominal * available / Math.max(1, measured)))}px`);
     };
     let frame = 0;
     let lastWidth = -1;
@@ -73,28 +86,178 @@ function StudyWord({ entry }: { entry: VocabularyEntry }) {
       window.removeEventListener('resize', scheduleFit);
       document.fonts.removeEventListener('loadingdone', scheduleFit);
     };
-  }, [entry.term, entry.reading]);
-  return <strong ref={ref}><ReadingLine entry={entry} /></strong>;
+  }, [entry.term, entry.reading, entry.language]);
+  return <strong ref={ref} data-font-scale-exempt><ReadingLine entry={entry} /></strong>;
 }
 
 export function MoonLexPage() {
   const navigate = useNavigate();
+  const [studyMode, setStudyMode] = useState<StudyMode>('shelf');
   const entries = useMoonLexStore((state) => state.entries);
   const practiceRecords = useMoonLexStore((state) => state.practiceRecords);
   const selectedEntryId = useMoonLexStore((state) => state.selectedEntryId);
   const languageFilter = useMoonLexStore((state) => state.languageFilter);
   const practiceDifficulty = useMoonLexStore((state) => state.practiceDifficulty);
-  const addEntry = useMoonLexStore((state) => state.addEntry);
-  const toggleFavorite = useMoonLexStore((state) => state.toggleFavorite);
-  const setSelectedEntry = useMoonLexStore((state) => state.setSelectedEntry);
-  const setLanguageFilter = useMoonLexStore((state) => state.setLanguageFilter);
-  const setPracticeDifficulty = useMoonLexStore((state) => state.setPracticeDifficulty);
-  const recordPractice = useMoonLexStore((state) => state.recordPractice);
+  const addEntryAction = useMoonLexStore((state) => state.addEntry);
+  const toggleFavoriteAction = useMoonLexStore((state) => state.toggleFavorite);
+  const setSelectedEntryAction = useMoonLexStore((state) => state.setSelectedEntry);
+  const setLanguageFilterAction = useMoonLexStore((state) => state.setLanguageFilter);
+  const recordPracticeAction = useMoonLexStore((state) => state.recordPractice);
   const [libraryFilter, setLibraryFilter] = useState<MoonLexLibraryFilter>('today');
   const [query, setQuery] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [folderDifficulty,setFolderDifficulty]=useState<ShelfDifficulty>('all');
+  const folderEntries=useMemo(()=>filterShelfEntries(entries,query,folderDifficulty),[entries,query,folderDifficulty]);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => { const timer = window.setInterval(() => setNowTick(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
+  const compactFolders = useMemo(() => filterFolderMemberships(deriveStoreFolders(entries, practiceRecords, nowTick), folderEntries), [entries, practiceRecords, nowTick, folderEntries]);
+  const mediaSession = useLocalMediaSession();
+  const [studyEpoch, setStudyEpoch] = useState(0);
+  const [lexiconView, setLexiconView] = useState<'home' | 'study' | 'quiz'>('home');
+  const [studyFolder, setStudyFolder] = useState('today');
+  const [compatCollage, setCompatCollage] = useState(() => new URLSearchParams(window.location.search).get('view') === 'collage');
+  const [folderOrder, setFolderOrder] = useState<string[]>([]);
+  const [editMode, setEditMode] = useState(false);
+  const studyOrigin = useRef<string | null>(null);
+  const orderedFolders = useMemo(() => {
+    if (!folderOrder.length) return compactFolders;
+    const rank = (id: string) => { const index = folderOrder.indexOf(id); return index < 0 ? folderOrder.length : index; };
+    return [...compactFolders].sort((a, b) => rank(a.id) - rank(b.id));
+  }, [compactFolders, folderOrder]);
+  const dailyPreference = useMemo(() => preferenceFromStore({ languageFilter, practiceDifficulty }), [languageFilter, practiceDifficulty]);
+  const reviewCount = useMemo(() => compactFolders.find(folder => folder.id === 'review')?.words.length ?? 0, [compactFolders]);
+  const newWordsToday = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    return entries.filter(entry => entry.createdAt >= start).length;
+  }, [entries]);
+  // Explicit adoption only: the recommendation never writes the Wordbook by itself.
+  const adoptRecommendation = (word: DailyWord): 'added' | 'exists' | 'failed' => {
+    if (getMoonLexPersistenceStatus().mode === 'blocked') { setPersistence(getMoonLexPersistenceStatus()); return 'failed'; }
+    const existing = entries.find(entry => entry.language === word.language && entry.term.trim().toLowerCase() === word.term.trim().toLowerCase());
+    if (existing) return starWord(existing.id, true) ? 'exists' : 'failed';
+    const id = addEntryAction({
+      language: word.language,
+      term: word.term,
+      reading: word.language === 'ja' ? word.reading : undefined,
+      phonetic: word.language === 'en' ? word.reading : undefined,
+      meanings: [...word.meanings],
+      tags: ['推薦'],
+      difficulty: Math.min(5, Math.max(1, word.difficulty)) as 1 | 2 | 3 | 4 | 5,
+      mastery: 'new',
+      favorite: true,
+      source: { type: 'import', sourceId: `${word.sourceId}:${word.identity}` },
+    });
+    setPersistence(getMoonLexPersistenceStatus());
+    return id ? 'added' : 'failed';
+  };
+  const moveFolder = (folderId: string, delta: number) => {
+    const ids = orderedFolders.map(folder => folder.id);
+    const from = ids.indexOf(folderId);
+    const to = Math.max(0, Math.min(ids.length - 1, from + delta));
+    if (from < 0 || from === to) return;
+    const next = [...ids];
+    next.splice(from, 1);
+    next.splice(to, 0, folderId);
+    setFolderOrder(next);
+  };
+  // Daily browsing: the learning entry opens the compact grid, not the scoring card.
+  const openStudy = (folderId: string) => {
+    if (!orderedFolders.some(folder => folder.id === folderId)) return;
+    studyOrigin.current = folderId;
+    setStudyFolder(folderId);
+    setEditMode(false);
+    setLexiconView('study');
+  };
+  // Explicit review: the untouched StageOneStudy engine, reachable only from the grid.
+  const startQuiz = (folderId: string) => {
+    if (!orderedFolders.some(folder => folder.id === folderId && folder.words.length > 0)) return;
+    const url = browserStudyNavigation.read();
+    url.searchParams.set('mode', 'review');
+    url.searchParams.set('folder', folderId);
+    try { browserStudyNavigation.replace(url); } catch { /* non-history environments keep the current URL */ }
+    setStudyEpoch(value => value + 1);
+    studyOrigin.current = folderId;
+    setStudyFolder(folderId);
+    setEditMode(false);
+    setLexiconView('quiz');
+  };
+  const closeStudy = () => {
+    setLexiconView('home');
+  };
+  // The existing study flow owns its own exit. Unmounting as soon as the return
+  // begins is what keeps the legacy full-size collage from growing back into the
+  // daily page; the buffer is already flushed by onBeforeClose before this frame.
+  const handleStudyMode = useCallback((mode: StudyMode) => {
+    setStudyMode(mode);
+    if (mode === 'returning' || mode === 'shelf') setLexiconView(current => (current === 'quiz' ? 'home' : current));
+  }, []);
+  useEffect(() => {
+    if (lexiconView !== 'home' || !studyOrigin.current) return;
+    const folderId = studyOrigin.current;
+    studyOrigin.current = null;
+    window.requestAnimationFrame(() => pageRef.current?.querySelector<HTMLElement>(`[data-lexicon-folder="${folderId}"]`)?.focus({ preventScroll: true }));
+  }, [lexiconView]);
+  const exitCompatCollage = useCallback(() => {
+    const url = browserStudyNavigation.read();
+    url.searchParams.delete('view');
+    try { browserStudyNavigation.replace(url); } catch { /* non-history environments keep the current URL */ }
+    setCompatCollage(false);
+    window.requestAnimationFrame(() => pageRef.current?.querySelector<HTMLElement>('[data-lexicon-edit-entry]')?.focus({ preventScroll: true }));
+  }, []);
+  useEffect(() => {
+    const sync = () => setCompatCollage(new URLSearchParams(window.location.search).get('view') === 'collage');
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  useEffect(() => {
+    if (!compatCollage) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // StageOneStudy owns Escape while a review card is open; only the shelf hands back.
+      if (document.querySelector('.s1-portal') || studyMode !== 'shelf') return;
+      event.preventDefault();
+      exitCompatCollage();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [compatCollage, studyMode, exitCompatCollage]);
+  const [persistence, setPersistence] = useState(getMoonLexPersistenceStatus);
+  const pendingCardTransition = useRef<{ id: string; origin: HTMLElement | null; navigation: boolean } | null>(null);
+  const readOnly = persistence.mode === 'blocked';
+  const persistAction = (action: () => unknown) => {
+    if (getMoonLexPersistenceStatus().mode === 'blocked') {
+      setPersistence(getMoonLexPersistenceStatus());
+      return false;
+    }
+    action();
+    const status = getMoonLexPersistenceStatus();
+    setPersistence(status);
+    return status.mode !== 'blocked';
+  };
+  // Reading stars through the canonical Wordbook owner, same contract as the review card.
+  const starWord = (wordId: string, starred: boolean) => {
+    const entry = entries.find(word => word.id === wordId);
+    if (!entry) return false;
+    return entry.favorite === starred || persistAction(() => toggleFavoriteAction(wordId));
+  };
+  const setSelectedEntry = (id: string | null) => {
+    const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const transition = id && id !== selectedEntryId
+      ? { id, origin, navigation: !!origin?.closest('.moonlex-card-navigation') }
+      : null;
+    pendingCardTransition.current = transition;
+    const saved = persistAction(() => setSelectedEntryAction(id));
+    if (!saved) pendingCardTransition.current = null;
+    return saved;
+  };
+  const setLanguageFilter = (language: MoonLexLanguageFilter) => persistAction(() => setLanguageFilterAction(language));
+  const toggleFavorite = (id: string) => persistAction(() => toggleFavoriteAction(id));
+
   const [draft, setDraft] = useState({ language: 'en' as VocabularyLanguage, term: '', reading: '', meaning: '', difficulty: 2 as 1 | 2 | 3 | 4 | 5 });
 
+  const pageRef = useRef<HTMLElement>(null);
   const commandBarRef = useRef<HTMLDivElement>(null);
   const cardWrapperRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -102,9 +265,10 @@ export function MoonLexPage() {
     const scrollport = toolbar?.closest<HTMLElement>('.app-main');
     if (!toolbar || !scrollport) return;
     const previous = scrollport.style.getPropertyValue('--moonlex-toolbar-height');
-    const measure = () => scrollport.style.setProperty('--moonlex-toolbar-height', `${toolbar.getBoundingClientRect().height}px`);
+    const measure = () => { scrollport.style.setProperty('--moonlex-toolbar-height', `${toolbar.getBoundingClientRect().height}px`); const css = getComputedStyle(scrollport); const height = scrollport.clientHeight - (parseFloat(css.paddingTop) || 0) - (parseFloat(css.paddingBottom) || 0); if (height > 0) pageRef.current?.style.setProperty('--moonlex-page-height', `${height}px`); };
     const observer = new ResizeObserver(measure);
     observer.observe(toolbar);
+    observer.observe(scrollport);
     measure();
     return () => {
       observer.disconnect();
@@ -129,12 +293,66 @@ export function MoonLexPage() {
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.updatedAt - b.updatedAt), [favoriteIds, languageDeck, libraryFilter, query, todayIds]);
   const selected = entries.find((entry) => entry.id === selectedEntryId) ?? null;
   const selectedIndex = Math.max(0, deck.findIndex((entry) => entry.id === selected?.id));
-  const masteryCounts = useMemo(() => selectMasteryCounts({ entries }), [entries]);
-  const dueCount = useMemo(() => selectDueCount({ entries, practiceRecords }), [entries, practiceRecords]);
-  const reviewedToday = useMemo(() => {
-    const start = new Date().setHours(0, 0, 0, 0);
-    return new Set(practiceRecords.filter((record) => record.reviewedAt >= start).map((record) => record.vocabularyId)).size;
-  }, [practiceRecords]);
+  useLayoutEffect(() => {
+    const transition = pendingCardTransition.current;
+    if (!selected || transition?.id !== selected.id) return;
+    // Only an explicit, successful selection schedules this work. Manual reading
+    // scroll, favorites, font resizing and passive re-renders never recenter it.
+    const owner = commandBarRef.current?.closest<HTMLElement>('.app-main');
+    const started = performance.now();
+    let frame = 0;
+    const cancel = () => {
+      if (pendingCardTransition.current === transition) pendingCardTransition.current = null;
+      cancelAnimationFrame(frame);
+    };
+    // A new user gesture takes ownership immediately, including during layout motion.
+    const inputs = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const;
+    for (const input of inputs) owner?.addEventListener(input, cancel, { passive: true });
+    const settle = () => {
+        if (pendingCardTransition.current !== transition) return;
+        const card = cardWrapperRef.current;
+        const toolbar = commandBarRef.current;
+        const main = toolbar?.closest<HTMLElement>('.app-main');
+        const word = card?.querySelector<HTMLElement>('.moonlex-active-term strong');
+        if (!card || !toolbar || !main || !word) return;
+        const viewport = main.getBoundingClientRect();
+        const gap = Math.max(4, parseFloat(getComputedStyle(main).getPropertyValue('--dock-content-gap')) || 8);
+        const safeTop = () => Math.max(viewport.top, toolbar.getBoundingClientRect().bottom) + gap;
+        const safeBottom = viewport.bottom - gap;
+        const bounds = word.getBoundingClientRect();
+        // Align a deliberate new card to the reading edge, even if its word was
+        // barely visible: that also leaves room for the boundary focus target.
+        // Scroll only the existing owner; never the document, rail, or Shell.
+        const readingEdge = viewport.top + toolbar.getBoundingClientRect().height + gap;
+        main.scrollTop += bounds.top - readingEdge;
+        const visible = (element: HTMLElement) => {
+          const box = element.getBoundingClientRect();
+          return box.top >= safeTop() && box.bottom <= safeBottom
+            && box.left >= viewport.left && box.right <= viewport.right;
+        };
+        const origin = transition.origin;
+        const wasCardControl = transition.navigation
+          || !!origin?.matches('.moonlex-deck-fan-card, .moonlex-card-rail button');
+        if (wasCardControl && (!origin?.isConnected || origin.matches(':disabled') || !visible(origin))) {
+          const candidates = card.querySelectorAll<HTMLButtonElement>('.moonlex-card-navigation button:not(:disabled), .moonlex-card-heading button:not(:disabled)');
+          // Prefer an enabled navigation control when it fits alongside the term;
+          // a long card can instead use the visible favorite action at its head.
+          const destination = [...candidates].find(button => button.closest('.moonlex-card-navigation') && visible(button))
+            ?? [...candidates].find(visible);
+          if (destination && document.activeElement !== destination) destination.focus({ preventScroll: true });
+        }
+        // Layout projection/scroll anchoring can shift the owner after the first
+        // measurement. Recheck only through the existing 300ms transition, with
+        // a small frame allowance; never observe or recenter ordinary reading.
+        if (performance.now() - started < 400) frame = requestAnimationFrame(settle);
+        else pendingCardTransition.current = null;
+    };
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(settle); });
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const input of inputs) owner?.removeEventListener(input, cancel);
+    };
+  }, [selected?.id]);
 
   function chooseEntry(entry: VocabularyEntry) {
     setSelectedEntry(entry.id);
@@ -154,7 +372,7 @@ export function MoonLexPage() {
   };
 
   const canDrag = (target: EventTarget | null): boolean => {
-    if (!(target instanceof Element)) return false;
+    if (readOnly || !(target instanceof Element)) return false;
     return !target.closest('button, select, a, input, textarea, [data-pet-safe-region]');
   };
 
@@ -218,6 +436,7 @@ export function MoonLexPage() {
 
   // Global deck keyboard navigation — never steals keys while typing.
   useEffect(() => {
+    if (!SHOW_LEGACY_DECK) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && target.closest('input, textarea, select')) return;
@@ -272,7 +491,7 @@ export function MoonLexPage() {
 
   function rate(result: VocabularyPracticeResult) {
     if (!selected) return;
-    recordPractice({ vocabularyId: selected.id, result, mode: 'flip' });
+    if (!persistAction(() => recordPracticeAction({ vocabularyId: selected.id, result, mode: 'flip' }))) return;
     const next = deck[(selectedIndex + 1) % deck.length];
     if (next) setSelectedEntry(next.id);
   }
@@ -280,7 +499,7 @@ export function MoonLexPage() {
   function submitEntry(event: React.FormEvent) {
     event.preventDefault();
     if (!draft.term.trim() || !draft.meaning.trim()) return;
-    const id = addEntry({
+    const id = addEntryAction({
       language: draft.language,
       term: draft.term,
       reading: draft.language === 'ja' ? draft.reading : undefined,
@@ -288,6 +507,8 @@ export function MoonLexPage() {
       meanings: [draft.meaning], tags: [], difficulty: draft.difficulty,
       mastery: 'new', favorite: false, source: { type: 'manual' },
     });
+    setPersistence(getMoonLexPersistenceStatus());
+    if (!id) return;
     setLanguageFilter(draft.language);
     setLibraryFilter('all');
     setSelectedEntry(id);
@@ -296,43 +517,57 @@ export function MoonLexPage() {
   }
 
   return (
-    <section className="moonlex-page" data-testid="moonlex-page">
-      <header className="moonlex-hero">
-        <button type="button" className="moonlex-back" onClick={() => navigate('/')} aria-label="返回首頁"><AppIcon name="arrowLeft" size={18} /></button>
-        <div><span className="moonlex-kicker">MOONLEX</span><h1>月潮詞冊</h1><p>收藏詞彙，讓每次練習都更熟悉。</p></div>
-      </header>
+    <section ref={pageRef} className="moonlex-page page-scrim notranslate" data-study-mode={studyMode} data-testid="moonlex-page" translate="no">
 
-      <div ref={commandBarRef} className="moonlex-command-bar" data-pet-safe-region="interactive">
-        <label className="moonlex-search"><span aria-hidden="true">⌕</span><input aria-label="搜尋單詞、讀音或詞義" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋單詞、讀音或詞義" /></label>
-        <button type="button" className="moonlex-add-button" tabIndex={0} aria-label="新增詞彙" aria-expanded={showAdd} onClick={() => setShowAdd((value) => !value)}>＋</button>
-        <div className="moonlex-language" role="group" aria-label="語言篩選">
-          {(['all', 'en', 'ja'] as MoonLexLanguageFilter[]).map((language) => <button key={language} type="button" aria-pressed={languageFilter === language} className={languageFilter === language ? 'is-active' : ''} onClick={() => { setLanguageFilter(language); setSelectedEntry(null); }}>{language === 'all' ? '全部語言' : language === 'en' ? 'EN' : '日'}</button>)}
-        </div>
-      </div>
+      <WordBookToolbar toolbarRef={commandBarRef} query={query} onQuery={setQuery} difficulty={folderDifficulty} onDifficulty={setFolderDifficulty} readOnly={readOnly} expanded={showFilters} onExpanded={setShowFilters} onAdd={()=>setShowAdd(value=>!value)} addOpen={showAdd} onBack={()=>navigate('/')} />
+      {readOnly && <div className="moonlex-safety-notice" role="status" data-testid="moonlex-safety-notice">
+        <strong>目前為唯讀</strong>
+        <p>{persistence.reason === 'storage-write-failed'
+          ? '儲存未完成，請重新載入確認目前資料。此頁已暫停學習操作。'
+          : '資料版本、格式或儲存狀態需要確認，原始資料已保留。學習操作暫停，這不代表詞庫已被清空。'}</p>
+      </div>}
 
       <AnimatePresence>
-        {showAdd && <motion.form className="moonlex-add-form" data-pet-safe-region="interactive" onSubmit={submitEntry} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-          <select value={draft.language} onChange={(event) => setDraft((value) => ({ ...value, language: event.target.value as VocabularyLanguage }))}><option value="en">English</option><option value="ja">日本語</option></select>
-          <input required value={draft.term} onChange={(event) => setDraft((value) => ({ ...value, term: event.target.value }))} placeholder="單詞" />
-          <input value={draft.reading} onChange={(event) => setDraft((value) => ({ ...value, reading: event.target.value }))} placeholder={draft.language === 'ja' ? '讀音（不會自動偽造振假名）' : '音標'} />
-          <input required value={draft.meaning} onChange={(event) => setDraft((value) => ({ ...value, meaning: event.target.value }))} placeholder="詞義" />
-          <select value={draft.difficulty} onChange={(event) => setDraft((value) => ({ ...value, difficulty: Number(event.target.value) as 1 | 2 | 3 | 4 | 5 }))}>{[1, 2, 3, 4, 5].map((level) => <option key={level} value={level}>{level} 星</option>)}</select>
-          <button type="submit">收進詞冊</button>
+        {showAdd && <motion.form id="moonlex-add-form" className="moonlex-add-form" data-pet-safe-region="interactive" onSubmit={submitEntry} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+          <select id="moonlex-add-language" name="moonlex-add-language" aria-label="新增詞彙語言" value={draft.language} onChange={(event) => setDraft((value) => ({ ...value, language: event.target.value as VocabularyLanguage }))}><option value="en">English</option><option value="ja">日本語</option></select>
+          <input id="moonlex-add-term" name="moonlex-add-term" aria-label="單詞" required value={draft.term} onChange={(event) => setDraft((value) => ({ ...value, term: event.target.value }))} placeholder="單詞" />
+          <input id="moonlex-add-reading" name="moonlex-add-reading" aria-label="讀音或音標" value={draft.reading} onChange={(event) => setDraft((value) => ({ ...value, reading: event.target.value }))} placeholder={draft.language === 'ja' ? '讀音（不會自動偽造振假名）' : '音標'} />
+          <input id="moonlex-add-meaning" name="moonlex-add-meaning" aria-label="詞義" required value={draft.meaning} onChange={(event) => setDraft((value) => ({ ...value, meaning: event.target.value }))} placeholder="詞義" />
+          <select id="moonlex-add-difficulty" name="moonlex-add-difficulty" aria-label="新增詞彙難度" value={draft.difficulty} onChange={(event) => setDraft((value) => ({ ...value, difficulty: Number(event.target.value) as 1 | 2 | 3 | 4 | 5 }))}>{[1, 2, 3, 4, 5].map((level) => <option key={level} value={level}>{level} 星</option>)}</select>
+          <button type="submit" disabled={readOnly}>收進詞冊</button>
         </motion.form>}
       </AnimatePresence>
 
-      <div className="moonlex-filter-row" data-pet-safe-region="interactive">
-        <div className="moonlex-tabs" role="tablist" aria-label="詞冊分類">{FILTERS.map((filter) => <button key={filter.id} type="button" role="tab" aria-selected={libraryFilter === filter.id} className={libraryFilter === filter.id ? 'is-active' : ''} onClick={() => { setLibraryFilter(filter.id); setSelectedEntry(null); }}>{filter.label}</button>)}</div>
-        <label className="moonlex-difficulty"><span>難度</span><select aria-label="難度" value={practiceDifficulty} onChange={(event) => setPracticeDifficulty(Number(event.target.value) as 1 | 2 | 3 | 4 | 5)}>{[1, 2, 3, 4, 5].map((level) => <option key={level} value={level}>{level} 星</option>)}</select></label>
-      </div>
 
-      <LayoutGroup id="moonlex-card-deck">
+
+      {compatCollage ? <div id="moonlex-study" className="moonlex-study-anchor" data-lexicon-view="collage">
+          <button type="button" className="moonlex-organize-back" onClick={exitCompatCollage}>返回詞夾首頁</button>
+          <MoonlexWordFoldersView key={studyEpoch} onModeChange={setStudyMode} visibleEntries={folderEntries} filterKey={JSON.stringify([query, folderDifficulty])} readOnly={readOnly} persistAction={persistAction} />
+        </div> : lexiconView === 'quiz' ? <div id="moonlex-study" className="moonlex-study-anchor" data-lexicon-view="quiz">
+          <MoonlexWordFoldersView key={studyEpoch} onModeChange={handleStudyMode} visibleEntries={folderEntries} filterKey={JSON.stringify([query, folderDifficulty])} readOnly={readOnly} persistAction={persistAction} />
+        </div> : lexiconView === 'study' ? <div className="moonlex-grid-block" data-lexicon-view="study">
+          <LexiconStudySurface folders={orderedFolders} folderId={studyFolder} onQuiz={startQuiz} onClose={closeStudy} onStar={starWord} />
+        </div> : <div className="moonlex-home-block">
+          <MediaStage session={mediaSession} entries={entries} onStar={starWord} readOnly={readOnly} />
+          <DailyRecommendationSection
+            preference={dailyPreference}
+            entries={entries}
+            reviewWords={reviewCount}
+            newWordsToday={newWordsToday}
+            readOnly={readOnly}
+            onAdopt={adoptRecommendation}
+            onToggleFavorite={starWord}
+          />
+          <LexiconHomeCompact folders={orderedFolders} entries={folderEntries} onStudy={openStudy} onStar={starWord} editMode={editMode} onToggleEdit={() => setEditMode(value => !value)} onMove={moveFolder} />
+        </div>}
+
+      {SHOW_LEGACY_DECK && <LayoutGroup id="moonlex-card-deck">
         <AnimatePresence mode="popLayout" initial={false}>
           {!selected ? (
             <motion.div key="overview" className="moonlex-deck-overview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: .42, scale: .98 }}>
               <div className="moonlex-section-heading"><div><span>CARD OVERVIEW</span><h2>Interactive Card Deck</h2></div><b>{deck.length} 張</b></div>
               {deck.length ? <div className="moonlex-card-grid">{deck.map((entry, index) => (
-                <button type="button" key={entry.id} className="moonlex-overview-hitbox" onClick={() => chooseEntry(entry)}>
+                <button type="button" key={entry.id} disabled={readOnly} className="moonlex-overview-hitbox" onClick={() => chooseEntry(entry)}>
                   <motion.span layoutId={`moonlex-card-${entry.id}`} className="moonlex-card-paper" style={{ '--card-tilt': `${[-1.4, .8, -0.5, 1.2, -.8][index % 5]}deg` } as React.CSSProperties} transition={{ duration: .28, ease: [0.22, 1, 0.36, 1] }}>
                     <span className="moonlex-card-meta"><i>{entry.language.toUpperCase()}</i><em>{'★'.repeat(entry.difficulty)}</em></span>
                     <strong><ReadingLine entry={entry} /></strong>{entry.phonetic && <small>{entry.phonetic}</small>}
@@ -360,6 +595,7 @@ export function MoonLexPage() {
                     <button
                       key={entry.id}
                       type="button"
+                      disabled={readOnly}
                       className={`moonlex-deck-fan-card is-offset-${offset}${dragging ? ' is-dragging' : ''}`}
                       data-testid={`moonlex-deck-fan-${offset}`}
                       data-fan-offset={offset}
@@ -372,7 +608,9 @@ export function MoonLexPage() {
                         transition: dragging ? 'none' : `transform ${reducedMotion ? 120 : 300}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${reducedMotion ? 120 : 300}ms cubic-bezier(0.22, 1, 0.36, 1)`,
                       }}
                     >
-                      <small>{entry.language.toUpperCase()}{isNeighbour ? '' : ' ·'}</small>
+                      {/* One text value keeps React from deleting a conditional Text node
+                          that a translator or extension may have reparented. */}
+                      <small>{`${entry.language.toUpperCase()}${isNeighbour ? '' : ' ·'}`}</small>
                       <strong>{entry.term}</strong>
                       <span>{entry.meanings[0]}</span>
                     </button>
@@ -387,26 +625,32 @@ export function MoonLexPage() {
                     style={{ zIndex: 20, x: dragging ? dragX : reducedMotion ? 0 : dragX, rotate: reducedMotion ? 0 : dragX / 90, scale: dragging ? 0.985 : 1 }}
                     transition={dragging ? { duration: 0 } : { duration: reducedMotion ? 0.12 : 0.3, ease: [0.22, 1, 0.36, 1] }}
                   >
-                  <header data-pet-safe-region="interactive"><span aria-label={`第 ${selectedIndex + 1} 张，共 ${Math.max(deck.length, 1)} 张`}>{selectedIndex + 1} / {Math.max(deck.length, 1)}</span><button type="button" onClick={() => toggleFavorite(selected.id)} aria-label={selected.favorite ? '取消收藏' : '收藏'}>{selected.favorite ? '★ 已收藏' : '☆ 收藏'}</button></header>
-                  <div className="moonlex-active-term"><StudyWord entry={selected} />{selected.phonetic && <small>{selected.phonetic}</small>}{selected.language === 'ja' && selected.reading && <small>{selected.reading}</small>}</div>
+                  <RuneGlassSurface variant="moon" scrim="local" className="moonlex-card-glass">
+                  <div className="moonlex-card-content">
+                  <div className="moonlex-card-heading" data-long-word={selected.term.length > (selected.language === 'ja' ? 6 : 10) || undefined}>
+                    <div className="moonlex-active-term"><StudyWord entry={selected} />{selected.phonetic && <small>{selected.phonetic}</small>}{selected.language === 'ja' && selected.reading && <small>{selected.reading}</small>}</div>
+                    <header data-pet-safe-region="interactive"><span aria-label={`第 ${selectedIndex + 1} 张，共 ${Math.max(deck.length, 1)} 张`}>{selectedIndex + 1}/{Math.max(deck.length, 1)}</span><button type="button" disabled={readOnly} onClick={() => toggleFavorite(selected.id)} aria-pressed={selected.favorite} title={selected.favorite ? '取消收藏' : '收藏'} aria-label={selected.favorite ? '取消收藏' : '收藏'}>{selected.favorite ? '★' : '☆'}</button></header>
+                  </div>
                   <div className="moonlex-active-meaning">{selected.meanings.join(' · ')}</div>
                   {selected.example && <q>{selected.example}</q>}{selected.exampleTranslation && <p>{selected.exampleTranslation}</p>}
 
                   <nav className="moonlex-card-navigation" aria-label="翻閱詞卡" data-pet-safe-region="interactive">
-                    <button type="button" disabled={selectedIndex <= 0} onClick={() => chooseEntry(deck[selectedIndex - 1])}>上一個</button>
-                    <button type="button" disabled={selectedIndex >= deck.length - 1} onClick={() => chooseEntry(deck[selectedIndex + 1])}>下一個</button>
+                    <button type="button" tabIndex={0} disabled={readOnly || selectedIndex <= 0} onClick={() => chooseEntry(deck[selectedIndex - 1])}>上一個</button>
+                    <button type="button" tabIndex={0} disabled={readOnly || selectedIndex >= deck.length - 1} onClick={() => chooseEntry(deck[selectedIndex + 1])}>下一個</button>
                   </nav>
+                  </div>
+                  </RuneGlassSurface>
                   </motion.article>
                 </div>
               </div>
-              <div className="moonlex-practice-actions" data-pet-safe-region="interactive"><button type="button" onClick={() => rate('again')}>再看</button><button type="button" onClick={() => rate('hard')}>模糊</button><button type="button" onClick={() => rate('good')}>記得</button></div>
-              <div className="moonlex-card-rail" aria-label="牌組選擇">{deck.slice(0, 8).map((entry) => <button key={entry.id} type="button" className={entry.id === selected.id ? 'is-selected' : ''} onClick={() => chooseEntry(entry)}><span>{entry.term}</span><small>{entry.meanings[0]}</small></button>)}</div>
+              <div className="moonlex-practice-actions" data-pet-safe-region="interactive"><button type="button" tabIndex={0} disabled={readOnly} onClick={() => rate('again')}>再看</button><button type="button" tabIndex={0} disabled={readOnly} onClick={() => rate('hard')}>模糊</button><button type="button" tabIndex={0} disabled={readOnly} onClick={() => rate('good')}>記得</button></div>
+              <div className="moonlex-card-rail" aria-label="牌組選擇">{deck.slice(0, 8).map((entry) => <button key={entry.id} type="button" tabIndex={0} disabled={readOnly} className={entry.id === selected.id ? 'is-selected' : ''} onClick={() => chooseEntry(entry)}><span>{entry.term}</span><small>{entry.meanings[0]}</small></button>)}</div>
             </motion.div>
           )}
         </AnimatePresence>
-      </LayoutGroup>
+      </LayoutGroup>}
 
-      <footer className="moonlex-stats"><div><strong>{Math.min(5, entries.length)}</strong><span>今日</span></div><div><strong>{dueCount}</strong><span>待複習</span></div><div><strong>{masteryCounts.mastered}</strong><span>已掌握</span></div><div><strong>{reviewedToday}</strong><span>今日完成</span></div></footer>
+
     </section>
   );
 }

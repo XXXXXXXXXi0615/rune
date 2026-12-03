@@ -1,0 +1,52 @@
+/* Daily recommendation surface. Scoped here so frozen moonlex.css stays byte-identical. */
+.daily-rec{margin:2px 0 12px;display:grid;gap:10px;min-width:0;color:var(--text);
+  --dr-glass:color-mix(in srgb,var(--surface) 58%,transparent);
+  --dr-glass-strong:color-mix(in srgb,var(--surface) 78%,transparent);
+  --dr-ink:color-mix(in srgb,var(--text-2) 82%,var(--text))}
+.daily-rec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.daily-rec-titles{min-width:0}
+.daily-rec-title{margin:0;font-size:15px;line-height:1.3;font-weight:650;letter-spacing:.01em}
+.daily-rec-sub{margin:2px 0 0;font-size:11px;line-height:1.45;color:var(--dr-ink)}
+.daily-rec-meta{margin:3px 0 0;display:flex;flex-wrap:wrap;gap:4px 6px;font-size:10px;line-height:1.4;color:var(--text-3)}
+.daily-rec-sources-toggle{flex:none;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--dr-ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.daily-rec-sources-toggle:hover{background:var(--dr-glass)}
+.daily-rec-sources{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--dr-glass)}
+.daily-rec-sources-note{margin:0 0 6px;font-size:10.5px;line-height:1.5;color:var(--dr-ink)}
+.daily-rec-sources ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.daily-rec-sources li{font-size:10.5px;line-height:1.5;color:var(--text-3)}
+.daily-rec-source-text{display:block;font-size:10px;line-height:1.45;color:var(--text-3)}
+.daily-rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;list-style:none;margin:0;padding:0}
+.daily-rec-item{min-width:0}
+.daily-rec-pill{position:relative;width:100%;min-width:0;min-height:64px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--dr-glass);color:var(--text);display:grid;align-content:center;justify-items:center;gap:1px;font:inherit;text-align:center;cursor:pointer;transition:background 160ms ease,border-color 160ms ease}
+.moonlex-page .daily-rec-pill{min-height:64px}
+.daily-rec-pill:hover{background:var(--dr-glass-strong);border-color:var(--border-hi)}
+.daily-rec-pill-term{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.daily-rec-pill-reading{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--text-3)}
+.daily-rec-pill-badge{position:absolute;top:5px;right:8px;font-size:9px;letter-spacing:.04em;color:var(--accent)}
+.daily-rec-notice,.daily-rec-note{margin:0;font-size:11px;line-height:1.5;color:var(--dr-ink)}
+.daily-rec-manage{border:1px solid var(--border);border-radius:12px;background:transparent}
+.daily-rec-manage summary{min-height:44px;display:flex;align-items:center;padding:0 12px;font-size:11px;font-weight:600;color:var(--dr-ink);cursor:pointer;list-style:none}
+.daily-rec-manage summary::-webkit-details-marker{display:none}
+.daily-rec-manage-body{padding:4px 12px 12px;display:grid;gap:8px}
+.daily-rec-manage-actions{display:flex;flex-wrap:wrap;gap:8px}
+.daily-rec-manage-actions button{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--dr-glass);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.daily-rec-manage-actions .daily-rec-danger{border-color:var(--red-mark,var(--border-hi));color:var(--red-mark,var(--text))}
+.daily-rec-manage-note{margin:0;font-size:10px;line-height:1.5;color:var(--text-3)}
+.daily-rec-manage-note code{font-size:9.5px}
+.daily-rec-detail{width:min(420px,100%);max-height:min(76dvh,520px);min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border:1px solid var(--border-hi);border-radius:18px;background:color-mix(in srgb,var(--surface-3) 92%,transparent);color:var(--text);text-align:left}
+.daily-rec-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.daily-rec-detail-kicker{font-size:10px;letter-spacing:.05em;color:var(--text-3)}
+.daily-rec-detail-close{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:16px;cursor:pointer}
+.daily-rec-detail-term{margin:0;font-size:26px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.daily-rec-detail-reading{margin:0;font-size:12px;color:var(--text-3)}
+.daily-rec-detail-meaning{margin:0;font-size:14px;line-height:1.6}
+.daily-rec-detail-meta{margin:0;font-size:10.5px;line-height:1.5;color:var(--text-3)}
+.daily-rec-detail-hint{margin:0;font-size:10.5px;line-height:1.5;color:var(--dr-ink);padding:8px 10px;border:1px dashed var(--border);border-radius:10px}
+.daily-rec-detail-actions{display:flex;flex-wrap:wrap;gap:8px}
+.daily-rec-detail-actions button{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--dr-glass-strong);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.daily-rec-detail-actions .daily-rec-primary{border-color:var(--accent);color:var(--accent)}
+.daily-rec-detail-status{margin:0;font-size:11px;line-height:1.5;color:var(--text-2)}
+.daily-rec :is(button, summary):focus-visible,.daily-rec-detail:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-transparency:reduce){.daily-rec{--dr-glass:var(--surface-3);--dr-glass-strong:var(--surface-3)}.daily-rec-detail{background:var(--surface-3)}}
+@media (prefers-reduced-motion:reduce){.daily-rec-pill{transition-duration:.01ms !important}}
+@media (forced-colors:active){.daily-rec-pill,.daily-rec-sources,.daily-rec-manage,.daily-rec-detail,.daily-rec-detail-close,.daily-rec-detail-actions button,.daily-rec-manage-actions button{border:1px solid CanvasText}}

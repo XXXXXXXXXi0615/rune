@@ -1,0 +1,2 @@
+import type {Word} from '../types';
+export function speakWord(word:Word):boolean {if(typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined')return false;try{speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(word.word);speech.lang=word.lang==='ja'?'ja-JP':'en-US';const voice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(word.lang));if(voice)speech.voice=voice;speechSynthesis.speak(speech);return true;}catch{return false;}}
