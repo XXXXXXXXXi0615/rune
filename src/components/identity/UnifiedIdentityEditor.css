@@ -1,0 +1,597 @@
+/* Isolate inherited typography halos. */
+.uid-overlay, .uid-overlay *, .uid-panel, .uid-panel * { text-shadow: none; }
+
+/* ══════════════════════════════════════════════════════════════
+   Unified Identity Editor — Rune Dark Pearl Glass
+   ══════════════════════════════════════════════════════════════
+
+   The single identity editor shell behind the Home header's User and Agent
+   avatars. The material below is declared here and only here: no global modal
+   CSS is reused, and no other floating window's material is touched.
+
+   Contrast note: the panel keeps the specified translucent pearl surface
+   verbatim. `.uid-panel::before` adds an *opaque-on-top* scrim so body copy
+   reaches WCAG AA (>= 4.5:1) against that surface in the light theme, where a
+   55 %-opaque dark panel would otherwise blend toward mid grey. Text is never
+   dimmed through opacity — copy is painted opaque over the scrim. */
+
+.uid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: rgba(14, 16, 20, 0.38);
+  overscroll-behavior: contain;
+  animation: uid-fade-in var(--rune-motion-standard) ease-out;
+}
+
+.uid-overlay[data-motion-phase='closing'] {
+  background: rgba(14, 16, 20, 0);
+  transition: background var(--rune-motion-surface) ease-out;
+}
+
+.uid-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(var(--uid-shell-width, 100%) - 24px), 100%);
+  max-height: min(88dvh, 860px, calc(var(--uid-shell-height, 100dvh) - 32px));
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(235, 225, 210, 0.24);
+  background: rgba(32, 38, 43, 0.55);
+  backdrop-filter: blur(24px) saturate(1.12);
+  -webkit-backdrop-filter: blur(24px) saturate(1.12);
+  box-shadow: 0 24px 64px rgba(10, 13, 16, 0.42), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  color: #f6f1e9;
+  transition:
+    opacity var(--rune-motion-surface) ease-out,
+    transform var(--rune-motion-surface) var(--rune-spring-surface);
+}
+
+.uid-panel[data-motion-phase='opening'] {
+  animation: uid-panel-in calc(var(--rune-motion-standard) + var(--rune-motion-standard)) var(--rune-spring-surface) both;
+}
+
+.uid-panel[data-motion-phase='closing'] {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  pointer-events: none;
+}
+
+.uid-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(10, 13, 16, 0.26);
+  pointer-events: none;
+}
+
+@keyframes uid-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes uid-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Decorative identity card. It is a sibling of the form, never an ancestor:
+   no editable control enters the 3D transform tree. */
+.uid-motion-stage {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 88px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 760px;
+  border-bottom: 1px solid rgba(235, 225, 210, 0.1);
+}
+
+.uid-motion-card {
+  position: relative;
+  width: 104px;
+  height: 68px;
+  transform-style: preserve-3d;
+  transform: translate3d(-18px, -2px, 0) rotateY(180deg) rotateZ(-1deg);
+  transition: transform var(--rune-motion-surface) var(--rune-spring-surface);
+  pointer-events: none;
+}
+
+.uid-panel[data-motion-phase='opening'] .uid-motion-card {
+  animation: uid-card-open calc(var(--rune-motion-standard) + var(--rune-motion-standard)) var(--rune-spring-surface) both;
+}
+
+.uid-panel[data-motion-phase='closing'] .uid-motion-card {
+  transform: translate3d(0, 12px, 0) rotateY(360deg) rotateZ(1deg) scale(0.94);
+}
+
+.uid-motion-card__face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 3px;
+  padding: 6px 8px;
+  overflow: hidden;
+  border: 1px solid rgba(126, 101, 71, 0.28);
+  border-radius: 14px;
+  background: rgba(250, 242, 229, 0.88);
+  box-shadow: 0 9px 24px rgba(10, 13, 16, 0.22), inset 0 1px rgba(255, 255, 255, 0.72);
+  color: #40362f;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.uid-motion-card__face--front { transform: rotateY(0deg); }
+.uid-motion-card__face--back {
+  transform: rotateY(180deg);
+  color: #785f3d;
+  font-weight: 750;
+}
+
+[data-theme='dark'] .uid-motion-card__face {
+  color: rgba(229, 214, 185, 0.92);
+  background:
+    radial-gradient(circle at 22% 18%, rgba(213, 190, 146, 0.14), transparent 34%),
+    linear-gradient(145deg, rgba(39, 47, 54, 0.98), rgba(24, 31, 38, 0.96));
+  border-color: rgba(213, 190, 146, 0.34);
+  box-shadow: 0 14px 30px rgba(7, 12, 18, 0.3);
+}
+
+.uid-motion-card__moon,
+.uid-motion-card__star { color: #a27b42; }
+.uid-motion-card__moon { position: absolute; top: 4px; right: 6px; font-size: 9px; }
+.uid-motion-card__star { position: absolute; top: 4px; right: 6px; font-size: 8px; }
+.uid-motion-card__main { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.uid-motion-card__copy { min-width: 0; flex: 1 1 auto; display: grid; gap: 2px; }
+.uid-motion-card__copy strong { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.uid-motion-card__face > small {
+  color: #8a796a;
+  font-size: 6px;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-overflow: ellipsis;
+}
+.uid-motion-card .capsule-avatar { flex: 0 0 auto; }
+
+@keyframes uid-card-open {
+  from { transform: translate3d(0, 12px, 0) rotateY(0deg) rotateZ(1deg) scale(0.94); }
+  to { transform: translate3d(-18px, -2px, 0) rotateY(180deg) rotateZ(-1deg); }
+}
+
+@keyframes uid-content-reveal {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uid-overlay,
+  .uid-panel,
+  .uid-confirm-layer { animation: none; }
+  .uid-panel { transition-duration: 1ms; }
+  .uid-panel[data-motion-phase='opening'] { animation: none; }
+  .uid-motion-card,
+  .uid-panel[data-motion-phase='opening'] .uid-motion-card,
+  .uid-panel[data-motion-phase='closing'] .uid-motion-card {
+    animation: none;
+    transition-duration: 1ms;
+    transform: translate3d(0, 0, 0) rotateY(0deg);
+  }
+  .uid-pane:not(.uid-pane--hidden) { animation: none; }
+  .uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > * { animation: none; }
+}
+
+/* ── Head: card title + close ── */
+.uid-head {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid rgba(235, 225, 210, 0.14);
+}
+
+.uid-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: #f6f1e9;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.uid-close {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(235, 225, 210, 0.18);
+  border-radius: 50%;
+  background: transparent;
+  color: #f6f1e9;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.uid-close:hover { background: rgba(235, 225, 210, 0.1); }
+
+.uid-close:focus-visible {
+  outline: 2px solid #d87c4c;
+  outline-offset: 2px;
+}
+
+/* ── Pane: only the opened card is mounted ── */
+.uid-pane {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.uid-pane:not(.uid-pane--hidden) {
+  animation: uid-content-reveal var(--rune-motion-standard) var(--rune-spring-surface) both;
+}
+
+.uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > * {
+  animation: uid-content-reveal var(--rune-motion-standard) var(--rune-spring-surface) both;
+}
+.uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > :nth-child(1) { animation-delay: 80ms; }
+.uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > :nth-child(2) { animation-delay: 120ms; }
+.uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > :nth-child(3) { animation-delay: 160ms; }
+.uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > :nth-child(n + 4) { animation-delay: 200ms; }
+
+.uid-panel[data-motion-phase='closing'] .uid-pane:not(.uid-pane--hidden) {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--rune-motion-quick) ease-out, transform var(--rune-motion-standard) ease-out;
+}
+
+.uid-pane--hidden { display: none; }
+
+.uid-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.uid-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(235, 225, 210, 0.24) transparent;
+}
+
+.uid-body::-webkit-scrollbar { width: 5px; }
+
+.uid-body::-webkit-scrollbar-thumb {
+  background: rgba(235, 225, 210, 0.24);
+  border-radius: 999px;
+}
+
+/* ── Fields ── */
+.uid-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.uid-label {
+  color: #f6f1e9;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.uid-input,
+.uid-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid rgba(235, 225, 210, 0.22);
+  border-radius: 12px;
+  background: rgba(10, 13, 16, 0.42);
+  color: #f6f1e9;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  outline: none;
+}
+
+.uid-textarea {
+  min-height: 66px;
+  resize: vertical;
+}
+
+.uid-input::placeholder,
+.uid-textarea::placeholder { color: #b9b1a6; }
+
+.uid-input:focus-visible,
+.uid-textarea:focus-visible {
+  border-color: #d87c4c;
+  box-shadow: 0 0 0 3px rgba(216, 124, 76, 0.22);
+}
+
+.uid-input--error { border-color: #e8705f; }
+
+.uid-hint {
+  color: #e8e0d4;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.uid-error {
+  color: #ffdcd3;
+  font-size: 12px;
+}
+
+.uid-counter {
+  align-self: flex-end;
+  margin-top: -6px;
+  color: #e8e0d4;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Avatar row ── */
+.uid-avatar-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+.uid-avatar-row .capsule-avatar {
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 1px rgba(235, 225, 210, 0.24);
+}
+
+.uid-avatar-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+
+.uid-identity-row { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+
+.uid-identity-row .capsule-avatar {
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 1px rgba(235, 225, 210, 0.24);
+}
+
+.uid-identity-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.uid-file-input { display: none; }
+
+/* ── Footer ── */
+.uid-footer {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 18px 16px;
+  border-top: 1px solid rgba(235, 225, 210, 0.14);
+  background: rgba(10, 13, 16, 0.2);
+}
+
+.uid-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.uid-btn:focus-visible {
+  outline: 2px solid #d87c4c;
+  outline-offset: 2px;
+}
+
+.uid-btn--mini {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.uid-btn--primary {
+  background: #d87c4c;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #1a1f23;
+}
+
+.uid-btn--primary:hover:not(:disabled) { background: #e0895a; }
+
+/* Disabled is expressed with an explicit opaque colour, never by dimming the
+   whole control with `opacity` (which would fade the label with it). */
+.uid-btn--primary:disabled {
+  background: rgba(235, 225, 210, 0.08);
+  border-color: rgba(235, 225, 210, 0.14);
+  color: #cfc7bb;
+  cursor: not-allowed;
+}
+
+.uid-btn--ghost {
+  background: rgba(235, 225, 210, 0.08);
+  border-color: rgba(235, 225, 210, 0.22);
+  color: #f6f1e9;
+}
+
+.uid-btn--ghost:hover { background: rgba(235, 225, 210, 0.14); }
+
+.uid-btn--danger {
+  background: #b8432f;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #fff7f3;
+}
+
+.uid-btn--danger:hover { background: #c74c36; }
+
+/* ── Panel-scoped confirm layer (avatar removal / unsaved draft) ── */
+.uid-confirm-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: inherit;
+  background: rgba(8, 10, 13, 0.58);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: uid-fade-in 0.14s ease-out;
+}
+
+.uid-confirm-card {
+  width: min(340px, 100%);
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(235, 225, 210, 0.24);
+  background: rgba(32, 38, 43, 0.92);
+  box-shadow: 0 18px 42px rgba(8, 10, 13, 0.5);
+}
+
+.uid-confirm-text {
+  margin: 0 0 16px;
+  color: #f6f1e9;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.uid-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Light identity material: Moonmilk / warm cream / antique gold. These
+   overrides stay local to this editor and do not change global modal/theme. */
+[data-theme='light'] .uid-panel {
+  background: rgba(246, 238, 225, 0.82);
+  border-color: rgba(132, 101, 64, 0.28);
+  color: #40362f;
+  box-shadow: 0 24px 64px rgba(79, 62, 43, 0.22), inset 0 1px rgba(255, 255, 255, 0.66);
+}
+[data-theme='light'] .uid-panel::before { background: rgba(255, 248, 237, 0.18); }
+[data-theme='light'] .uid-head,
+[data-theme='light'] .uid-motion-stage,
+[data-theme='light'] .uid-footer { border-color: rgba(132, 101, 64, 0.18); }
+[data-theme='light'] .uid-title,
+[data-theme='light'] .uid-close,
+[data-theme='light'] .uid-label,
+[data-theme='light'] .uid-btn--ghost { color: #40362f; }
+[data-theme='light'] .uid-input,
+[data-theme='light'] .uid-textarea {
+  border-color: rgba(132, 101, 64, 0.24);
+  background: rgba(255, 251, 244, 0.74);
+  color: #332a24;
+}
+[data-theme='light'] .uid-input::placeholder,
+[data-theme='light'] .uid-textarea::placeholder,
+[data-theme='light'] .uid-hint,
+[data-theme='light'] .uid-counter { color: #74675d; }
+[data-theme='light'] .uid-footer { background: rgba(119, 94, 63, 0.06); }
+[data-theme='light'] .uid-btn--ghost { background: rgba(119, 94, 63, 0.07); border-color: rgba(119, 94, 63, 0.22); }
+[data-theme='light'] .uid-btn--primary { background: #b78950; color: #211b17; }
+[data-theme='light'] .uid-btn--primary:disabled { background: rgba(119, 94, 63, 0.1); border-color: rgba(119, 94, 63, 0.16); color: #786b60; }
+
+/* ── Mobile: never wider than the viewport, content region scrolls ── */
+@media (max-width: 600px) {
+  .uid-overlay { padding: 16px 12px; }
+
+  .uid-panel {
+    width: min(100%, calc(var(--uid-shell-width, 100%) - 24px));
+    max-height: min(80dvh, calc(var(--uid-shell-height, 100dvh) - 24px));
+  }
+
+  .uid-head { padding: 12px 14px 8px; }
+  .uid-body { padding: 14px; gap: 12px; }
+  .uid-footer { padding: 10px 14px 14px; }
+  .uid-confirm-layer { padding: 16px; }
+  .uid-motion-stage { flex-basis: 76px; }
+  .uid-motion-card { width: 92px; height: 60px; transform: translate3d(-6px, -1px, 0) rotateY(180deg) rotateZ(-1deg); }
+  .uid-panel[data-motion-phase='opening'] .uid-motion-card { animation-name: uid-card-open-mobile; }
+  .uid-panel[data-motion-phase='closing'] .uid-motion-card { transform: translate3d(0, 8px, 0) rotateY(360deg) scale(0.95); }
+}
+
+@keyframes uid-card-open-mobile {
+  from { transform: translate3d(0, 8px, 0) rotateY(0deg) scale(0.95); }
+  to { transform: translate3d(-6px, -1px, 0) rotateY(180deg) rotateZ(-1deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uid-panel[data-motion-phase='opening'] .uid-motion-card,
+  .uid-panel[data-motion-phase='closing'] .uid-motion-card,
+  .uid-motion-card {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    transform: none !important;
+  }
+  .uid-pane:not(.uid-pane--hidden),
+  .uid-panel[data-motion-phase='opening'] .uid-pane:not(.uid-pane--hidden) .uid-body > * {
+    animation: none !important;
+  }
+}
+
+
+/* Beat wallpaper.css:78 [role=dialog] !important with a more specific local rule.
+   Do not edit the global wallpaper sheet. */
+html[data-wallpaper-image='true'] .uid-panel[role='dialog'] {
+  background: rgba(32, 38, 43, 0.55) !important;
+  border-color: rgba(235, 225, 210, 0.24) !important;
+  backdrop-filter: blur(24px) saturate(1.12) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.12) !important;
+}
+html[data-theme='light'][data-wallpaper-image='true'] .uid-panel[role='dialog'] {
+  background: rgba(246, 238, 225, 0.82) !important;
+  border-color: rgba(132, 101, 64, 0.28) !important;
+}
+html[data-wallpaper-image='true'] .uid-confirm-card[role='alertdialog'] {
+  background: rgba(32, 38, 43, 0.92) !important;
+  border-color: rgba(235, 225, 210, 0.24) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme='light'][data-wallpaper-image='true'] .uid-confirm-card[role='alertdialog'] {
+  background: rgba(32, 38, 43, 0.92) !important;
+}

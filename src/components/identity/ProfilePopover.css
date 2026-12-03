@@ -1,0 +1,221 @@
+/* Profile popover — drop card, liquid-glass tint (thin rim, blur+saturate).
+   Material is declared here only. text-shadow is isolated. */
+
+.pp3-glass, .pp3-glass *, .pp3-glass *::before, .pp3-glass *::after {
+  text-shadow: none !important;
+}
+
+.pp3-glass {
+  --pp3-text: #2d2822;
+  --pp3-accent: #247c78;
+  --pp3-accent-soft: color-mix(in srgb, #247c78 16%, transparent);
+  --pp3-ease: cubic-bezier(.22, 1, .36, 1);
+  --pp3-dur: 380ms;
+  --pp3-from-scale: 0.28;
+  --pp3-target: 44px;
+  --pp3-min: 120px;
+  --pp3-max: 140px;
+  --pp3-glass-bg: rgba(255, 250, 242, 0.26);
+  --pp3-glass-blur: 30px;
+  --pp3-glass-sat: 180%;
+  box-sizing: border-box;
+  width: 132px;
+  min-width: var(--pp3-min);
+  max-width: min(var(--pp3-max), calc(100vw - 24px));
+  padding: 4px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: var(--pp3-glass-bg);
+  color: var(--pp3-text);
+  pointer-events: none;
+  visibility: hidden;
+  overflow: visible;
+  z-index: 10040;
+}
+
+.pp3-glass.is-open { pointer-events: auto; visibility: visible; }
+.pp3-glass.is-closing { pointer-events: none; visibility: visible; }
+
+.pp3-motion {
+  position: relative;
+  border-radius: inherit;
+  width: 100%;
+  height: 100%;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pp3-shadow, .pp3-tint, .pp3-rim, .pp3-frost { display: none; pointer-events: none; }
+
+/* Silk layers: root stays opacity 1 so backdrop-filter is not flattened. */
+.pp3-glass[data-motion="silk"] {
+  transition: none;
+  animation: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 1;
+  transform: none;
+}
+.pp3-glass[data-motion="silk"] .pp3-motion { transform-origin: inherit; }
+.pp3-glass[data-motion="silk"] .pp3-shadow {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 10px 28px rgba(62, 48, 32, 0.14), 0 2px 8px rgba(62, 48, 32, 0.06);
+  opacity: 0;
+  z-index: 0;
+  transform: translateZ(0);
+}
+.pp3-glass[data-motion="silk"] .pp3-frost {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: transparent;
+  backdrop-filter: blur(var(--pp3-glass-blur)) saturate(var(--pp3-glass-sat));
+  -webkit-backdrop-filter: blur(var(--pp3-glass-blur)) saturate(var(--pp3-glass-sat));
+  opacity: 0;
+  z-index: 0;
+  transform: translateZ(0);
+}
+.pp3-glass[data-motion="silk"] .pp3-tint {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--pp3-glass-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 0 0 1px rgba(45, 40, 34, 0.08);
+  opacity: 0;
+  z-index: 1;
+}
+.pp3-glass[data-motion="silk"] .pp3-rim {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.28) 38%, rgba(45, 40, 34, 0.16) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  z-index: 2;
+}
+.pp3-glass[data-motion="silk"] .pp3-row { z-index: 3; }
+.pp3-glass[data-motion="silk"]:not(.is-open):not(.is-closing) .pp3-motion {
+  transform: translateZ(0) scale(var(--pp3-from-scale, 0.28));
+}
+.pp3-glass[data-motion="silk"]:not(.is-open):not(.is-closing) .pp3-frost,
+.pp3-glass[data-motion="silk"]:not(.is-open):not(.is-closing) .pp3-tint,
+.pp3-glass[data-motion="silk"]:not(.is-open):not(.is-closing) .pp3-rim,
+.pp3-glass[data-motion="silk"]:not(.is-open):not(.is-closing) .pp3-shadow,
+.pp3-glass[data-motion="silk"]:not(.is-open):not(.is-closing) .pp3-row { opacity: 0; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pp3-glass { background: rgba(255, 250, 242, 0.94); border-color: rgba(75, 62, 47, 0.16); }
+  .pp3-glass[data-motion="silk"] .pp3-frost { display: none; }
+}
+
+.pp3-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 14px 12px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  position: relative;
+  z-index: 1;
+}
+.pp3-row:hover { background: rgba(255, 255, 255, 0.16); }
+.pp3-row .capsule-avatar,
+.pp3-row .avatar-image { width: 52px; height: 52px; flex: 0 0 auto; }
+.pp3-copy {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(255, 250, 242, 0.42), rgba(255, 250, 242, 0) 72%);
+}
+.pp3-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: #2d2822;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.pp3-row:focus-visible {
+  outline: 2px solid var(--pp3-accent);
+  outline-offset: 2px;
+}
+
+[data-theme='dark'] .pp3-glass { --pp3-text: #f6f1e9; --pp3-glass-bg: rgba(22, 24, 26, 0.22); }
+[data-theme='dark'] .pp3-name { color: #f6f1e9; }
+[data-theme='dark'] .pp3-copy {
+  background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(20, 22, 24, 0.55), rgba(20, 22, 24, 0) 72%);
+}
+[data-theme='dark'] .pp3-glass[data-motion="silk"] .pp3-shadow {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+[data-theme='dark'] .pp3-glass[data-motion="silk"] .pp3-tint {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+[data-theme='dark'] .pp3-row:hover { background: rgba(255, 255, 255, 0.08); }
+
+/*
+  Beat wallpaper.css:78
+  `html[data-wallpaper-image='true'] :is(..., [role='dialog'], ...)`
+  (specificity 0,2,1 + !important) with a more specific local rule.
+  Silk material lives on frost/tint layers; the dialog root stays transparent.
+*/
+html[data-wallpaper-image='true'] .pp3-glass[role='dialog'],
+html[data-wallpaper-image='true'] .pp3-glass[role='dialog'][data-motion='silk'] {
+  background: transparent !important;
+  border-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp3-glass { --pp3-dur: 150ms; }
+  .pp3-glass,
+  .pp3-glass.is-open,
+  .pp3-glass.is-closing {
+    animation: none !important;
+    clip-path: none !important;
+    transform: none !important;
+    transition: opacity 150ms ease, visibility 0s linear 150ms !important;
+  }
+  .pp3-glass.is-open {
+    opacity: 1 !important;
+    transition: opacity 150ms ease, visibility 0s linear 0s !important;
+  }
+  .pp3-glass:not(.is-open) { opacity: 0 !important; }
+}

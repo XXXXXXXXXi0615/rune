@@ -4,6 +4,9 @@ import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import { savePetImage, deletePetImages } from '@/store/petImages';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { AvatarFramePicker } from '@/components/identity/AvatarFramePicker';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
+import { useAvatarFrameSelectionDraft } from '@/features/stash/useAvatarFrameSelectionDraft';
 import { t } from '@/i18n';
 import type { AvatarImageMeta } from '@/types';
 import { compressImageFile, compressedImageName } from '@/utils/imageCompression';
@@ -62,6 +65,8 @@ export function SharedIdentityEditor({ mode, isOpen, onClose }: SharedIdentityEd
   const canonicalInitial = isUser ? (profile.avatarInitial || profile.displayName || 's') : (partner.avatarInitial || selectAgentDisplayName(partner) || '智');
   const canonicalColor = isUser ? (profile.avatarColor || 'user') : (partner.avatarColor || 'char');
   const text = TARGET_TEXT[mode];
+  const subject = isUser ? 'user' as const : frameSubjectForPartner(partner);
+  const frameDraft = useAvatarFrameSelectionDraft(subject);
 
   const [draftDisplayName, setDraftDisplayName] = useState('');
   const [draftSignature, setDraftSignature] = useState('');
@@ -70,10 +75,11 @@ export function SharedIdentityEditor({ mode, isOpen, onClose }: SharedIdentityEd
   const [draftAvatar, setDraftAvatar] = useState<AvatarImageMeta | undefined>();
   const [error, setError] = useState('');
 
-  const dirty =
+  const identityDirty =
     draftDisplayName.trim() !== canonicalName ||
     draftSignature !== canonicalSignature ||
     draftAvatar?.key !== canonicalAvatar?.key;
+  const dirty = identityDirty || frameDraft.dirty;
 
   // Latest-attemptClose ref: the Escape handler must never act on a stale
   // first-render closure (which saw empty drafts and misread dirty=true).
@@ -160,7 +166,13 @@ export function SharedIdentityEditor({ mode, isOpen, onClose }: SharedIdentityEd
     } catch { showToast(t('pet.imageStillTooBig')); e.target.value = ''; return; }
     if (compressed.size > MAX_COMPRESSED_IMAGE_BYTES) { showToast(t('pet.imageStillTooBig')); e.target.value = ''; return; }
     const key = `${text.avatarKeyPrefix}${crypto.randomUUID()}`;
-    await savePetImage(key, compressed);
+    try { await savePetImage(key, compressed); }
+    catch {
+      setError('頭像無法儲存，原本的頭像已保留。');
+      e.target.value = '';
+      return;
+    }
+    setError('');
     const meta: AvatarImageMeta = {
       storage: 'indexeddb', key, name: compressedImageName(file.name, compressed.type || 'image/png'),
       type: compressed.type || 'image/png', size: compressed.size, updatedAt: Date.now(),
@@ -190,20 +202,30 @@ export function SharedIdentityEditor({ mode, isOpen, onClose }: SharedIdentityEd
     if (!trimmed) { setError(text.nameError); return; }
     setError('');
 
-    const prevKey = canonicalAvatar?.key;
-    const commit = {
-      displayName: trimmed,
-      signature: draftSignature.trim(),
-      avatarInitial: (initial || trimmed).charAt(0).toUpperCase(),
-      avatarColor: color,
-      avatarImage: draftAvatar,
-    };
-    if (isUser) updateProfile(commit);
-    else updateAgentProfile(commit);
+    if (identityDirty) {
+      const prevKey = canonicalAvatar?.key;
+      const commit = {
+        displayName: trimmed,
+        signature: draftSignature.trim(),
+        avatarInitial: (initial || trimmed).charAt(0).toUpperCase(),
+        avatarColor: color,
+        avatarImage: draftAvatar,
+      };
+      if (isUser) updateProfile(commit);
+      else updateAgentProfile(commit);
 
-    if (prevKey && prevKey !== draftAvatar?.key) await deletePetImages([prevKey]).catch(() => {});
-    await deleteUnusedDrafts(draftAvatar?.key);
-    draftKeysRef.current.clear();
+      if (prevKey && prevKey !== draftAvatar?.key) await deletePetImages([prevKey]).catch(() => {});
+      await deleteUnusedDrafts(draftAvatar?.key);
+      draftKeysRef.current.clear();
+    }
+
+    if (frameDraft.dirty) {
+      if (!subject || frameDraft.commit() !== 'ok') {
+        setError('頭像框無法儲存，名稱與照片未受影響。');
+        return;
+      }
+    }
+
     setSaved(true);
     setTimeout(() => { setSaved(false); onClose(); }, 600);
   };
@@ -268,7 +290,7 @@ export function SharedIdentityEditor({ mode, isOpen, onClose }: SharedIdentityEd
           <div className="quick-sheet-field">
             <span className="quick-sheet-label">頭像</span>
             <div className="profile-edit-avatar-row">
-              <AvatarImage avatarConfig={draftAvatar} fallbackInitial={initial} initial={initial} color={color} size={52} label={isUser ? '使用者' : '角色'} />
+              <AvatarImage avatarConfig={draftAvatar} fallbackInitial={initial} initial={initial} color={color} size={52} label={isUser ? '使用者' : '角色'} frameFor={subject} frame={frameDraft.draftFrame} />
               <div className="profile-edit-avatar-actions">
                 <button type="button" className="btn-ghost profile-edit-mini-btn"
                   onClick={() => fileRef.current?.click()}>{draftAvatar ? '更換照片' : '上傳照片'}</button>
@@ -281,6 +303,7 @@ export function SharedIdentityEditor({ mode, isOpen, onClose }: SharedIdentityEd
           </div>
           <input ref={fileRef} className="settings-file-input" type="file" accept="image/png,image/webp,image/jpeg"
             hidden style={{ display: 'none' }} onChange={handleAvatarUpload} />
+          {subject ? <AvatarFramePicker draft={frameDraft} /> : null}
         </div>
 
         <div className="profile-edit-footer">

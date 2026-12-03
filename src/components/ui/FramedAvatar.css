@@ -1,0 +1,113 @@
+.framed-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  overflow: visible;
+  flex: 0 0 auto;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.framed-avatar__portrait,
+.framed-avatar__frame {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.framed-avatar__portrait {
+  overflow: hidden;
+  border-radius: 0;
+}
+.framed-avatar__shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.framed-avatar__portrait > *,
+.framed-avatar__portrait .capsule-avatar,
+.framed-avatar__portrait .identity-avatar,
+.framed-avatar__portrait img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+}
+.framed-avatar__frame {
+  position: relative;
+  pointer-events: none;
+  object-fit: contain;
+  z-index: 1;
+}
+.identity-avatar.framed-avatar,
+.conversation-avatar.framed-avatar,
+.message-avatar.framed-avatar,
+.cw-character-quick-avatar .framed-avatar {
+  overflow: visible !important;
+}
+
+.framed-avatar > .conversation-avatar-presence {
+  z-index: 2;
+}
+.identity-avatar.framed-avatar,
+.conversation-avatar.framed-avatar,
+.message-avatar.framed-avatar {
+  overflow: visible !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.luna-avatar-ring:has(.framed-avatar),
+.cw-character-quick-avatar:has(.framed-avatar),
+.chunk-avatar-slot:has(.framed-avatar) {
+  overflow: visible;
+}
+.cw-character-quick-avatar > .framed-avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.message-row-avatar:has(.framed-avatar) {
+  overflow: visible;
+}
+
+/* Avatar Shape v0.1 — site wrappers must not clip the saved user shape back to
+   a circle. Only reacts to the canonical user marker; other identities keep
+   their existing skins. */
+.capsule-avatar[data-avatar-shape='square'] { border-radius: 0 !important; }
+.capsule-avatar[data-avatar-shape='rounded-square'] { border-radius: 22% !important; }
+.identity-avatar:has([data-avatar-shape='square']),
+.conversation-avatar:has([data-avatar-shape='square']),
+.message-row-avatar:has([data-avatar-shape='square']) {
+  border-radius: 0;
+}
+.identity-avatar:has([data-avatar-shape='rounded-square']),
+.conversation-avatar:has([data-avatar-shape='rounded-square']),
+.message-row-avatar:has([data-avatar-shape='rounded-square']) {
+  border-radius: 22%;
+}
+.chat-inbox-avatar .capsule-avatar[data-avatar-shape='square'],
+.chat-inbox-avatar .capsule-avatar[data-avatar-shape='square'] img {
+  border-radius: 0 !important;
+}
+.chat-inbox-avatar .capsule-avatar[data-avatar-shape='rounded-square'],
+.chat-inbox-avatar .capsule-avatar[data-avatar-shape='rounded-square'] img {
+  border-radius: 22% !important;
+}
+.chat-inbox-avatar .capsule-avatar[data-avatar-shape='circle'],
+.chat-inbox-avatar .capsule-avatar[data-avatar-shape='circle'] img {
+  border-radius: 50% !important;
+}
+
+.moments-cover-avatar:has(.framed-avatar),
+.pp3-row:has(.framed-avatar),
+.pair-identity-capsule__avatar:has(.framed-avatar),
+.gcc-floating__self:has(.framed-avatar),
+.cc-active-video-pip-fallback:has(.framed-avatar),
+.anniversary-identity:has(.framed-avatar),
+.uid-avatar-row:has(.framed-avatar),
+.uid-identity-row:has(.framed-avatar),
+.profile-edit-avatar-row:has(.framed-avatar) {
+  overflow: visible;
+}
