@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RuneGlassSurface V1 Isolated Story</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body, #root { min-height: 100%; margin: 0; }
+      body { font-family: system-ui, sans-serif; color: #253247; }
+      button, input { font: inherit; }
+      :focus-visible { outline: 3px solid #227ca8; outline-offset: 3px; }
+      .story { min-height: 100vh; padding: 24px; background: radial-gradient(circle at 18% 18%, #72b7df 0 8%, transparent 28%), radial-gradient(circle at 80% 72%, #ecb8cf 0 9%, transparent 30%), repeating-linear-gradient(125deg, #e9dfcb 0 14px, #9ebbd1 14px 28px, #425a78 28px 42px); }
+      [data-theme='dark'] body { color: #f5f8fb; }
+      [data-theme='dark'] .story { background: radial-gradient(circle at 18% 18%, #285f84 0 8%, transparent 28%), radial-gradient(circle at 80% 72%, #663e65 0 9%, transparent 30%), repeating-linear-gradient(125deg, #101a2a 0 14px, #263c56 14px 28px, #07101d 28px 42px); }
+      .toolbar { display: flex; gap: 12px; margin: 0 auto 20px; max-width: 1100px; }
+      .toolbar button { min-width: 44px; min-height: 44px; border: 1px solid currentColor; border-radius: 12px; background: #fffde9; color: #253247; }
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 1100px; margin: auto; }
+      .card { min-width: 0; min-height: 330px; padding: 22px; border-radius: 24px; }
+      .card h2 { margin: 0 0 10px; }
+      .card p { line-height: 1.65; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+      .controls button, .controls input { min-height: 44px; border: 1px solid rgba(44, 72, 96, .35); border-radius: 12px; background: rgba(255, 255, 255, .8); color: #20334a; }
+      .controls button { padding: 8px 14px; }
+      .controls input { min-width: 0; width: 150px; padding: 8px 12px; }
+      .empty { min-height: 64px; margin-top: 20px; border: 1px dashed currentColor; border-radius: 12px; }
+      @media (max-width: 700px) { .story { padding: 16px; } .grid { grid-template-columns: 1fr; } .card { min-height: 0; } }
+    </style>
+  </head>
+  <body><div id="root"></div><script type="module" src="./rune-glass-surface-v1.tsx"></script></body>
+</html>
+

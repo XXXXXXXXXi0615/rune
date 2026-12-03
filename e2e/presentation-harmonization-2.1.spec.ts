@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test';
+import {unlockWithDefaults,prepareInteractiveApp,collectErrors,expectClean} from './helpers/unlock';
+test.use({timezoneId:'Asia/Shanghai'});
+for(const width of [360,390,430,1024,1440]) for(const theme of ['light','dark']) test(`${width} ${theme} shell and status`,async({page})=>{
+ const errors=collectErrors(page);await page.clock.install({time:new Date('2026-09-20T10:00:00')});await unlockWithDefaults(page);
+ await page.addInitScript(()=>{
+ const record=(date:string,status:string)=>({id:date,date,kind:'clock_in',status,clockInAt:status==='makeup_required'?null:`${date}T08:00:00.000Z`,clockOutAt:null,isLate:status==='late',graceMinutesUsed:0,report:null,makeupReason:null,moonDewAwarded:0,ticketNumber:date,createdAt:`${date}T08:00:00.000Z`,updatedAt:`${date}T08:00:00.000Z`});
+ localStorage.setItem('lunartide-check-in',JSON.stringify({version:1,state:{records:[record('2026-09-17','late'),record('2026-09-18','completed'),record('2026-09-19','makeup_required'),record('2026-09-20','completed')],corrections:[],settlements:[],policy:{mode:'simple',clockInDeadline:'23:59',clockOutDeadline:'23:59',graceMinutes:30,makeupHours:48,consequenceLevel:'standard',requireReport:false},milestoneRewards:[],dismissedTodayDate:null}}));
+ });
+ await page.route('http://127.0.0.1:47832/events',r=>r.fulfill({contentType:'text/event-stream',headers:{'Access-Control-Allow-Origin':'http://127.0.0.1:5173'},body:': no activity\n\n'}));
+ await page.addInitScript(theme=>{localStorage.setItem('lunartide-theme',theme);(window as any).__rejections=0;window.addEventListener('unhandledrejection',()=> (window as any).__rejections++);},theme);
+ await page.setViewportSize({width,height:900});await page.goto('/tidewatch');await prepareInteractiveApp(page);
+ await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+ const header=page.locator('.system-top-bar');const hero=page.locator('.tidewatch-header');
+ const initial=await header.boundingBox();expect((await hero.boundingBox())!.y).toBeGreaterThanOrEqual(initial!.y+initial!.height);
+ const title=await page.locator('.tidewatch-title-block').boundingBox();expect(title!.y).toBeGreaterThanOrEqual(initial!.y+initial!.height);
+ const selector=await page.locator('.tw-view-switch').boundingBox();const hr=await hero.boundingBox();expect(selector!.y).toBeGreaterThanOrEqual(hr!.y+hr!.height);
+ await page.getByRole('button',{name:'查看規則簿',exact:true}).scrollIntoViewIfNeeded();
+ expect(await header.evaluate(e=>e.getBoundingClientRect().top)).toBe(initial!.y);
+ await page.locator('.app-main').evaluate(e=>e.scrollTop=0);
+ await page.screenshot({path:`docs/reports/evidence/presentation-2.1/${width}-${theme}-${test.info().project.name}-tidewatch.png`});
+ await page.getByTestId('top-utility-main').click();const dialog=page.getByRole('dialog',{name:'今日狀態'});await expect(dialog).toBeVisible();
+ const palette=await dialog.evaluate(e=>{const c=getComputedStyle(e);return {ink:c.getPropertyValue('--dt-term-ink'),ok:c.getPropertyValue('--dt-term-ok'),accent:c.getPropertyValue('--dt-term-accent'),surface:c.backgroundColor};});
+ const states=await dialog.evaluate(e=>Object.fromEntries(['today','checked','missed','late'].map(state=>{const cell=e.querySelector(state==='checked'?'.dt-calendar-cell--checked:not(.dt-calendar-cell--late):not(.dt-calendar-cell--today)':`.dt-calendar-cell--${state}`)!;return [state,getComputedStyle(cell.querySelector('polygon')!).stroke]})));
+ expect(states.today).not.toBe(states.checked);expect(states.missed).not.toBe(states.checked);expect(states.late).not.toBe(states.checked);
+ const selected=dialog.locator('[data-date-key="2026-09-18"]');await selected.click();await expect(selected).toHaveAttribute('aria-pressed','true');
+ expect(await selected.locator('polygon').evaluate(e=>getComputedStyle(e).stroke)).toBe(states.checked);
+ expect(palette.ink.trim()).toBe(theme==='dark'?'#eee4d5':'#392f25');expect(palette.accent.trim()).not.toBe(palette.ok.trim());
+ await page.waitForTimeout(250);await page.screenshot({path:`docs/reports/evidence/presentation-2.1/${width}-${theme}-${test.info().project.name}-status.png`});
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(page.getByTestId('top-utility-main')).toBeFocused();
+ await page.locator('[data-tab-id="calendar"]').click();await expect(page).toHaveURL(/calendar/);await page.goBack();await expect(page).toHaveURL(/tidewatch/);
+ await expect(hero).toBeVisible();expect((await hero.boundingBox())!.y).toBeGreaterThanOrEqual(initial!.y+initial!.height);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.getByTestId('top-utility-main').click();await expect(dialog).toBeVisible();if(width>=768)expect(await dialog.evaluate(e=>getComputedStyle(e).animationName)).toBe('none');await page.keyboard.press('Escape');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(await page.evaluate(()=>(window as any).__rejections)).toBe(0);
+ expectClean(errors.pageErrors,errors.consoleErrors);
+});

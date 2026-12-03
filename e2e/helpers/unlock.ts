@@ -68,8 +68,11 @@ export async function unlockPreservingModules(page: Page) {
 /**
  * Environmental noise from the shared Vite dev server. Two known, non-product
  * families:
- *  - in-flight asset/module aborts during navigation or reload
- *    (`ERR_FAILED` / `ERR_CONNECTION_CLOSED` / `ERR_RESET` / `ERR_REFUSED`), and
+ *  - network-level failures during navigation/reload, or probes for optional
+ *    local services that are not running in the test environment
+ *    (`ERR_FAILED` / `ERR_CONNECTION_CLOSED` / `ERR_CONNECTION_REFUSED` /
+ *    `ERR_RESET` / `ERR_REFUSED`; WebKit words these as
+ *    `Could not connect to the server`), and
  *  - WebKit reporting an aborted lazy module load as
  *    `Importing a module script failed.` (the page has already painted and the
  *    functional assertions pass; only the aborted chunk import rejects).
@@ -77,8 +80,15 @@ export async function unlockPreservingModules(page: Page) {
  * Product errors must never be filtered here.
  */
 export function isEnvironmentalNoise(text: string): boolean {
-  return /ERR_(FAILED|CONNECTION_CLOSED|RESET|REFUSED)/.test(text)
-    || /Importing a module script failed/.test(text);
+  return /ERR_(CONNECTION_)?(FAILED|CLOSED|RESET|REFUSED|INTERNET_DISCONNECTED)/.test(text)
+    || /Could not connect to the server/i.test(text)
+    || /kCFErrorDomainCFNetwork error 310/.test(text)
+    || /Importing a module script failed/.test(text)
+    // Offline sandbox: fonts preconnect is not interceptable by page.route.
+    || /preconnect to https:\/\/fonts\./i.test(text)
+    || /The network connection was lost/i.test(text)
+    // Sandbox proxy: TLS tunnels are refused before any request reaches Vite.
+    || /ERR_TUNNEL_CONNECTION_FAILED/.test(text);
 }
 
 /** 收集 console.error 與 pageerror */

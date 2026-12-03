@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+async function boot(page:any){await page.goto('/e2e/fixtures/star-burst-like.html');await expect(page.locator('.rune-star-like')).toBeVisible();}
+async function patch(page:any,p:any){await page.evaluate(p=>(window as any).__star.patch(p),p);}
+async function motion(page:any,value:'reduce'|'no-preference'){await page.evaluate(()=>{(window as any).__mediaChanged=new Promise<void>(resolve=>window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>resolve(),{once:true}));});await page.emulateMedia({reducedMotion:value});await page.evaluate(()=>(window as any).__mediaChanged);}
+for(const width of [360,390,430,1024,1440])for(const theme of ['light','dark'])test(`${width} ${theme} controlled state, keyboard, receipts and bounded motion`,async({page},info)=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});await page.setViewportSize({width,height:844});await boot(page);await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);const b=page.locator('.rune-star-like');await expect(b).toHaveAccessibleName('讚');
+ await b.focus();await b.press('Space');await b.press('Enter');expect(await page.evaluate(()=>(window as any).__star.calls())).toEqual([true,true]);await expect(b).toHaveAttribute('aria-pressed','false');await expect(page.locator('.rune-star-like__particle')).toHaveCount(0);
+ await patch(page,{pending:true});await expect(b).toBeDisabled();await expect(b).toHaveAttribute('aria-busy','true');await patch(page,{pending:false});await expect(b).toHaveAttribute('aria-pressed','false');await expect(page.locator('.rune-star-like__particle')).toHaveCount(0);
+ await patch(page,{liked:true,label:'取消讚',confirmedSuccess:{id:1,liked:true}});await expect(page.locator('.rune-star-like__particle')).toHaveCount(12);
+ await patch(page,{confirmedSuccess:{id:2,liked:true}});await expect(page.locator('.rune-star-like__particle')).toHaveCount(12);expect(await b.evaluate(e=>e.getAnimations({subtree:true}).length)).toBeLessThanOrEqual(13);
+ await mkdir('docs/reports/evidence/astral-controls-ac1',{recursive:true});await b.screenshot({path:`docs/reports/evidence/astral-controls-ac1/${info.project.name}-${width}-${theme}-burst.png`});
+ await b.evaluate(async e=>{await Promise.all(e.getAnimations({subtree:true}).map(a=>a.finished.catch(()=>{})));});await expect(page.locator('.rune-star-like__particle')).toHaveCount(0);await patch(page,{confirmedSuccess:{id:2,liked:true}});expect(await b.evaluate(e=>e.getAnimations({subtree:true}).length)).toBe(0);
+ await mkdir('docs/reports/evidence/astral-controls-ac1',{recursive:true});await page.screenshot({path:`docs/reports/evidence/astral-controls-ac1/${info.project.name}-${width}-${theme}.png`});
+ await patch(page,{liked:false,label:'讚',confirmedSuccess:{id:3,liked:false}});await expect(page.locator('.rune-star-like__particle')).toHaveCount(0);expect(await b.evaluate(e=>e.getAnimations({subtree:true}).length)).toBe(1);
+ await motion(page,'reduce');expect(await b.evaluate(e=>e.getAnimations({subtree:true}).length)).toBe(0);await patch(page,{liked:true,confirmedSuccess:{id:4,liked:true}});await expect(page.locator('.rune-star-like__particle')).toHaveCount(0);expect(await b.evaluate(e=>e.getAnimations({subtree:true}).length)).toBe(0);
+ const box=(await b.boundingBox())!;expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await b.focus();expect(await b.evaluate(e=>getComputedStyle(e).outlineStyle)).not.toBe('none');await b.press(info.project.name==='webkit'?'Alt+Tab':'Tab');await expect(page.locator('#next')).toBeFocused();
+ await motion(page,'no-preference');await patch(page,{confirmedSuccess:{id:5,liked:true}});await expect(page.locator('.rune-star-like__particle')).toHaveCount(12);const released=await b.evaluate(e=>{const a=e.getAnimations({subtree:true});(window as any).__star.unmount();return Promise.resolve().then(()=>a.every(v=>v.playState==='idle'));});expect(released).toBe(true);expect(errors).toEqual([]);
+});
+test.describe('touch activation',()=>{test.use({hasTouch:true});
+test('touch activates once without optimistic success',async({page})=>{await boot(page);await page.getByRole('button',{name:'讚',exact:true}).tap();expect(await page.evaluate(()=>(window as any).__star.calls())).toEqual([true]);await expect(page.locator('.rune-star-like')).toHaveAttribute('aria-pressed','false');});
+
+});

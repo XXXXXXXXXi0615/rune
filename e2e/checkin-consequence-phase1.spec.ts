@@ -59,10 +59,9 @@ async function boot(page: Page, records: unknown[], options: { width?: number; h
   return errors;
 }
 
-/** Island → 報備 → consolidated check-in window. */
+/** Island → 報備 → consolidated check-in window (month calendar is permanent content). */
 async function openReportWindow(page: Page) {
   await page.getByTestId('top-utility-main').click();
-  await page.locator('.usage-ctrl-checkin button').first().click();
   await expect(page.getByTestId('report-stats')).toBeVisible({ timeout: 15_000 });
 }
 
@@ -79,25 +78,24 @@ test('A — completed yesterday keeps the streak and shows no consequence', asyn
 
   const state = await checkInState(page);
   expect(missedDates(state.records)).toEqual([]);
-  await expect(page.getByTestId('report-streak')).toHaveText('5');
+  await expect(page.getByTestId('report-streak')).toHaveText('連續 5 天');
   await expect(page.getByTestId('checkin-consequence')).toHaveCount(0);
   await page.screenshot({ path: `${EVIDENCE}/A-clean-${browserName}.png`, fullPage: true });
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
 
-test('B — missed yesterday breaks the streak with zero tide progress', async ({ page, browserName }) => {
+test('B — missed yesterday breaks the reporting streak', async ({ page, browserName }) => {
   const errors = await boot(page, [record('2026-09-18')]);
   await openReportWindow(page);
 
   const state = await checkInState(page);
   expect(missedDates(state.records)).toEqual(['2026-09-19']);
-  await expect(page.getByTestId('report-streak')).toHaveText('0');
+  await expect(page.getByTestId('report-streak')).toHaveText('連續 0 天');
   await expect(page.locator('[data-date-key="2026-09-19"]')).toHaveClass(/dt-calendar-cell--missed/);
-  // Tide progress (潮階) is ledger-owned: no negative, no rollback, no new grant.
+  // A missed day does not create a reward grant or erase the record.
   const ledger = await page.evaluate(() => JSON.parse(localStorage.getItem('lunartide_data') || '{}').state?.moonDewLedger ?? []);
   expect(ledger.filter((entry: { source: string }) => entry.source === 'check_in')).toHaveLength(0);
-  await expect(page.getByTestId('report-progression')).toContainText('潮階 · Lv1 初潮');
-  await expect(page.getByTestId('report-progression')).toContainText('0 / 50');
+  await expect(page.getByTestId('report-progression')).toHaveCount(0);
   await page.screenshot({ path: `${EVIDENCE}/B-missed-state-${browserName}.png`, fullPage: true });
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
@@ -111,7 +109,7 @@ test('C — first panel entry presents the canonical consequence once', async ({
   await expect(consequence).toContainText('昨日漏簽');
   expect(await consequence.locator('.dt-consequence__voice').evaluate((element) => element.textContent))
     .toBe('「昨天沒來。\n『忘了』不是我接受的理由。\n現在，把今天該做的補上。」');
-  await expect(consequence).toContainText('今天完成報備前，潮階不會前進。');
+  await expect(consequence).toContainText('昨日漏簽已保留在報備紀錄中。');
   expect((await checkInState(page)).acknowledgedMissedDate).toBe('2026-09-19');
   await page.screenshot({ path: `${EVIDENCE}/C-consequence-light-${browserName}.png`, fullPage: true });
 
@@ -167,7 +165,7 @@ test('F — two consecutive missed days are marked once each and map to the miss
   await expect(page.locator('[data-date-key="2026-09-18"]')).toHaveClass(/dt-calendar-cell--missed/);
   await expect(page.locator('[data-date-key="2026-09-19"]')).toHaveClass(/dt-calendar-cell--missed/);
   await expect(page.locator('[data-date-key="2026-09-18"]')).toHaveAttribute('data-date-state', 'missed');
-  await page.locator('.dt-calendar-grid').screenshot({ path: `${EVIDENCE}/F-two-misses-calendar-${browserName}.png` });
+  await page.getByTestId('report-calendar').screenshot({ path: `${EVIDENCE}/F-two-misses-calendar-${browserName}.png` });
 
   await closeReportWindow(page);
   await page.reload({ waitUntil: 'commit' });

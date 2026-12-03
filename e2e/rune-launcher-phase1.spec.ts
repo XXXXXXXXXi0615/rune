@@ -14,7 +14,7 @@ async function boot(page: Page, width = 1440, height = 900, route = '/') {
 }
 
 const avatar = (page: Page) => page.getByTestId('route-status-island');
-const menu = (page: Page) => page.getByRole('menu', { name: 'Rune 快捷工具' });
+const menu = (page: Page) => page.getByRole('dialog', { name: 'Rune 快捷工具' });
 
 for (const width of [1440, 360, 390, 430]) {
   test(`launcher seven actions and focus contract at ${width}px`, async ({ page }) => {
@@ -29,7 +29,8 @@ for (const width of [1440, 360, 390, 430]) {
     await expect(menu(page)).toBeVisible();
     if (width === 1440 || width === 390) await page.screenshot({ path: `test-results/rune-launcher-${width}-${test.info().project.name}.png`, fullPage: false });
     await expect(avatar(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu(page).getByRole('menuitem')).toHaveCount(7);
+    await expect(menu(page).locator('.rune-launcher-action')).toHaveCount(7);
+    await expect(menu(page).getByRole('button', { name: '最近頁面', exact: true })).toBeVisible();
     const geometry = await page.evaluate(() => {
       const header = document.querySelector('.system-top-bar')!.getBoundingClientRect();
       const actions = [...document.querySelectorAll<HTMLElement>('.rune-launcher-action')].map((node) => node.getBoundingClientRect());
@@ -41,23 +42,20 @@ for (const width of [1440, 360, 390, 430]) {
       if (width > 600) expect(rect.top).toBeGreaterThanOrEqual(geometry.headerBottom);
     }
     for (let index = 0; index < ACTIONS.length; index++) {
-      await expect(menu(page).getByRole('menuitem').nth(index)).toHaveAttribute('aria-label', `打開${ACTIONS[index][0]}`);
+      await expect(menu(page).locator('.rune-launcher-action').nth(index)).toHaveAttribute('aria-label', `打開${ACTIONS[index][0]}`);
     }
-    if (width <= 600) await expect(menu(page).getByRole('menuitem').first()).toBeFocused();
+    await expect(menu(page).locator('.rune-launcher-action').first()).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(menu(page).getByRole('menuitem').nth(width <= 600 ? 1 : 0)).toBeFocused();
+    await expect(menu(page).locator('.rune-launcher-action').nth(1)).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu(page)).toHaveCount(0);
     await expect(avatar(page)).toBeFocused();
-    if (width <= 600) {
-      await avatar(page).click();
-      await page.getByRole('dialog', { name: 'Rune 快捷工具' }).getByRole('button', { name: '關閉' }).click();
-      await expect(avatar(page)).toBeFocused();
-    }
+    await avatar(page).click();
+    await menu(page).getByRole('button', { name: '關閉 Rune 快捷工具' }).click();
+    await expect(avatar(page)).toBeFocused();
     await avatar(page).click();
     await expect(menu(page)).toBeVisible();
-    if (width > 600) await page.mouse.click(1000, 500);
-    else await page.locator('.rune-utility-sheet-backdrop').click({ position: { x: 5, y: 5 } });
+    await page.mouse.click(width - 2, 500);
     await expect(menu(page)).toHaveCount(0);
     await expect(avatar(page)).toBeFocused();
     expect(geometry.doc).toBeLessThanOrEqual(geometry.vw);
@@ -70,9 +68,12 @@ test('all seven actions preserve canonical routes', async ({ page }) => {
   await boot(page);
   for (const [label, path] of ACTIONS) {
     await avatar(page).click();
-    await menu(page).getByRole('menuitem', { name: `打開${label}` }).click();
+    await menu(page).getByRole('button', { name: `打開${label}` }).click();
     await expect(page).toHaveURL(new RegExp(`${path.replace('/', '\\/')}$`));
     await prepareInteractiveApp(page);
+    // URL updates can precede the lazy Settings page commit after Calendar.
+    // Wait for the real destination before opening the next Launcher menu.
+    if (path === '/settings') await expect(page.locator('.settings-category-list')).toBeVisible();
     await expect(avatar(page)).toHaveAttribute('aria-expanded', 'false');
   }
   expectClean(errors.pageErrors, errors.consoleErrors);

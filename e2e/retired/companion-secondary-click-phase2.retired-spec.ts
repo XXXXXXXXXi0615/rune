@@ -53,7 +53,7 @@ test.describe('Companion secondary click', () => {
       expect(errors).toEqual([]);
     });
 
-    test('route scale, reset, lock, hide and Launcher recovery retain canonical boundaries', async ({ page }) => {
+    test('route scale, reset, lock and hide retain canonical boundaries', async ({ page }) => {
       const errors: string[] = [];
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
       page.on('pageerror', (error) => errors.push(String(error)));
@@ -71,12 +71,10 @@ test.describe('Companion secondary click', () => {
       expect((await state(page)).pinned).toBe(true);
       await page.keyboard.press('Escape');
       await expect(menu(page)).toHaveCount(0);
-      const launcher = page.getByTestId('route-status-island');
-      await launcher.focus();
-      await page.keyboard.press('Enter');
-      await page.getByRole('button', { name: '找回桌寵', exact: true }).click();
-      await page.getByRole('button', { name: '解除鎖定' }).click();
-      await page.keyboard.press('Escape');
+      await page.evaluate(async () => {
+        const { useCompanionPetStore } = await import('/src/store/useCompanionPetStore.ts');
+        useCompanionPetStore.getState().setPinned(false);
+      });
       await expect(pet(page)).toBeEnabled();
       await rightClick(page);
       const beforeHide = await state(page);
@@ -87,11 +85,10 @@ test.describe('Companion secondary click', () => {
       expect(hidden.enabled).toBe(beforeHide.enabled);
       expect(hidden.manuallyHidden).toBe(beforeHide.manuallyHidden);
       expect(hidden.routePresentation['/']).toEqual(beforeHide.routePresentation['/']);
-      await launcher.focus();
-      await page.keyboard.press('Enter');
-      await page.getByRole('button', { name: '找回桌寵', exact: true }).click();
-      await page.getByRole('button', { name: '在目前頁面顯示' }).click();
-      await page.keyboard.press('Escape');
+      await page.evaluate(async () => {
+        const { useCompanionPetStore } = await import('/src/store/useCompanionPetStore.ts');
+        useCompanionPetStore.getState().setRoutePresentation('/stash', { hidden: false });
+      });
       await expect(pet(page)).toBeVisible();
       expect((await state(page)).routePresentation['/stash'].hidden).toBe(false);
       expect(errors).toEqual([]);

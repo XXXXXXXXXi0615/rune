@@ -1,0 +1,8 @@
+WEBVTT
+
+This file is intentionally malformed:
+it has a WEBVTT header and text lines,
+but no valid cue timeline separators.
+
+So a subtitle parser must honestly report
+that there is no usable timeline here.
