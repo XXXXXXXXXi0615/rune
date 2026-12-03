@@ -5,6 +5,7 @@ import { useFocusWitnessStore } from '@/store/useFocusWitnessStore';
 import { computeMoonDewBalance } from '@/utils/moonDewEngine';
 import { PetSprite } from '@/components/pet/PetSprite';
 import '@/components/focus/tidebound.css';
+import { COUNTUP_RECORD_ONLY_NOTE, formatRecordedDuration } from '@/features/focus/focusTimerDisplay';
 
 interface FocusSettlementProps {
   outcome: 'completed' | 'early_exit' | 'abandoned' | 'interrupted';
@@ -118,6 +119,34 @@ export function FocusSettlement({ outcome, onViewStatistics }: FocusSettlementPr
   const emptyReason = useMemo(() => getMoonDewEmptyReason(outcome, currentBalance), [outcome, currentBalance]);
 
   const totalPlanned = session.durationMinutes * Math.max(1, session.rounds);
+
+  /* ── 正計時: record-only receipt, no Moon Dew section, no self-report ── */
+  if (settlement?.timerMode === 'countup') {
+    return (
+      <div className="tb-settlement-scroll-body">
+        <div className="tb-settlement-receipt" data-timer-mode="countup" data-testid="countup-settlement-receipt">
+          <div className="tb-settlement-status">
+            <h3 className="tb-settlement-status-title">正計時已記錄</h3>
+            <p className="tb-settlement-status-sub">{COUNTUP_RECORD_ONLY_NOTE}</p>
+          </div>
+          <div className="tb-settlement-date">{dateStr}</div>
+          <div className="tb-settlement-divider" />
+          <div className="tb-settlement-summary">
+            <div className="tb-summary-row">
+              <span className="tb-summary-label">計時方式</span>
+              <span className="tb-summary-value">正計時</span>
+            </div>
+            <div className="tb-summary-row">
+              <span className="tb-summary-label">實際專注</span>
+              <span className="tb-summary-value tb-summary-value--accent">{formatRecordedDuration(settlement.recordedSeconds ?? 0)}</span>
+            </div>
+          </div>
+          <div className="tb-settlement-divider" />
+          <p className="tb-dew-empty">這段時間已寫入時間線；正計時不產生月露變動。</p>
+        </div>
+      </div>
+    );
+  }
 
   /* ── Settlement view ── */
   return (

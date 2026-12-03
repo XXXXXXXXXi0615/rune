@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useFocusWindowStore } from '@/store/useFocusWindowStore';
@@ -9,15 +9,14 @@ import { useQuestStore } from '@/store/useQuestStore';
 import { selectActiveMainline, useTideRailStore } from '@/store/useTideRailStore';
 import { toLocalDateString } from '@/utils/date';
 import { FocusSettlement } from '@/components/layout/FocusSettlement';
-import { FocusStatisticsView } from '@/components/focus/FocusStatisticsView';
+import { TERMINAL_FOCUS_HISTORY_ROUTE } from '@/features/focus/focusNavigation';
 import { FocusRoomPanel } from '@/components/focus/FocusRoomPanel';
 import { getFocusRoom } from '@/components/focus/FocusRoomScene';
 import '@/styles/moon-focus.css';
 import '@/components/focus/tidebound.css';
-import '@/components/focus/focus-statistics.css';
 
 /* ── Tidebound unified view state ── */
-export type TideboundView = 'setup' | 'active' | 'paused' | 'break' | 'settlement' | 'statistics' | 'room';
+export type TideboundView = 'setup' | 'active' | 'paused' | 'break' | 'settlement' | 'room';
 
 type ResizeEdge = 'n' | 'e' | 's' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
 const RESIZE_EDGES: ResizeEdge[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se'];
@@ -30,9 +29,11 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(min, value), max);
 }
 
+const VIEWPORT_MARGIN = 14;
+
 function getResizeBounds() {
-  const maxWidth = Math.min(MAX_W, window.innerWidth * 0.9);
-  const maxHeight = Math.min(MAX_H, window.innerHeight * 0.9);
+  const maxWidth = Math.min(MAX_W, Math.max(0, window.innerWidth - VIEWPORT_MARGIN * 2));
+  const maxHeight = Math.min(MAX_H, Math.max(0, window.innerHeight - VIEWPORT_MARGIN * 2));
   return {
     minWidth: Math.min(MIN_W, maxWidth),
     minHeight: Math.min(MIN_H, maxHeight),
@@ -41,12 +42,54 @@ function getResizeBounds() {
   };
 }
 
+/** Temporary viewport fit for display/drag. Does not rewrite stored preferences unless the user resizes. */
+function fitWindowFrame(x: number, y: number, width: number, height: number) {
+  const bounds = getResizeBounds();
+  const nextWidth = clamp(width, bounds.minWidth, bounds.maxWidth);
+  const nextHeight = clamp(height, bounds.minHeight, bounds.maxHeight);
+  const maxX = Math.max(VIEWPORT_MARGIN, window.innerWidth - nextWidth - VIEWPORT_MARGIN);
+  const maxY = Math.max(VIEWPORT_MARGIN, window.innerHeight - nextHeight - VIEWPORT_MARGIN);
+  const safeTop = 64 + (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat') || '0') || 0);
+  const minY = Math.min(safeTop, maxY);
+  return {
+    x: clamp(x, VIEWPORT_MARGIN, maxX),
+    y: clamp(y, minY, maxY),
+    width: nextWidth,
+    height: nextHeight,
+  };
+}
+
+function useViewportSize() {
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  useEffect(() => {
+    const sync = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('resize', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.visualViewport?.removeEventListener('resize', sync);
+    };
+  }, []);
+  return viewport;
+}
+
 function clampRounds(n: number): number {
   return Math.max(1, Math.min(12, Number.isFinite(n) ? Math.round(n) : 1));
 }
 
-export function ClawdPactWindow() {
+type ClawdPactWindowProps =
+  | { presentation?: 'window' }
+  | { presentation: 'embedded'; onClose: () => void };
+
+export function ClawdPactWindow(props: ClawdPactWindowProps = {}) {
+  const embedded = props.presentation === 'embedded';
   const win = useFocusWindowStore();
+  const closeSurface = props.presentation === 'embedded' ? props.onClose : win.closeWindow;
+  const viewport = useViewportSize();
+  const frame = useMemo(
+    () => fitWindowFrame(win.x, win.y, win.width, win.height),
+    [viewport.height, viewport.width, win.height, win.width, win.x, win.y],
+  );
   const session = useFocusSessionStore((s) => s);
   const startSession = useFocusSessionStore((s) => s.startSession);
   const pauseSession = useFocusSessionStore((s) => s.pauseSession);
@@ -71,21 +114,23 @@ export function ClawdPactWindow() {
 
   /* ── TideboundView — sole owner in ClawdPactWindow ── */
   const [tideboundView, setTideboundView] = useState<TideboundView | null>(null);
+  const handleViewHistory = useCallback(() => {
+    if (!embedded) useFocusWindowStore.getState().closeWindow();
+    navigate(TERMINAL_FOCUS_HISTORY_ROUTE);
+  }, [embedded, navigate]);
 
   useEffect(() => {
-    const openStatistics = () => setTideboundView('statistics');
     const openRoom = () => setTideboundView('room');
-    window.addEventListener('tidebound:open-statistics', openStatistics);
+    window.addEventListener('tidebound:open-statistics', handleViewHistory);
     window.addEventListener('tidebound:open-room', openRoom);
     return () => {
-      window.removeEventListener('tidebound:open-statistics', openStatistics);
+      window.removeEventListener('tidebound:open-statistics', handleViewHistory);
       window.removeEventListener('tidebound:open-room', openRoom);
     };
-  }, []);
+  }, [handleViewHistory]);
 
   const [showSelfReport, setShowSelfReport] = useState(false);
   const [pendingReport, setPendingReport] = useState<string | null>(null);
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const windowRef = useRef<HTMLDivElement>(null);
 
   const isRunning = session.status === 'running';
@@ -97,7 +142,7 @@ export function ClawdPactWindow() {
   /*
    * Priority:
    * 1. Active session (running/paused) — dictated by session state
-   * 2. User-navigated view (settlement/statistics/setup) — stored in tideboundView
+   * 2. User-navigated view (settlement/setup) — stored in tideboundView
    * 3. Default — lastSettlement exists ? 'settlement' : 'room'
    *
    * marker  = persisted flag: session was settled (idempotent, survives refresh)
@@ -113,30 +158,42 @@ export function ClawdPactWindow() {
   })();
 
   /* ── Detect session finalization → auto-show settlement ── */
+  const prevSettlementId = useRef<string | null>(session.lastSettlement?.sessionId ?? null);
   useEffect(() => {
-    if (session.lastSettlement && session.status === 'idle') {
+    const nextSettlementId = session.lastSettlement?.sessionId ?? null;
+    if (nextSettlementId && nextSettlementId !== prevSettlementId.current && session.status === 'idle') {
       setTideboundView('settlement');
     }
+    prevSettlementId.current = nextSettlementId;
   }, [session.lastSettlement, session.status]);
 
   /* ── Detect new session start → reset user view ── */
+  const prevSessionRef = useRef<{ status: string; sessionId: string | null }>({
+    status: session.status,
+    sessionId: session.sessionId,
+  });
   useEffect(() => {
-    if (session.status === 'running' || session.status === 'paused') {
+    const prev = prevSessionRef.current;
+    prevSessionRef.current = { status: session.status, sessionId: session.sessionId };
+    const isNowActive = session.status === 'running' || session.status === 'paused';
+    const startedFromIdle = prev.status === 'idle' && isNowActive;
+    const switchedSession = isNowActive && prev.sessionId !== session.sessionId;
+    if (startedFromIdle || switchedSession) {
       setTideboundView(null);
     }
   }, [session.status, session.sessionId]);
 
   /* ── Settlement recovery ── */
   useEffect(() => {
-    if (win.isOpen && session.status === 'idle' && !session.lastSettlement) {
+    if ((embedded || win.isOpen) && session.status === 'idle' && !session.lastSettlement) {
       recoverSettlement();
     }
-  }, [win.isOpen, session.status, session.lastSettlement, recoverSettlement]);
+  }, [embedded, win.isOpen, session.status, session.lastSettlement, recoverSettlement]);
 
-  /* ── Settlement / Statistics handlers ── */
+  /* ── Settlement handlers ── */
   const handleSettlementClose = () => {
-    /* Direct close — keep settlement data for next open */
-    win.closeWindow();
+    /* Only leave this surface — keep settlement data for next open. */
+    closeSurface();
   };
 
   const handleSettlementAgain = () => {
@@ -147,30 +204,6 @@ export function ClawdPactWindow() {
   const handleBackToSetup = () => {
     /* Navigate to setup — keep lastSettlement data, no re-finalize */
     setTideboundView('room');
-  };
-
-  const handleViewStatistics = () => {
-    setTideboundView('statistics');
-  };
-
-  /* ── Close X: confirm for active sessions ── */
-  const handleTitleClose = () => {
-    if (effectiveView === 'active' || effectiveView === 'paused' || effectiveView === 'break') {
-      setShowCloseConfirm(true);
-    } else {
-      /* settlement / statistics / setup — direct close, keep data */
-      win.closeWindow();
-    }
-  };
-
-  const handleConfirmClose = () => {
-    setShowCloseConfirm(false);
-    if (isActive) endSession();
-    win.closeWindow();
-  };
-
-  const handleCancelClose = () => {
-    setShowCloseConfirm(false);
   };
 
   /* ── Self-report flow ── */
@@ -206,10 +239,10 @@ export function ClawdPactWindow() {
 
   const onTitlePointerDown = useCallback((e: React.PointerEvent) => {
     if (win.isMaximized) return;
-    dragRef.current = { sx: e.clientX, sy: e.clientY, wx: win.x, wy: win.y };
+    dragRef.current = { sx: e.clientX, sy: e.clientY, wx: frame.x, wy: frame.y };
     const el = windowRef.current;
     if (el) el.setPointerCapture(e.pointerId);
-  }, [win.isMaximized, win.x, win.y]);
+  }, [frame.x, frame.y, win.isMaximized]);
 
   const onDragPointerMove = useCallback((e: React.PointerEvent) => {
     if (!dragRef.current) return;
@@ -230,10 +263,10 @@ export function ClawdPactWindow() {
   const onResizePointerDown = useCallback((edge: ResizeEdge) => (e: React.PointerEvent) => {
     e.stopPropagation();
     if (win.isMaximized) return;
-    resizeRef.current = { edge, sx: e.clientX, sy: e.clientY, x: win.x, y: win.y, w: win.width, h: win.height };
+    resizeRef.current = { edge, sx: e.clientX, sy: e.clientY, x: frame.x, y: frame.y, w: frame.width, h: frame.height };
     const el = windowRef.current;
     if (el) el.setPointerCapture(e.pointerId);
-  }, [win.isMaximized, win.x, win.y, win.width, win.height]);
+  }, [frame.height, frame.width, frame.x, frame.y, win.isMaximized]);
 
   const onResizeMove = useCallback((e: React.PointerEvent) => {
     const state = resizeRef.current;
@@ -282,6 +315,19 @@ export function ClawdPactWindow() {
   /* ── Session actions ── */
   const handleStart = () => {
     const room = getFocusRoom(draft.selectedRoom);
+    if (draft.timerMode === 'countup') {
+      /* 正計時 is always a focus record; room only picks the scene. */
+      startSession({
+        durationMinutes: 0,
+        restMinutes: 0,
+        rounds: 1,
+        task: draft.task.trim() || undefined,
+        category: 'focus',
+        roomType: room.id,
+        timerMode: 'countup',
+      });
+      return;
+    }
     updateFocusConfig({
       focusMinutes: draft.durationMinutes,
       breakMinutes: draft.breakMinutes,
@@ -305,64 +351,48 @@ export function ClawdPactWindow() {
   /* ── Window title ── */
   const windowTitle = (() => {
     switch (effectiveView) {
-      case 'active': return session.sessionCategory === 'rest' ? 'TIDEBOUND · 恢復中' : 'TIDEBOUND · 專注中';
+      case 'active': return session.sessionCategory === 'rest' ? 'TIDEBOUND · 恢復中' : session.timerMode === 'countup' ? 'TIDEBOUND · 正計時中' : 'TIDEBOUND · 專注中';
       case 'paused': return 'TIDEBOUND · 休息';
       case 'break': return 'TIDEBOUND · 休息';
       case 'settlement': return 'TIDEBOUND · 本次結算';
-      case 'statistics': return 'TIDEBOUND · 專注統計';
       case 'room': return 'TIDEBOUND · 月潮小屋';
       default: return 'TIDEBOUND · 開始這一輪';
     }
   })();
 
-  if (!win.isOpen) return null;
+  if (!embedded && !win.isOpen) return null;
 
   const style: React.CSSProperties = win.isMaximized
     ? { top: 0, left: 0, width: '100vw', height: '100dvh', borderRadius: 0 }
-    : { top: win.y, left: win.x, width: win.width, height: win.height };
+    : { top: frame.y, left: frame.x, width: frame.width, height: frame.height };
 
   const settlementOutcome = session.lastSettlement?.outcome;
 
-  return createPortal(
+  const content = (
     <div
       ref={windowRef}
-      className={`tidebound-window ${win.isMaximized ? 'maximized' : ''} ${win.isMinimized ? 'minimized' : ''}`}
-      style={style}
+      data-focus-view={effectiveView}
+      data-testid={embedded ? 'terminal-focus-workspace' : 'focus-floating-window'}
+      className={embedded ? 'tidebound-window tidebound-window--embedded' : `tidebound-window ${win.isMaximized ? 'maximized' : ''} ${win.isMinimized ? 'minimized' : ''}`}
+      style={embedded ? undefined : style}
       onPointerMove={onWindowPointerMove}
       onPointerUp={onWindowPointerUp}
       onPointerCancel={onWindowPointerUp}
     >
-      {/* ── Close confirm Sheet (active/paused/break) ── */}
-      {showCloseConfirm && (
-        <div className="tb-report-overlay">
-          <div className="tb-report" style={{ maxWidth: 320 }}>
-            <div className="tb-report-title">確定要關閉 TIDEBOUND？</div>
-            <p className="tb-report-confirm-text">
-{effectiveView === 'active' ? '專注尚未結束，關閉將會中斷本輪。' :
-                effectiveView === 'paused' ? '你還在暫停中，關閉將會中斷本輪。' :
-                '休息尚未結束，關閉不會存檔。'}
-            </p>
-            <div className="tb-report-confirm-btns">
-              <button type="button" className="tb-btn" onClick={handleCancelClose}>繼續</button>
-              <button type="button" className="tb-btn tb-btn--danger" onClick={handleConfirmClose}>關閉</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ── Unified header ── */}
-      <div className="tidebound-header" onPointerDown={onTitlePointerDown}>
-        <div className="tb-traffic" aria-label="視窗控制">
-          <button type="button" className="tb-traffic-btn tb-traffic-btn--close" onPointerDown={(e) => e.stopPropagation()} onClick={handleTitleClose} aria-label="關閉" title="關閉" />
+      <div className="tidebound-header" onPointerDown={embedded ? undefined : onTitlePointerDown}>
+        {!embedded && <div className="tb-traffic" aria-label="視窗控制">
+          <button type="button" className="tb-traffic-btn tb-traffic-btn--close" onPointerDown={(e) => e.stopPropagation()} onClick={win.closeWindow} aria-label="關閉" title="關閉" />
           <button type="button" className="tb-traffic-btn tb-traffic-btn--minimize" onPointerDown={(e) => e.stopPropagation()} onClick={win.minimizeWindow} aria-label="最小化" title="最小化" />
           <button type="button" className="tb-traffic-btn tb-traffic-btn--maximize" onPointerDown={(e) => e.stopPropagation()} onClick={win.toggleMaximized} aria-label={win.isMaximized ? '還原' : '最大化'} title={win.isMaximized ? '還原' : '最大化'} />
-        </div>
+        </div>}
 
-        {/* Back button for settlement / statistics */}
-        {(effectiveView === 'settlement' || effectiveView === 'statistics') ? (
+        {/* Back button for settlement */}
+        {effectiveView === 'settlement' ? (
           <button type="button" className="tidebound-header-btn"
-            onClick={effectiveView === 'statistics' ? () => setTideboundView('settlement') : handleBackToSetup}
-            aria-label={effectiveView === 'statistics' ? '返回本次結算' : '返回設定'} title={effectiveView === 'statistics' ? '返回本次結算' : '返回設定'}
+            onClick={handleBackToSetup}
+            aria-label="返回設定"
+            title="返回設定"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
@@ -374,16 +404,14 @@ export function ClawdPactWindow() {
 
         <span className="tidebound-header-title">{windowTitle}</span>
 
-        {/* Close button for settlement / statistics */}
-        {(effectiveView === 'settlement' || effectiveView === 'statistics') ? (
-          <button type="button" className="tidebound-header-btn" onClick={handleSettlementClose} aria-label="關閉" title="關閉">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        ) : (
-          <span className="tidebound-header-side-spacer" aria-hidden="true" />
-        )}
+        {embedded && <button type="button" className="tb-btn" onClick={handleViewHistory}>時間線</button>}
+        {!embedded && <button type="button" className="tidebound-header-btn tidebound-header-btn--close"
+          data-testid="focus-window-close" onPointerDown={(event) => event.stopPropagation()}
+          onClick={win.closeWindow} aria-label="關閉專注視窗" title="收起視窗，不結束專注">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>}
       </div>
 
       {/* ── Single scroll body ── */}
@@ -431,11 +459,13 @@ export function ClawdPactWindow() {
             selectedRoom={session.roomType}
             onPause={pauseSession}
             onResume={resumeSession}
-            onEnd={session.sessionCategory === 'focus' ? handleEnd : endSession}
+            onEnd={session.sessionCategory === 'focus' && session.timerMode !== 'countup' ? handleEnd : endSession}
           />
         ) : effectiveView === 'room' || effectiveView === 'setup' ? (
           <FocusRoomPanel
             selectedRoom={draft.selectedRoom}
+            timerMode={draft.timerMode}
+            onTimerModeChange={(mode) => setDraft({ timerMode: mode })}
             task={draft.task}
             onTaskChange={(t) => setDraft({ task: t })}
             onRoomSelect={handleRoomSelect}
@@ -461,12 +491,8 @@ export function ClawdPactWindow() {
         ) : effectiveView === 'settlement' && settlementOutcome ? (
           <FocusSettlement
             outcome={settlementOutcome}
-            onViewStatistics={handleViewStatistics}
+            onViewStatistics={handleViewHistory}
           />
-        ) : effectiveView === 'statistics' ? (
-          <div className="tb-stats-body">
-            <FocusStatisticsView />
-          </div>
         ) : null}
       </div>
 
@@ -474,28 +500,23 @@ export function ClawdPactWindow() {
         const room = getFocusRoom(draft.selectedRoom);
         return (
           <div className="focus-room-start-footer tidebound-setup-footer">
-            <div><span>{room.label} · {room.subtitle}</span><small>專注 {draft.durationMinutes} 分鐘 · 完成後休息 {draft.breakMinutes} 分鐘</small></div>
+            <div><span>{room.label} · {room.subtitle}</span><small>{draft.timerMode === 'countup' ? '正計時 · 從 00:00 開始，最長 4 小時' : `專注 ${draft.durationMinutes} 分鐘 · 完成後休息 ${draft.breakMinutes} 分鐘`}</small></div>
             {activeMainline && <button type="button" className="tb-tiderail-entry" onClick={() => { win.closeWindow(); navigate('/quests/tiderail'); }}><small>ACTIVE MAINLINE</small><strong>{activeMainline.title}</strong></button>}
-            <button type="button" className="tb-cta" onClick={handleStart}>開始這一輪</button>
+            <button type="button" className="tb-cta" onClick={handleStart}>{draft.timerMode === 'countup' ? '開始正計時' : '開始這一輪'}</button>
           </div>
         );
       })()}
 
-      {/* ── Unified footer — settlement / statistics only ── */}
+      {/* ── Unified footer — settlement only ── */}
       {effectiveView === 'settlement' && settlementOutcome ? (
         <div className="tidebound-footer">
           <button type="button" className="tb-footer-btn tb-footer-btn--primary" onClick={handleSettlementAgain}>再來一輪</button>
-          <button type="button" className="tb-footer-btn" onClick={handleViewStatistics}>查看統計</button>
+          <button type="button" className="tb-footer-btn" onClick={handleViewHistory}>查看紀錄</button>
           <button type="button" className="tb-footer-btn tb-footer-btn--ghost" onClick={handleSettlementClose}>關閉</button>
-        </div>
-      ) : effectiveView === 'statistics' ? (
-        <div className="tidebound-footer">
-          <button type="button" className="tb-footer-btn tb-footer-btn--ghost" onClick={() => setTideboundView('settlement')}>返回結算</button>
-          <button type="button" className="tb-footer-btn tb-footer-btn--primary" onClick={handleSettlementClose}>關閉</button>
         </div>
       ) : null}
 
-      {!win.isMaximized && RESIZE_EDGES.map((edge) => (
+      {!embedded && !win.isMaximized && RESIZE_EDGES.map((edge) => (
         <div
           key={edge}
           className={`tb-resize-zone tb-resize-zone--${edge}`}
@@ -503,7 +524,7 @@ export function ClawdPactWindow() {
           aria-hidden="true"
         />
       ))}
-    </div>,
-    document.body,
+    </div>
   );
+  return embedded ? content : createPortal(content, document.body);
 }

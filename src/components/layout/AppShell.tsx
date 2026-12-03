@@ -49,6 +49,7 @@ import { CallMiniWindow } from '@/components/call/CallMiniWindow';
 import { useFocusIslandStore } from '@/store/useFocusIslandStore';
 import { useFocusWindowStore } from '@/store/useFocusWindowStore';
 import { TopIslandHost } from '@/components/layout/TopIslandHost';
+import { FocusSurfaceRouteDismiss } from '@/components/layout/FocusSurfaceRouteDismiss';
 import { SupabaseSyncProvider } from '@/supabase';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -60,60 +61,16 @@ import { FocusSettlementSheet } from '@/components/focus/FocusSettlementSheet';
 import { TodayStatusFloat } from '@/components/home/DailyTideFloatingWindow';
 import { UsageHost } from '@/components/usage/UsageHost';
 import { useTideRailSync } from '@/hooks/useTideRailSync';
-import { CompanionPetHost } from '@/components/pet/CompanionPetHost';
 import { GlobalChatCallHost } from '@/components/chat/call/GlobalChatCallHost';
 import { isChatConversationRoute, isChatMomentRoute, isChatRoute } from '@/utils/chatRoutes';
 import { isMusicRoute } from '@/utils/musicRoutes';
 import { RuneUtilityHost } from '@/components/layout/RuneUtilityHost';
 import { RuneCursorHost } from '@/components/cursor/RuneCursorHost';
-import { useCompanionPetStore } from '@/store/useCompanionPetStore';
+import { RuneCursorCompanion } from '@/components/cursor/RuneCursorCompanion';
 
 const RuneCursorProbe = import.meta.env.DEV
   ? lazy(() => import('@/components/cursor/RuneCursorProbe').then((module) => ({ default: module.RuneCursorProbe })))
   : null;
-
-const COMPANION_BLOCKING_SURFACE_SELECTOR = [
-  '[role="dialog"][aria-modal="true"]:not(.companion-menu)',
-  '[role="alertdialog"][aria-modal="true"]',
-  '[data-mobile-overlay-layer]',
-  '.app-dialog-backdrop',
-  '.app-sheet-backdrop',
-  '.modal-overlay.active',
-  '.menu-modal-overlay.active',
-  '.quick-sheet-overlay.active',
-].join(',');
-
-function isVisibleSurface(element: Element): boolean {
-  if (!(element instanceof HTMLElement)) return false;
-  const style = getComputedStyle(element);
-  const rect = element.getBoundingClientRect();
-  return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
-}
-
-/** AppShell is the single writer for route/overlay companion suppression. */
-function useCompanionSuppression(pathname: string) {
-  useEffect(() => {
-    let frame = 0;
-    const sync = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const settingsOpen = pathname === '/settings' || pathname.startsWith('/settings/');
-        const blockingSurfaceOpen = Array.from(document.querySelectorAll(COMPANION_BLOCKING_SURFACE_SELECTOR)).some(isVisibleSurface);
-        useCompanionPetStore.getState().setSuppression('modal-critical', settingsOpen || blockingSurfaceOpen);
-      });
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden', 'aria-modal'] });
-    window.addEventListener('resize', sync, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener('resize', sync);
-      useCompanionPetStore.getState().setSuppression('modal-critical', false);
-    };
-  }, [pathname]);
-}
 
 /* ════════════════════════════════════════
    GlobalPortalLayer — shared by both shells
@@ -155,7 +112,7 @@ function ImmersiveShell({ children }: { children: React.ReactNode }) {
 function StandardShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const isChat = isChatRoute(location.pathname);
-  const isChatDetail = isChatConversationRoute(location.pathname);
+  const isChatDetail = isChatConversationRoute(location.pathname) || location.pathname === '/chat';
   const isMoments = isChatMomentRoute(location.pathname);
   // Calendar Phase 3A-1: route-scoped wide workspace frame. Only /calendar may
   // widen #app beyond the canonical phone frame; every other route keeps it.
@@ -187,6 +144,7 @@ function StandardShell({ children }: { children: React.ReactNode }) {
       <div id="bg-layer" />
       <div id="app" data-testid="app-shell-ready" className={`app-content-layer${isChat ? ' app--chat' : ''}${isChatDetail ? ' app--chat-detail' : ''}${isCalendarWorkspace ? ' app--calendar-wide' : ''}`}>
         <div className="app-workspace">
+          <div id="rune-top-island-slot" className="rune-top-island-slot" />
           <SystemTopBar />
           <main className={`app-main${isChat && !isMoments ? ' app-main--chat' : ''}`}>
             <SupabaseSyncProvider>
@@ -235,12 +193,10 @@ function StandardShell({ children }: { children: React.ReactNode }) {
    ════════════════════════════════════════ */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const suppressGlobalPet = isMusicRoute(location.pathname) || location.pathname === '/tidewatch';
   const isImmersive = location.pathname === '/gacha' || location.pathname === '/call';
 
   useAppTheme();
   useTideRailSync();
-  useCompanionSuppression(location.pathname);
 
   const hydrationRef = useRef(false);
   useEffect(() => {
@@ -255,16 +211,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <FocusSurfaceRouteDismiss />
       <RuneCursorHost />
-      {RuneCursorProbe && <Suspense fallback={null}><RuneCursorProbe /></Suspense>}
+      <RuneCursorCompanion />
+      {RuneCursorProbe && new URLSearchParams(location.search).has('cursorProbe') && <Suspense fallback={null}><RuneCursorProbe /></Suspense>}
       <GlobalWallpaper />
       {isImmersive
         ? <ImmersiveShell>{children}</ImmersiveShell>
         : <StandardShell>{children}</StandardShell>}
-      {/* GlobalPetPortal — renders on BOTH Standard and Immersive routes */}
       <ReadyGate>
         <ErrorBoundary fallback="" inline><GlobalChatCallHost /></ErrorBoundary>
-        {!suppressGlobalPet && <ErrorBoundary fallback="" inline><CompanionPetHost /></ErrorBoundary>}
         <ErrorBoundary fallback="" inline><TodayStatusFloat /></ErrorBoundary>
         <ErrorBoundary fallback="" inline><TopIslandHost /></ErrorBoundary>
         <ErrorBoundary fallback="" inline><RuneUtilityHost /></ErrorBoundary>

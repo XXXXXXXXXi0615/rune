@@ -10,12 +10,13 @@ const LEGACY_DIET = 'diet' as AppModuleId;
 const RETAINED_LEGACY_IDS: AppModuleId[] = ['objects'];
 
 describe('Phase 1C — lifeLedger launcher consolidation', () => {
-  it('registers lifeLedger with showInLauncher=true and route /life-ledger', () => {
+  it('keeps the lifeLedger module identity while routing to Everyday Archive', () => {
     const mod = getModuleById('lifeLedger');
     expect(mod).toBeDefined();
     expect(mod).toMatchObject({
       id: 'lifeLedger',
-      route: '/life-ledger',
+      label: '日常檔案',
+      route: '/everyday-archive',
       showInLauncher: true,
       group: 'life',
       enabled: true,

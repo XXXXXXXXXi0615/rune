@@ -96,26 +96,6 @@ export const APP_MODULES: readonly AppModuleDefinition[] = [
     activePrefixes: ['/music'],
   },
   {
-    id: 'stash',
-    label: '素材庫',
-    secondaryLabel: 'Stash',
-    description: '保存、搜尋並快速複製私人素材',
-    icon: 'stash',
-    route: '/stash',
-    group: 'creation',
-    order: 5,
-    enabled: true,
-    showInMobileMore: true,
-    showInDesktopSidebar: true,
-    showInModuleSettings: true,
-    isCore: false,
-    isPrimaryNavigation: true,
-    showInLauncher: true,
-    desktopGroup: 'primary',
-    desktopOrder: 50,
-    activePrefixes: ['/stash'],
-  },
-  {
     id: 'calendar',
     label: 'Calendar',
     description: '行事曆、待辦與計時管理',
@@ -134,6 +114,24 @@ export const APP_MODULES: readonly AppModuleDefinition[] = [
     desktopGroup: 'primary',
     desktopOrder: 60,
     activePrefixes: ['/calendar'],
+  },
+
+  {
+    id: 'runeMap',
+    label: 'Rune Map',
+    description: '地圖與私人地點',
+    icon: 'mapPinned',
+    route: '/map',
+    group: 'life',
+    order: 4,
+    enabled: true,
+    showInMobileMore: false,
+    showInDesktopSidebar: false,
+    showInModuleSettings: false,
+    isCore: false,
+    showInLauncher: true,
+    showInDock: false,
+    activePrefixes: ['/map'],
   },
 
   /* ── 生活 ── */
@@ -156,11 +154,11 @@ export const APP_MODULES: readonly AppModuleDefinition[] = [
   },
   {
     id: 'lifeLedger',
-    label: '生活賬本',
-    secondaryLabel: 'Life Ledger',
-    description: '物品 · 飲食 · 花銷 · 生活記錄',
+    label: '日常檔案',
+    secondaryLabel: 'Everyday Archive',
+    description: '訂閱、物品與生活來源記錄',
     icon: 'listChecks',
-    route: '/life-ledger',
+    route: '/everyday-archive',
     group: 'life',
     order: 25,
     enabled: true,
@@ -171,15 +169,15 @@ export const APP_MODULES: readonly AppModuleDefinition[] = [
     isCore: false,
     desktopGroup: 'secondary',
     desktopOrder: 15,
-    activePrefixes: ['/life-ledger'],
+    activePrefixes: ['/everyday-archive', '/life-ledger'],
   },
   {
     id: 'objects',
-    label: '物品檔案',
-    secondaryLabel: 'Object Archive',
-    description: '收藏物品的記憶與故事',
+    label: '物品收藏',
+    secondaryLabel: 'Object Collection',
+    description: '照片、生命狀態與陪伴天數',
     icon: 'objects',
-    route: '/objects',
+    route: '/everyday-archive?category=items',
     group: 'life',
     order: 30,
     enabled: true,
@@ -320,9 +318,9 @@ export const APP_MODULES: readonly AppModuleDefinition[] = [
   },
   {
     id: 'tidewatch',
-    label: '觀測站',
-    secondaryLabel: 'TIDEWATCH',
-    description: '行動觀測、提醒與里程碑',
+    label: '終端',
+    secondaryLabel: 'TERMINAL',
+    description: '活動狀態、時間線與使用趨勢',
     icon: 'tidewatch',
     route: '/tidewatch',
     group: 'tools',
@@ -370,7 +368,6 @@ export function getModuleById(id: AppModuleId): AppModuleDefinition | undefined 
 /** Fixed secondary destinations for the mobile dock's More sheet (Phase 1.1). */
 export const MOBILE_MORE_SECONDARY_IDS: ReadonlySet<AppModuleId> = new Set<AppModuleId>([
   'tidewatch',
-  'stash',
   'moonlex',
   'settings',
 ]);
@@ -386,7 +383,7 @@ export function getMobileMoreModules(
     // CLAWD/TIDEBOUND 固定顯示於頁面頂部（global-status-pill），不在 More 出現
     .filter((m) => !m.entryMode || m.entryMode === 'more-sheet')
     // Rune Navigation Phase 1.1: the mobile More sheet is a FIXED secondary
-    // set (Tidewatch / Rune Stash / Lexicon / Settings). Quests, LifeLedger,
+    // set (Tidewatch / Lexicon / Settings). Quests, LifeLedger,
     // Chat, Music and Calendar have their own canonical entries and must not
     // re-enter the dock's secondary surface.
     .filter((m) => MOBILE_MORE_SECONDARY_IDS.has(m.id))

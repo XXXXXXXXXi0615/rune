@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { FocusIsland } from '@/components/layout/FocusIsland';
 import { MusicIsland } from '@/components/music/MusicIsland';
@@ -8,10 +9,13 @@ import { useMusicStore } from '@/store/musicStore';
 import { useFocusCareerStore } from '@/store/useFocusCareerStore';
 import { useAppStore } from '@/store/useAppStore';
 
-const ISLAND_GAP = 8; // px gap between island bottom and page content
-
 export function TopIslandHost() {
   const pathname = useLocation().pathname;
+  const [musicMount] = useState(() => {
+    const node = document.createElement('div');
+    node.className = 'rune-top-island-mount';
+    return node;
+  });
   const islandState = useFocusIslandStore((state) => state.state);
   const focusStatus = useFocusSessionStore((state) => state.status);
   const tick = useFocusSessionStore((state) => state.tick);
@@ -21,7 +25,6 @@ export function TopIslandHost() {
   const currentTime = useMusicStore((state) => state.currentTime);
   const duration = useMusicStore((state) => state.duration);
   const focusSessions = useAppStore((state) => state.focusSessionLog || []);
-  const islandRef = useRef<HTMLDivElement>(null);
 
   const currentTrack = useMemo(
     () => tracks.find((track) => track.id === currentTrackId) ?? null,
@@ -35,7 +38,11 @@ export function TopIslandHost() {
   const canRenderFocus = islandState !== 'hidden' && islandState !== 'window';
   const showMusic = !focusActive && musicActive && !musicRoute && islandState !== 'window';
   const showFocus = canRenderFocus && !immersiveRoute;
-  const hostVisible = showMusic;
+  useLayoutEffect(() => {
+    if (!showMusic) return;
+    document.getElementById('rune-top-island-slot')?.appendChild(musicMount);
+    return () => musicMount.remove();
+  }, [pathname, showMusic, musicMount]);
 
   useEffect(() => {
     if (focusStatus !== 'running') return;
@@ -49,6 +56,8 @@ export function TopIslandHost() {
 
   useEffect(() => {
     const reconcile = () => {
+      /* 正計時: let the store apply the 4h cap first so career time never runs past it. */
+      if (useFocusSessionStore.getState().timerMode === 'countup') useFocusSessionStore.getState().tick();
       const session = useFocusSessionStore.getState();
       const career = useFocusCareerStore.getState();
       career.rolloverToday();
@@ -68,33 +77,16 @@ export function TopIslandHost() {
     };
   }, []);
 
-  useEffect(() => {
-    // Phase 1.1B Final: Dynamic island offset via ResizeObserver — no magic 48px
-    const updateOffset = () => {
-      const el = islandRef.current?.querySelector('.music-island');
-      if (!el || !hostVisible) {
-        document.documentElement.style.setProperty('--focus-island-offset', '0px');
-        return;
-      }
-      const rect = el.getBoundingClientRect();
-      const offset = rect.height + ISLAND_GAP;
-      document.documentElement.style.setProperty('--focus-island-offset', `${offset}px`);
-    };
-    // Run immediately
-    updateOffset();
-    // Observe the island wrapper for size changes
-    const observer = new ResizeObserver(updateOffset);
-    if (islandRef.current) observer.observe(islandRef.current);
-    window.addEventListener('resize', updateOffset, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', updateOffset);
+  useLayoutEffect(() => {
+    // The shell slot owns its height in normal flow. Legacy page offsets must
+    // remain neutral so content is reserved exactly once.
+    if (document.documentElement.style.getPropertyValue('--focus-island-offset') !== '0px') {
       document.documentElement.style.setProperty('--focus-island-offset', '0px');
-    };
-  }, [hostVisible]);
+    }
+  }, [pathname]);
 
   return <>
     {showFocus && <FocusIsland />}
-    {showMusic && <div ref={islandRef}><MusicIsland /></div>}
+    {showMusic && createPortal(<MusicIsland />, musicMount)}
   </>;
 }

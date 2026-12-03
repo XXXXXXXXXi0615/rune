@@ -18,6 +18,7 @@ export type AppModuleId =
   | 'chat'
   | 'music'
   | 'calendar'
+  | 'runeMap'
   /* 生活 */
   | 'journal'
   | 'lifeLedger'
@@ -74,6 +75,7 @@ export type ModuleIconName =
   | 'about'
   | 'music'
   | 'calendar'
+  | 'mapPinned'
   | 'tidewatch';
 
 /** 分組顯示資訊 */

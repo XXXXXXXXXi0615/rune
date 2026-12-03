@@ -4,14 +4,15 @@ import { t } from '@/i18n';
 interface BackButtonProps {
   to?: string;
   fallback?: string;
+  replace?: boolean;
 }
 
-export function BackButton({ to, fallback = '/' }: BackButtonProps) {
+export function BackButton({ to, fallback = '/', replace = false }: BackButtonProps) {
   const navigate = useNavigate();
 
   const handleClick = () => {
     if (to) {
-      navigate(to);
+      navigate(to, { replace });
     } else if (window.history.length > 1) {
       navigate(-1);
     } else {

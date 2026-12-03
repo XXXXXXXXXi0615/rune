@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useFocusSessionStore } from '@/store/useFocusSessionStore';
 import { useFocusIslandStore } from '@/store/useFocusIslandStore';
-import { useFocusWindowStore } from '@/store/useFocusWindowStore';
+import { TERMINAL_FOCUS_ROUTE } from '@/features/focus/focusNavigation';
 import { useFocusWitnessStore } from '@/store/useFocusWitnessStore';
 import { useAppStore } from '@/store/useAppStore';
 import { FocusReportIcon, type FocusReportIconType } from '@/components/layout/FocusReportIcon';
@@ -41,8 +41,7 @@ export function MiniFocusPanel({ onClose }: { onClose: () => void }) {
   const activeMainline = useTideRailStore(selectActiveMainline);
 
   const openTideboundWindow = () => {
-    useFocusWindowStore.getState().openWindow();
-    useFocusIslandStore.getState().showWindow();
+    navigate(TERMINAL_FOCUS_ROUTE);
     onClose();
   };
 

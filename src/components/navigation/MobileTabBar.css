@@ -1,14 +1,12 @@
 /* ═══════════════════════════════════════════
    MobileTabBar — Floating Glass Tab Bar
-   Shared Active Pill Motion via framer-motion
+   Icon-only navigation with current-route dots
    ═══════════════════════════════════════════ */
 
 /* ── Design tokens ── */
 :root {
   --mtb-height: 66px;
   --mtb-bottom-offset: calc(env(safe-area-inset-bottom, 0px) + 6px);
-  --mtb-pill-inset-tb: 7px;
-  --mtb-pill-inset-lr: 5px;
   --mtb-icon-size: 24px;
   --mtb-border-radius: 22px;
   --mobile-edge-inline: 10px;
@@ -19,7 +17,8 @@
 .mobile-tab-bar {
   --dock-scale-factor: 1;
   position: absolute;
-  bottom: var(--mtb-bottom-offset);
+  bottom: calc(var(--mtb-bottom-offset) - env(safe-area-inset-bottom, 0px));
+  margin-bottom: env(safe-area-inset-bottom, 0px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
@@ -39,39 +38,168 @@ body.cc-call-active .mobile-dock-reveal {
   display: none !important;
 }
 
-.mobile-dock-reveal{position:absolute;z-index:100;left:50%;bottom:env(safe-area-inset-bottom,0px);transform:translateX(-50%);display:grid;width:72px;height:44px;place-items:center;padding:0;border:1px solid color-mix(in srgb,var(--glass-edge) 38%,transparent);border-radius:18px;background:var(--glass-bg-strong);color:var(--text-3);box-shadow:0 5px 18px rgba(40,31,24,.12),inset 0 1px 0 rgba(255,255,255,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);cursor:var(--rune-cursor-pointer,pointer);animation:dock-collapse-in var(--rune-motion-standard) var(--rune-spring-control)}
+/* Material owned by <RuneGlassSurface variant="moon" scrim="local">; geometry only here.
+   No background / backdrop-filter / border / box-shadow declarations at all —
+   a second set would stack a second blur on top of the V1 material. */
+.mobile-dock-reveal{position:absolute;z-index:100;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);display:grid;width:72px;height:44px;min-width:44px;min-height:44px;place-items:center;padding:0;border:0;color:color-mix(in srgb,var(--text) 88%,#355d7c);cursor:var(--rune-cursor-pointer,pointer);animation:dock-collapse-in var(--rune-motion-standard) var(--rune-spring-control)}
+.mobile-dock-reveal > .mobile-dock-reveal__surface,
+.mobile-dock-reveal__surface{position:absolute;inset:0;border-radius:18px;pointer-events:none;z-index:0}
+.mobile-dock-reveal__surface *{pointer-events:none}
+.mobile-dock-reveal svg{position:relative;z-index:1;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mobile-dock-reveal svg,.mobile-tab-bar__item[data-tab-id='collapse'] svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mobile-dock-reveal:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 62%,transparent);outline-offset:2px}
+.mobile-dock-reveal:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 72%,var(--text));outline-offset:2px}
 
 @keyframes dock-collapse-in { from { opacity:0; transform:translateX(-50%) scaleX(1.24) } to { opacity:1; transform:translateX(-50%) scaleX(1) } }
 @keyframes dock-expand-in { from { opacity:0; transform:translateX(-50%) scaleX(.82) } to { opacity:1; transform:translateX(-50%) scaleX(1) } }
 
-/* ── Glass surface ── */
+/* ── Glass surface ──
+   Material is owned entirely by <RuneGlassSurface variant="moon" scrim="local">.
+   This layer keeps GEOMETRY ONLY: position, inset, radius, pointer-events.
+   No background / backdrop-filter / border / box-shadow here — a second set
+   would stack a second blur on top of the V1 material. */
+.mobile-tab-bar > .mobile-tab-bar__surface,
 .mobile-tab-bar__surface {
   position: absolute;
   inset: 0;
   border-radius: var(--mtb-border-radius);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid color-mix(in srgb, var(--glass-edge) 36%, rgba(255, 255, 255, 0.06));
-  box-shadow:
-    0 2px 20px rgba(0, 0, 0, 0.06),
-    0 1px 3px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36);
   pointer-events: none;
   z-index: 0;
 }
+.mobile-tab-bar__surface,
+.mobile-tab-bar__surface * {
+  pointer-events: none;
+}
 
-/* ── Items row — CSS grid, 5 equal-width columns ── */
+/* Dock glass — variant C (max clear).
+   Light 0.08 / dark 0.05 fill, blur 18px, saturate 200%, refraction rim,
+   bottom caustic, curved top streak, thickness shadow.
+   Safari-safe fallback is blur+saturate only; Chrome also applies url(#mtb-dock-refract). */
+.mobile-tab-bar,
+.mobile-dock-reveal {
+  --mtb-glass-tint: rgba(255, 250, 242, 0.08);
+  --mtb-glass-blur: 18px;
+  --mtb-glass-sat: 200%;
+  --mtb-glass-border: rgba(255, 255, 255, 0.62);
+  --mtb-glass-highlight: rgba(255, 255, 255, 0.78);
+  --mtb-glass-shadow:
+    0 12px 28px rgba(40, 32, 24, 0.16),
+    0 3px 8px rgba(40, 32, 24, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --mtb-glass-filter: blur(var(--mtb-glass-blur)) saturate(var(--mtb-glass-sat));
+  --mtb-glass-filter-chrome: blur(var(--mtb-glass-blur)) saturate(var(--mtb-glass-sat)) url(#mtb-dock-refract);
+  --mtb-glass-rim:
+    linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.5) 26%, rgba(255, 255, 255, 0.12) 58%, rgba(40, 32, 24, 0.3) 100%);
+  --mtb-glass-caustic:
+    radial-gradient(ellipse 72% 90% at 28% 100%, rgba(170, 220, 255, 0.32), transparent 68%),
+    radial-gradient(ellipse 54% 80% at 72% 100%, rgba(255, 255, 255, 0.22), transparent 64%);
+  --mtb-glass-streak: radial-gradient(ellipse 85% 160% at 42% -20%, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.28) 46%, transparent 72%);
+}
+[data-theme='dark'] .mobile-tab-bar,
+[data-theme='dark'] .mobile-dock-reveal {
+  --mtb-glass-tint: rgba(22, 24, 26, 0.05);
+  --mtb-glass-border: rgba(255, 255, 255, 0.34);
+  --mtb-glass-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.4),
+    0 3px 8px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  --mtb-glass-rim:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.34) 26%, rgba(255, 255, 255, 0.08) 58%, rgba(0, 0, 0, 0.38) 100%);
+  --mtb-glass-caustic:
+    radial-gradient(ellipse 72% 90% at 28% 100%, rgba(140, 210, 255, 0.3), transparent 68%),
+    radial-gradient(ellipse 54% 80% at 72% 100%, rgba(255, 255, 255, 0.16), transparent 64%);
+  --mtb-glass-streak: radial-gradient(ellipse 85% 160% at 42% -20%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.18) 46%, transparent 72%);
+}
+
+.mobile-tab-bar .mobile-tab-bar__surface.rune-glass-surface[data-rune-glass-variant='moon'][data-rune-glass-scrim='local'],
+.mobile-dock-reveal .mobile-dock-reveal__surface.rune-glass-surface[data-rune-glass-variant='moon'][data-rune-glass-scrim='local'] {
+  --rune-glass-tint: var(--mtb-glass-tint);
+  --rune-glass-blur: var(--mtb-glass-blur);
+  --rune-glass-saturation: var(--mtb-glass-sat);
+  --rune-glass-border: var(--mtb-glass-border);
+  --rune-glass-highlight: var(--mtb-glass-highlight);
+  --rune-glass-shadow: var(--mtb-glass-shadow);
+  background: var(--mtb-glass-tint);
+  backdrop-filter: var(--mtb-glass-filter);
+  -webkit-backdrop-filter: var(--mtb-glass-filter);
+  backdrop-filter: var(--mtb-glass-filter-chrome);
+  -webkit-backdrop-filter: var(--mtb-glass-filter-chrome);
+}
+.mobile-tab-bar .mobile-tab-bar__surface.rune-glass-surface[data-rune-glass-variant='moon'] .rune-glass-surface__optics::after,
+.mobile-dock-reveal .mobile-dock-reveal__surface.rune-glass-surface[data-rune-glass-variant='moon'] .rune-glass-surface__optics::after {
+  inset: 0 12% auto 8%;
+  height: 14px;
+  background: var(--mtb-glass-streak);
+}
+
+.mobile-tab-bar__refract-filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mobile-tab-bar .mobile-tab-bar__surface::before,
+.mobile-dock-reveal .mobile-dock-reveal__surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--mtb-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.mobile-tab-bar .mobile-tab-bar__surface::after,
+.mobile-dock-reveal .mobile-dock-reveal__surface::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 2px;
+  z-index: 2;
+  height: 48%;
+  border-radius: inherit;
+  background: var(--mtb-glass-caustic);
+  pointer-events: none;
+}
+
+/* Icon legibility on thin glass: drop-shadow only, no fill or color change. */
+.mobile-tab-bar .mobile-tab-bar__icon,
+.mobile-dock-reveal svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.28));
+}
+[data-theme='light'] .mobile-tab-bar .mobile-tab-bar__icon,
+[data-theme='light'] .mobile-dock-reveal svg {
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 3px rgba(40, 36, 30, 0.32));
+}
+
+
+/* ── Items row: 4 custom slots + center orb + narrow collapse chevron ── */
 .mobile-tab-bar__items {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(56px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) var(--mtb-collapse-col, 30px);
   height: 100%;
-  padding: 2px;
+  padding: 2px 4px 2px 2px;
   gap: 0;
+}
+
+/* One continuous safety veil protects navigation content without turning the
+   five destinations into separate cards. The outer shell remains translucent. */
+.mobile-tab-bar__items::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 7px 4px 5px;
+  border-radius: calc(var(--mtb-border-radius) - 7px);
+  background: none;
+  pointer-events: none;
 }
 
 .mobile-tab-bar__chat-orb {
@@ -99,8 +227,14 @@ body.cc-call-active .mobile-dock-reveal {
   -webkit-tap-highlight-color: transparent;
 }
 .mobile-tab-bar__chat-orb img { display:block;width:100%;height:100%;object-fit:contain;aspect-ratio:1;pointer-events:none;user-select:none; }
+.mobile-tab-bar__chat-orb img.mobile-tab-bar__chat-star {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 56px);
+  height: min(100%, 56px);
+}
 .mobile-tab-bar__chat-orb.is-active { filter:drop-shadow(0 0 11px rgba(118,166,255,.37)) drop-shadow(0 6px 11px rgba(193,145,75,.15)); }
-.mobile-tab-bar__chat-orb:active { transform:scale(.94); }
 .mobile-tab-bar__chat-orb:focus-visible { outline:2px solid color-mix(in srgb,#88b8ff 72%,var(--accent));outline-offset:2px; }
 
 
@@ -111,19 +245,19 @@ body.cc-call-active .mobile-dock-reveal {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: none;
   border-radius: 16px;
   background: transparent;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text) 88%, #355d7c);
   cursor: var(--rune-cursor-pointer, pointer);
   font-family: inherit;
   outline: none;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.18s ease;
+  transition: color var(--rune-motion-quick);
   touch-action: manipulation;
 }
 
@@ -135,17 +269,38 @@ body.cc-call-active .mobile-dock-reveal {
   color: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 
-/* Small bottom indicator — CURRENT ROUTE marker, far quieter than the orb. */
-.mobile-tab-bar__pill::after {
+/* The moon scrim surface is deep blue in dark mode. The default 88% accent
+   mix lands too close to the glass luminance to stay legible, so lift the
+   active icon toward --text. Only the Dock's own presentation is touched —
+   --accent itself stays owned by the theme store. */
+[data-theme='dark'] .mobile-tab-bar__item.is-active .mobile-tab-bar__icon {
+  color: color-mix(in srgb, var(--accent) 60%, var(--text));
+}
+
+/* A dot conveys selection without adding a separate card surface. */
+.mobile-tab-bar__item::after,
+.mobile-tab-bar__chat-orb::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 5px;
-  width: 14px;
-  height: 3px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--accent) 62%, transparent);
-  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  bottom: 10px;
+  left: calc(50% - 2px);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+  transition: opacity var(--rune-motion-standard), transform var(--rune-motion-standard) var(--rune-spring-control);
+}
+.mobile-tab-bar__chat-orb::after { bottom: -6px; background: var(--text); }
+.mobile-tab-bar__item.is-active::after,
+.mobile-tab-bar__chat-orb.is-active::after { opacity: .7; transform: scale(1); }
+
+.mobile-tab-bar__item:focus,
+.mobile-tab-bar__chat-orb:focus,
+.mobile-tab-bar__collapse:focus {
+  outline: none;
 }
 
 .mobile-tab-bar__item:focus-visible {
@@ -154,33 +309,229 @@ body.cc-call-active .mobile-dock-reveal {
   border-radius: 14px;
 }
 
-/* ── Press feedback: icon scale on :active ── */
-.mobile-tab-bar__item:active .mobile-tab-bar__icon {
-  transform: scale(0.92);
-  transition: transform 0.09s ease;
+/* Pointer / touch taps must not leave the tide-teal ring stuck on a slot. */
+.mobile-tab-bar__item.is-pointer-intent:focus-visible,
+.mobile-tab-bar__chat-orb.is-pointer-intent:focus-visible,
+.mobile-tab-bar__collapse.is-pointer-intent:focus-visible,
+.mobile-dock-reveal.is-pointer-intent:focus-visible {
+  outline: none;
 }
 
-.mobile-tab-bar__item.is-active:active .mobile-tab-bar__icon {
-  transform: scale(0.94);
-  transition: transform 0.09s ease;
+/* ── Tactile press: item/orb scale + C-glass glow pill ── */
+.mobile-tab-bar__item,
+.mobile-tab-bar__chat-orb {
+  --mtb-press-scale: 0.9;
+  transform-origin: center center;
 }
 
-.mobile-tab-bar__item:active .mobile-tab-bar__pill {
-  transform: scale(0.96);
-  transition: transform 0.09s ease;
-}
+.mobile-tab-bar__chat-orb { --mtb-press-scale: 0.86; }
 
-/* ── Pill — absolutely positioned behind icon/label, animated via layoutId ── */
-.mobile-tab-bar__pill {
+.mobile-tab-bar__chat-orb::before {
+  content: '';
   position: absolute;
-  inset: var(--mtb-pill-inset-tb) var(--mtb-pill-inset-lr);
-  z-index: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--accent) 5%, var(--glass-bg-soft));
-  border: 1px solid color-mix(in srgb, var(--accent) 7%, rgba(255, 255, 255, 0.03));
+  inset: 10%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.42), transparent 64%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 0 16px rgba(255, 255, 255, 0.22);
+  transition: opacity 80ms linear;
+}
+[data-theme='dark'] .mobile-tab-bar__chat-orb::before {
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.28), transparent 64%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 0 18px rgba(160, 200, 255, 0.28);
+}
+.mobile-tab-bar__chat-orb.is-pressed::before,
+.mobile-tab-bar__chat-orb:active:not(.is-releasing)::before { opacity: 1; }
+
+
+.mobile-tab-bar__item::before {
+  content: '';
+  position: absolute;
+  inset: 6px 5px;
+  border-radius: 14px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 62%),
+    radial-gradient(70% 70% at 50% 70%, rgba(255, 255, 255, 0.16), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42),
+    0 0 10px rgba(255, 255, 255, 0.18);
+  transition: opacity 80ms linear;
+}
+
+[data-theme='dark'] .mobile-tab-bar__item::before {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 62%),
+    radial-gradient(70% 70% at 50% 70%, rgba(180, 210, 255, 0.12), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 0 12px rgba(160, 200, 255, 0.16);
+}
+
+.mobile-tab-bar__item.is-pressed,
+.mobile-tab-bar__item:active:not(.is-releasing) {
+  transform: scale(var(--mtb-press-scale)) translateY(1px);
+  transition-duration: 0s;
+}
+
+.mobile-tab-bar__item.is-pressed::before,
+.mobile-tab-bar__item:active:not(.is-releasing)::before { opacity: 1; }
+
+.mobile-tab-bar__chat-orb.is-pressed,
+.mobile-tab-bar__chat-orb:active:not(.is-releasing) {
+  transform: scale(0.86) translateY(1.5px);
+  filter: brightness(1.12) drop-shadow(0 4px 10px rgba(72, 74, 132, .2));
+  transition-duration: 0s;
+}
+
+.mobile-tab-bar__chat-orb.is-active.is-pressed,
+.mobile-tab-bar__chat-orb.is-active:active:not(.is-releasing) {
+  filter: brightness(1.12) drop-shadow(0 0 11px rgba(118,166,255,.37)) drop-shadow(0 6px 11px rgba(193,145,75,.15));
+}
+
+.mobile-dock-reveal.is-pressed,
+.mobile-dock-reveal:active:not(.is-releasing) {
+  transform: translateX(-50%) scale(0.9) translateY(1px);
+  transition-duration: 0s;
+}
+
+.mobile-tab-bar__item.is-releasing {
+  animation: mtb-press-spring 280ms cubic-bezier(0.22, 1.45, 0.36, 1) both;
+}
+.mobile-tab-bar__chat-orb.is-releasing {
+  animation: mtb-press-spring-orb 300ms cubic-bezier(0.22, 1.5, 0.36, 1) both;
+}
+.mobile-dock-reveal.is-releasing {
+  animation: mtb-press-spring-reveal 280ms cubic-bezier(0.22, 1.45, 0.36, 1) both;
+}
+
+@keyframes mtb-press-spring {
+  0% { transform: scale(0.9) translateY(1px); }
+  58% { transform: scale(1.055) translateY(-1px); }
+  100% { transform: scale(1) translateY(0); }
+}
+@keyframes mtb-press-spring-orb {
+  0% { transform: scale(0.86) translateY(1.5px); }
+  58% { transform: scale(1.07) translateY(-1.5px); }
+  100% { transform: scale(1) translateY(0); }
+}
+@keyframes mtb-press-spring-reveal {
+  0% { transform: translateX(-50%) scale(0.9) translateY(1px); }
+  58% { transform: translateX(-50%) scale(1.055) translateY(-1px); }
+  100% { transform: translateX(-50%) scale(1) translateY(0); }
+}
+
+/* Empty slot: subtle plus in the C glass language */
+.mobile-tab-bar__item.is-empty .mobile-tab-bar__plus {
+  opacity: 0.38;
+  color: color-mix(in srgb, var(--text) 70%, transparent);
+}
+.mobile-tab-bar__item.is-empty:hover .mobile-tab-bar__plus,
+.mobile-tab-bar__item.is-empty:focus-visible .mobile-tab-bar__plus { opacity: 0.7; }
+.mobile-tab-bar__plus {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, rgba(255, 250, 242, 0.12) 70%, transparent);
+}
+[data-theme='dark'] .mobile-tab-bar__plus {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, rgba(22, 24, 26, 0.18) 70%, transparent);
+}
+
+/* Fixed far-right collapse chevron — not a custom slot */
+.mobile-tab-bar__collapse {
+  --mtb-press-scale: 0.9;
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 24px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 78%, #355d7c);
+  cursor: var(--rune-cursor-pointer, pointer);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform-origin: center center;
+}
+.mobile-tab-bar__collapse svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
   pointer-events: none;
 }
-
+.mobile-tab-bar__collapse:hover svg,
+.mobile-tab-bar__collapse:focus-visible svg { opacity: 0.92; }
+.mobile-tab-bar__collapse:focus-visible {
+  outline: 2px solid rgba(83, 199, 202, 0.78);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.mobile-tab-bar__collapse::before {
+  content: '';
+  position: absolute;
+  inset: 8px 2px;
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 62%),
+    radial-gradient(70% 70% at 50% 70%, rgba(255, 255, 255, 0.16), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  transition: opacity 80ms linear;
+}
+[data-theme='dark'] .mobile-tab-bar__collapse {
+  color: color-mix(in srgb, var(--text) 88%, #b9dcf4);
+}
+[data-theme='dark'] .mobile-tab-bar__collapse::before {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 62%),
+    radial-gradient(70% 70% at 50% 70%, rgba(180, 210, 255, 0.12), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+.mobile-tab-bar__collapse.is-pressed::before,
+.mobile-tab-bar__collapse:active:not(.is-releasing)::before { opacity: 1; }
+.mobile-tab-bar__collapse.is-pressed,
+.mobile-tab-bar__collapse:active:not(.is-releasing) {
+  transform: scale(var(--mtb-press-scale)) translateY(1px);
+  transition-duration: 0s;
+}
+.mobile-tab-bar__collapse.is-releasing {
+  animation: mtb-press-spring 280ms cubic-bezier(0.22, 1.45, 0.36, 1) both;
+}
 
 /* ── Icon ── */
 .mobile-tab-bar__icon {
@@ -191,7 +542,8 @@ body.cc-call-active .mobile-dock-reveal {
   justify-content: center;
   width: 44px;
   height: 28px;
-  transition: color 0.18s ease;
+  opacity: .45;
+  transition: color var(--rune-motion-quick);
 }
 
 .mobile-tab-bar__icon.is-rotated {
@@ -205,93 +557,48 @@ body.cc-call-active .mobile-dock-reveal {
   display: block;
 }
 
-/* ── Label (only visible on active tab) ── */
-.mobile-tab-bar__label {
-  position: relative;
-  z-index: 1;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  opacity: 0.85;
+.mobile-tab-bar__icon-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+.mobile-tab-bar__item.is-active .mobile-tab-bar__icon,
+.mobile-tab-bar__item:hover .mobile-tab-bar__icon,
+.mobile-tab-bar__item:focus-visible .mobile-tab-bar__icon { opacity: 1; }
+.mobile-tab-bar__icon { transition: opacity var(--rune-motion-standard), color var(--rune-motion-quick); }
+
+[data-theme='dark'] .mobile-tab-bar__item {
+  color: color-mix(in srgb, var(--text) 92%, #b9dcf4);
 }
 
-/* ═══════════════════════════
-   Light theme overrides
-   ═══════════════════════════ */
-[data-theme='light'] .mobile-tab-bar__surface {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(250, 247, 242, 0.88));
-  border-color: color-mix(in srgb, var(--glass-edge) 32%, rgba(210, 200, 186, 0.14));
-  box-shadow:
-    0 -8px 28px rgba(58, 46, 34, 0.07),
-    0 1px 0 rgba(255, 255, 255, 0.70),
-    0 4px 18px rgba(58, 46, 34, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.64);
+[data-theme='dark'] .mobile-tab-bar__items::before {
+  background: none;
 }
 
-[data-theme='light'] .mobile-tab-bar__pill {
-  background: color-mix(in srgb, var(--accent) 6%, rgba(255, 255, 255, 0.18));
-  border-color: color-mix(in srgb, var(--accent) 7%, rgba(180, 195, 215, 0.08));
-}
-
-/* ═══════════════════════════
-   Dark theme overrides
-   ═══════════════════════════ */
-[data-theme='dark'] .mobile-tab-bar__surface {
-  background: rgba(28, 28, 36, 0.52);
-  border-color: rgba(255, 255, 255, 0.06);
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.20),
-    0 1px 3px rgba(0, 0, 0, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-[data-theme='dark'] .mobile-tab-bar__pill {
-  background: color-mix(in srgb, var(--accent) 4%, rgba(255, 255, 255, 0.03));
-  border-color: rgba(255, 255, 255, 0.04);
-}
-
-/* ═══════════════════════════
-   No backdrop-filter fallback
-   ═══════════════════════════ */
-@supports not (backdrop-filter: blur(1px)) {
-  .mobile-tab-bar__surface {
-    background: var(--glass-bg-strong);
-  }
-
-  .mobile-tab-bar__pill {
-    background: var(--glass-bg-soft);
-    box-shadow: none;
-  }
-}
-
-/* ═══════════════════════════
-   Reduced motion — disable spring & slide animations
-   ═══════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
-  .mobile-tab-bar__item,
-  .mobile-tab-bar__icon,
-  .mobile-tab-bar__label {
-    transition: none !important;
-    animation: none !important;
+  .mobile-tab-bar__item, .mobile-tab-bar__icon,
+  .mobile-tab-bar__item::after, .mobile-tab-bar__item::before,
+  .mobile-tab-bar__chat-orb::after,
+  .mobile-tab-bar__chat-orb { transition: none !important; }
+  .mobile-tab-bar__item.is-pressed,
+  .mobile-tab-bar__item:active,
+  .mobile-tab-bar__chat-orb.is-pressed,
+  .mobile-tab-bar__chat-orb:active,
+  .mobile-tab-bar__collapse.is-pressed,
+  .mobile-tab-bar__collapse:active,
+  .mobile-dock-reveal.is-pressed,
+  .mobile-dock-reveal:active {
+    transform: none;
+    filter: brightness(1.16);
   }
-
-  .mobile-tab-bar__item:active .mobile-tab-bar__icon,
-  .mobile-tab-bar__item:active .mobile-tab-bar__pill {
-    transform: none !important;
-    transition: none !important;
-  }
-
-  .mobile-tab-bar__pill {
-    animation-duration: 0s !important;
-    transition: none !important;
-  }
-
-  .mobile-tab-bar__label {
-    opacity: 1 !important;
-  }
-  .mobile-tab-bar__chat-orb { transition:none!important; }
-  .mobile-tab-bar,.mobile-dock-reveal { animation:none!important;transition:opacity var(--rune-motion-instant)!important; }
+  .mobile-tab-bar__item.is-releasing,
+  .mobile-tab-bar__chat-orb.is-releasing,
+  .mobile-tab-bar__collapse.is-releasing,
+  .mobile-dock-reveal.is-releasing,
+  .mobile-tab-bar, .mobile-dock-reveal { animation: none !important; }
+  .mobile-tab-bar__item.is-pressed::before,
+  .mobile-tab-bar__item:active::before { opacity: 0.85; }
 }
 
 /* ═══════════════════════════
@@ -299,6 +606,7 @@ body.cc-call-active .mobile-dock-reveal {
    ═══════════════════════════ */
 @media (max-width: 390px) {
   .mobile-tab-bar {
+    --mtb-collapse-col: 28px;
     width: min(calc(100% - 16px), calc(390px * var(--dock-scale-factor)));
   }
 }

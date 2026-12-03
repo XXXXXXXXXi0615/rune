@@ -7,7 +7,7 @@ describe('Rune Apps icon resolver', () => {
     expect(getHomeLauncherModules().map(module => [module.id, resolveAppModuleIconName(module.id)])).toEqual([
       ['music', 'music'],
       ['calendar', 'calendar'],
-      ['stash', 'archiveBox'],
+      ['runeMap', 'mapPinned'],
       ['quests', 'quest'],
       ['works', 'portfolio'],
       ['settings', 'settings'],

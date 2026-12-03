@@ -5,6 +5,7 @@ const APP_MODULE_ICON_MAP: Partial<Record<AppModuleId, AppIconName>> = {
   chat: 'chat',
   music: 'music',
   calendar: 'calendar',
+  runeMap: 'mapPinned',
   stash: 'archiveBox',
   quests: 'quest',
   works: 'portfolio',
