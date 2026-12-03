@@ -4,8 +4,7 @@ import { getCycleSnapshot, type CycleSnapshot } from '@/features/period/getCycle
 import { getCyclePhaseLabel, getPeriodMoodLabel, getTideLevelLabel } from '@/features/period/periodLabels';
 import { CYCLE_PHASE_COLOR } from '@/components/period/CycleTrendStrip';
 import { CycleTrendStrip } from '@/components/period/CycleTrendStrip';
-import { loadPeriodRecords, deletePeriodRecord } from '@/utils/periodStorage';
-import { deleteTicketsForRecord } from '@/features/period/ticketStorage';
+import { periodCoversDate, loadPeriodRecords, deletePeriodRecord } from '@/utils/periodStorage';
 import type { PeriodUndoEntry } from '@/utils/periodStorage';
 import { simpleHash } from '@/utils/hash';
 import { toLocalDateString } from '@/utils/date';
@@ -100,7 +99,7 @@ export function CycleTrendCard() {
   const todayStr = toLocalDateString(new Date());
   const todayRecord = useMemo(() => {
     const records = loadPeriodRecords();
-    return records.find(r => r.startDate === todayStr || (r.startDate <= todayStr && r.endDate >= todayStr)) || null;
+    return records.find(r => periodCoversDate(r, todayStr, todayStr)) || null;
   }, [tick, todayStr]);
 
   const latestRecord = useMemo(() => {
@@ -148,7 +147,6 @@ export function CycleTrendCard() {
 
   const handleDeleteLatest = () => {
     if (!latestRecord) return;
-    deleteTicketsForRecord(latestRecord.id);
     deletePeriodRecord(latestRecord.id);
     localStorage.removeItem('period_undo');
     if (undoRef.current) clearTimeout(undoRef.current);

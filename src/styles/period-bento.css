@@ -69,10 +69,15 @@
   .pb-header { padding: 10px 14px; min-height: 48px; }
 }
 
+/* Layout follows the page panel, which can stay narrow in a wide viewport. */
+#period-view {
+  container: period-page / inline-size;
+}
+
 /* ── Bento Grid ── */
 .period-bento {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pb-gap);
   width: min(calc(100% - var(--period-content-gutter, 24px) * 2), var(--period-content-max, 1180px));
   margin-inline: auto;
@@ -83,9 +88,9 @@
 }
 /* Luna-tide ambient — handled by #period-view in period.css */
 
-@media (min-width: 900px) {
+@container period-page (min-width: 900px) {
   .period-bento {
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     padding: 24px;
     padding-top: calc(8px + var(--focus-island-offset, 0px) + env(safe-area-inset-top, 0px));
     gap: 18px;
@@ -682,6 +687,9 @@
 .pb-seg button:active:not(.active) { transform: scale(0.95); }
 
 /* ── Actions ── */
+.pb-actions {
+  container: period-actions / inline-size;
+}
 .pb-action-list {
   list-style: none;
   margin: 0;
@@ -1031,4 +1039,85 @@
   .pb-cycle-ring-est { font-size: 8px; }
   .pb-cta--hero { padding: 7px 12px; font-size: 12px; min-height: 36px; }
   .pb-hero-tip-capsule { margin-top: 8px; padding: 5px 12px; font-size: 11px; }
+}
+
+/* Keep labels readable even when rewards appear in a narrow action card. */
+@container period-actions (max-width: 480px) {
+  .pb-action {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+  .pb-action-check {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .pb-action-label,
+  .pb-action-sub,
+  .pb-action-dew {
+    grid-column: 2;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pb-action-dew { justify-self: start; }
+}
+
+/* Mobile repair A: text wraps inside its available card, never clips. */
+#period-view { word-break: normal; overflow-wrap: anywhere; }
+.pb-hero-tip-capsule { white-space: normal; overflow: visible; height: auto; line-height: 1.5; border-radius: 18px; }
+.pb-hero-tip-capsule > span { min-width: 0; }
+.pb-cycle .pb-card-head { flex-wrap: wrap; }
+.pb-cycle .pb-card-head h3, .pb-cycle .pb-seg { white-space: nowrap; }
+.pb-cycle .pb-seg { flex-shrink: 0; }
+.period-bento { padding-bottom: calc(var(--mobile-dock-height, 88px) + env(safe-area-inset-bottom, 0px) + 16px); }
+
+/* C: one page gutter, readable content surfaces, canonical Dock reservation. */
+#period-view { --period-page-padding:16px; }
+.app-main:has(> #period-view) { margin-bottom:0; padding-bottom:0; }
+#period-view .pb-header { padding-inline:var(--period-page-padding); background:var(--glass-bg-strong); backdrop-filter:blur(var(--glass-blur)); -webkit-backdrop-filter:blur(var(--glass-blur)); }
+#period-view .period-bento { width:100%; padding-inline:var(--period-page-padding); padding-bottom:calc(var(--dock-effective-inset,88px) + env(safe-area-inset-bottom,0px) + 16px); }
+#period-view .pb-card,#period-view .pb-mini { background:color-mix(in srgb,var(--surface) 80%,var(--bg)); }
+#period-view .pb-mini::before,#period-view .pb-mini::after,#period-view .pb-hero-glow { display:none; }
+#period-view .pb-mini-empty-text { font-style:normal; color:var(--text); opacity:1; }
+#period-view .pb-eyebrow,#period-view .pb-hero-tip-capsule,#period-view .pb-header p,#period-view .pb-action-sub { color:var(--text); opacity:1; }
+#period-view .pb-hero-tip-capsule { background:var(--surface); border-color:var(--border); }
+#period-view .pb-cta { background:var(--accent); color:var(--on-primary); }
+#period-view .pb-hero-phase { text-shadow:none; }
+
+/* D: stable single-column reading order and optional action structure. */
+#period-view .period-bento { grid-template-columns:minmax(0,1fr); }
+#period-view .period-bento > * { grid-column:1 / -1; }
+#period-view .pb-action { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:8px; }
+#period-view .pb-action-check { grid-column:1; grid-row:auto; }
+#period-view .pb-action-text { grid-column:2; min-width:0; display:grid; gap:4px; }
+#period-view .pb-action-label,#period-view .pb-action-sub { display:block; grid-column:auto; }
+#period-view .pb-action-meta { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+#period-view .pb-action-skip { min-height:44px; padding:0 8px; border:0; border-radius:12px; background:transparent; color:var(--text); font:inherit; font-size:12px; cursor:pointer; }
+#period-view .pb-action-dew { color:var(--text); font-size:11px; grid-column:auto; }
+#period-view .pb-optional { color:var(--text); font-size:12px; }
+#period-view .pb-cycle .pb-card-head { flex-wrap:nowrap; }
+#period-view .pb-cycle .pb-card-head h3 { font-size:16px; }
+#period-view .pb-cycle .pb-seg button { padding-inline:10px; min-height:44px; }
+#period-view .pb-recent h3 { margin-top:0; }
+#period-view .pb-recent ul { list-style:none; padding:0; margin:0; }
+.pb-privacy { color:var(--text); font-size:12px; line-height:1.6; }
+.pb-privacy button:not(.rune-switch),.pb-privacy select { min-height:44px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; padding:8px 12px; font:inherit; }
+.pb-privacy label { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pb-privacy button:not(.rune-switch) { margin-top:8px; }
+@container period-actions (max-width:280px) { #period-view .pb-action-meta { grid-column:2; align-items:flex-start; flex-direction:row; flex-wrap:wrap; } }
+.pb-privacy-switch { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+#period-view.view > header.pb-header { padding-left:var(--period-page-padding); padding-right:var(--period-page-padding); }
+
+/* Selene page identity — script title only; body stays in the readable UI font. */
+.pb-header h1.pb-title-selene {
+  font: italic 700 clamp(30px, 7vw, 36px)/1.12 var(--font-selene-display);
+  letter-spacing: 0.01em;
+  color: var(--selene-ink);
+}
+.pb-header h1.pb-title-selene + p {
+  color: var(--selene-ink-2, var(--text-2));
+  font-size: 13px;
+  letter-spacing: 0.04em;
 }

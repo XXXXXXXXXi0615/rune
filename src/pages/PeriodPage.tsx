@@ -1,8 +1,11 @@
+import { RuneSwitch } from '@/components/ui/rune'
+import { t } from '@/i18n'
+import { useCharacterStore } from '@/store/useCharacterStore'
+import { CharacterStudio } from '@/components/chat/CharacterStudio/CharacterStudio'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { BackButton } from '@/components/layout/BackButton'
-import { loadPeriodRecords, savePeriodRecord, deletePeriodRecord, createPeriodRecord, PERIOD_MOODS, FLOW_LEVELS } from '@/utils/periodStorage'
+import { loadPeriodRecords, savePeriodRecord, deletePeriodRecord, createPeriodRecord, PERIOD_MOODS, FLOW_LEVELS, periodCoversDate, periodDisplayRange } from '@/utils/periodStorage'
 import type { PeriodRecord, PeriodMood, PeriodUndoEntry } from '@/utils/periodStorage'
-import { deleteTicketsForRecord } from '@/features/period/ticketStorage'
 import { periodMoodToTodayMood, markTodayMoodTimestamp } from '@/utils/moodAvatarMap'
 import { getPeriodMoodLabel, getCyclePhaseLabel, getFlowLevelLabel } from '@/features/period/periodLabels'
 import { getCycleSnapshot, type CycleSnapshot, type TrendDay } from '@/features/period/getCycleSnapshot'
@@ -12,14 +15,10 @@ import { useAppStore } from '@/store/useAppStore'
 import { simpleHash } from '@/utils/hash'
 import { toLocalDateString } from '@/utils/date'
 import { parseSymptomTags, mergeSymptomTags } from '@/features/period/symptomTagParser'
-import { PeriodTicketEntry } from '@/components/period/PeriodTicketEntry'
-import { PeriodTicketArchiveEntry } from '@/components/period/PeriodTicketArchiveEntry'
 import { PeriodRecordSheet } from '@/components/period/PeriodRecordSheet'
-import { getDailyTotal, useHydrationStore } from '@/store/useHydrationStore'
-import { deriveWaterProgress } from '@/features/home/dailyRitualPresentation'
+import { useHydrationStore } from '@/store/useHydrationStore'
 import '@/styles/period.css'
 import '@/styles/period-bento.css'
-import '@/styles/period-ticket-archive.css'
 
 const CYCLE_LENGTH_DAYS = 28
 
@@ -37,7 +36,7 @@ function todayDateString(): string {
 /** Find the period record that spans today (inclusive of start/end). */
 function getTodayPeriodRecord(records: PeriodRecord[]): PeriodRecord | null {
   const t = todayDateString()
-  return records.find(r => r.startDate <= t && r.endDate >= t) || null
+  return records.find(r => periodCoversDate(r, t, t)) || null
 }
 
 /* ══════════════════════════════════════
@@ -78,9 +77,7 @@ function CheckIcon() {
 function TipIcon() {
   return <svg {...ICON}><path d="M9 18h6M10 22h4" /><path d="M12 2a7 7 0 00-4 12.7c.6.5 1 1.2 1 2v1h6v-1c0-.8.4-1.5 1-2A7 7 0 0012 2z" /></svg>
 }
-function SparkIcon() {
-  return <svg {...ICON}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>
-}
+
 
 /* ══════════════════════════════════════
    Mood illustration (tide-themed, pink-white palette)
@@ -160,7 +157,7 @@ const PHASE_TIP: Record<string, { zh: string; en: string }> = {
   ovulation: { zh: '排卵期，留意身體信號，外出記得防曬。', en: 'Fertile window — listen to your body and wear sunscreen.' },
   luteal: { zh: '黃體期，情緒與食慾可能波動，給自己多點空間。', en: 'Luteal phase — moods may shift. Give yourself room.' },
   unknown: { zh: '身體正在過渡，保持觀察與記錄。', en: 'Your body is in transition — keep observing.' },
-  'no-data': { zh: '記錄第一次潮位，LUNARIS 會開始看見你的節律。', en: 'Log your first tide and LUNARIS will learn your rhythm.' },
+  'no-data': { zh: '記錄經期開始，逐步認識自己的節律。', en: 'Log period starts to get to know your rhythm.' },
 }
 
 /* ══════════════════════════════════════
@@ -248,7 +245,7 @@ function RecentRow({ rec, onEdit, isZh }: { rec: PeriodRecord; onEdit: () => voi
   return (
     <li className="pb-recent-row">
       <button type="button" className="pb-recent-main" onClick={onEdit} aria-label={isZh ? '編輯記錄' : 'Edit record'}>
-        <span className="pb-recent-date">{rec.startDate}{rec.endDate !== rec.startDate ? ` − ${rec.endDate}` : ''}</span>
+        <span className="pb-recent-date">{periodDisplayRange(rec)}</span>
         <span className="pb-recent-tags">
           {rec.mood && <span className="pb-chip pb-chip--mood">{getPeriodMoodLabel(rec.mood)}</span>}
           {rec.flowLevel && <span className="pb-chip pb-chip--flow">{getFlowLevelLabel(rec.flowLevel)}</span>}
@@ -269,9 +266,13 @@ function RecentRow({ rec, onEdit, isZh }: { rec: PeriodRecord; onEdit: () => voi
    MAIN PAGE
    ══════════════════════════════════════ */
 export function PeriodPage() {
-  const language = useMemo(() => {
-    try { return document.documentElement.lang || 'zh-TW' } catch { return 'zh-TW' }
-  }, [])
+  const language = useAppStore(s => s.language)
+  const tr = (key: string) => t(key, language)
+  const characters = useCharacterStore(s => s.characters)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [privacyCharacterId, setPrivacyCharacterId] = useState('')
+  const privacyCharacter = characters.find(c => c.id === privacyCharacterId) ?? characters.find(c => !c.isArchived)
+  const [skippedActions, setSkippedActions] = useState<Set<string>>(new Set())
   const isZh = language.startsWith('zh')
 
   const [periodRecords, setPeriodRecords] = useState<PeriodRecord[]>(() => loadPeriodRecords())
@@ -286,15 +287,10 @@ export function PeriodPage() {
   const [showPeriodModal, setShowPeriodModal] = useState(false)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [cycleView, setCycleView] = useState<'trend' | 'week'>('trend')
-  const [hydrationUndo, setHydrationUndo] = useState<{ entryId: string; timer: ReturnType<typeof setTimeout> } | null>(null)
 
   const setTodayMood = useAppStore(s => s.setTodayMood)
-  const sleepReceipts = useAppStore(s => s.sleepReceipts)
   const addMoonDewEntry = useAppStore(s => s.addMoonDewEntry)
-  const hydrationEntries = useHydrationStore(s => s.entries)
-  const hydrationSettings = useHydrationStore(s => s.settings)
   const addHydrationEntry = useHydrationStore(s => s.addEntry)
-  const removeHydrationEntry = useHydrationStore(s => s.removeEntry)
 
   const TODAY = todayDateString()
   const [completedActions, setCompletedActions] = useState<Set<string>>(() => {
@@ -318,7 +314,6 @@ export function PeriodPage() {
   }, [deleteConfirmId])
 
   const handleDeletePeriod = (id: string) => {
-    deleteTicketsForRecord(id)
     deletePeriodRecord(id)
     setPeriodRecords(loadPeriodRecords())
     setDeleteConfirmId(null)
@@ -349,7 +344,7 @@ export function PeriodPage() {
 
   const editPeriod = (rec: PeriodRecord) => {
     setEditingPeriod(rec)
-    setPeriodFormStart(rec.startDate); setPeriodFormEnd(rec.endDate)
+    setPeriodFormStart(rec.startDate); setPeriodFormEnd(rec.endDate ?? rec.startDate)
     setShowPeriodModal(true)
   }
 
@@ -365,24 +360,6 @@ export function PeriodPage() {
 
   const snapshot = useMemo(() => getCycleSnapshot(), [periodRecords])
   const todayRecord = useMemo(() => getTodayPeriodRecord(periodRecords), [periodRecords])
-  const latestSleep = useMemo(() => (
-    sleepReceipts && sleepReceipts.length > 0
-      ? [...sleepReceipts].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]
-      : null
-  ), [sleepReceipts])
-
-  const formatSleepDuration = (minutes: number) => {
-    const h = Math.floor(minutes / 60); const m = minutes % 60
-    return isZh ? `${h} 小時 ${m} 分` : `${h}h ${m}m`
-  }
-  const sleepScoreLabel = (score?: number | null) => {
-    if (score == null) return '—'
-    if (score >= 90) return isZh ? '優質' : 'Great'
-    if (score >= 75) return isZh ? '良好' : 'Good'
-    if (score >= 60) return isZh ? '普通' : 'Fair'
-    return isZh ? '需改善' : 'Poor'
-  }
-
   const actions = useMemo(() => {
     const active: Array<{ id: string; label: string; sub: string; icon: React.ReactNode; dew: boolean; onAction?: () => void }> = [
       { id: 'hydrate', label: isZh ? '補水一杯' : 'Hydrate', sub: isZh ? '＋250 ml' : '+250 ml', icon: <WaterIcon />, dew: true, onAction: () => addHydrationEntry(250) },
@@ -393,7 +370,7 @@ export function PeriodPage() {
       active.push({ id: 'warm', label: isZh ? '溫熱敷' : 'Warm compress', sub: isZh ? '緩解不適' : 'relief', icon: <HeartIcon />, dew: true })
     }
     active.push({ id: 'move', label: isZh ? '溫和散步' : 'Gentle walk', sub: isZh ? '10 分鐘' : '10 min', icon: <WalkIcon />, dew: true })
-    return active
+    return active.slice(0, 3)
   }, [snapshot.status, isZh, addHydrationEntry]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleAction = (id: string) => {
@@ -422,18 +399,6 @@ export function PeriodPage() {
     }
   }
 
-  const quickAddWater = () => {
-    addHydrationEntry(250)
-    const entry = useHydrationStore.getState().entries.at(-1)?.id
-    if (entry) {
-      if (hydrationUndo) clearTimeout(hydrationUndo.timer)
-      setHydrationUndo({ entryId: entry, timer: setTimeout(() => setHydrationUndo(null), 5000) })
-    }
-  }
-
-  const hydrationToday = useMemo(() => getDailyTotal(hydrationEntries, TODAY), [hydrationEntries, TODAY])
-  const hydrationGoal = hydrationSettings?.dailyGoalMl ?? 2000
-  const pct = deriveWaterProgress(hydrationToday, hydrationGoal)
   const phaseColor = CYCLE_PHASE_COLOR[snapshot.status] ?? CYCLE_PHASE_COLOR.unknown
   const phaseTint = PHASE_TINT[snapshot.status] ?? PHASE_TINT.unknown
   const phaseTip = PHASE_TIP[snapshot.status] ?? PHASE_TIP['no-data']
@@ -443,8 +408,8 @@ export function PeriodPage() {
     <section id="period-view" className="view">
       <header className="pb-header">
         <div className="pb-header-heading">
-          <h1>{isZh ? '生理週期' : 'Period'}</h1>
-          <p>{isZh ? '身體的潮汐，溫柔地記錄' : "Your body's tides, gently tracked"}</p>
+          <h1 className="pb-title-selene">Selene</h1>
+          <p>{isZh ? '輕輕記下身體的月相' : 'your private moon rhythm'}</p>
         </div>
         <span className="pb-header-spacer" aria-hidden="true" />
       </header>
@@ -459,7 +424,7 @@ export function PeriodPage() {
               <div className="pb-hero-day">{isZh ? '尚未有週期記錄' : 'No cycle logged yet'}</div>
             </div>
             <span className="pb-hero-tip-capsule"><TipIcon /><span>{isZh ? phaseTip.zh : phaseTip.en}</span></span>
-            <button type="button" className="pb-cta" onClick={startNewPeriod}>{isZh ? '記錄第一次潮位' : 'Log your first tide'}</button>
+            <button type="button" className="pb-cta" onClick={startNewPeriod}>{tr('period.start')}</button>
           </article>
         ) : (
           <article className="pb-card pb-hero" style={{ '--phase': phaseColor, '--phase-tint': phaseTint } as React.CSSProperties} data-pet-safe-zone>
@@ -489,16 +454,27 @@ export function PeriodPage() {
           </article>
         )}
 
-        {todayRecord && (
-          <PeriodTicketEntry
-            record={todayRecord}
-            phaseLabel={getCyclePhaseLabel(snapshot.status)}
-            cycleDay={snapshot.cycleDay ?? undefined}
-            variant="hero"
-          />
-        )}
-
-        <PeriodTicketArchiveEntry />
+        <article className="pb-card pb-actions">
+          <div className="pb-card-head">
+            <div><span className="pb-eyebrow">{tr('period.today')}</span><h3>{tr('period.actions')}</h3></div>
+            <span className="pb-optional">{tr('period.optional')}</span>
+          </div>
+          <ul className="pb-action-list">
+            {actions.filter(action => !skippedActions.has(action.id)).map((action) => {
+              const done = completedActions.has(action.id)
+              const flash = dewFlash === action.id
+              return (
+                <li key={action.id} className={`pb-action${done ? ' is-done' : ''}${flash ? ' is-flash' : ''}`}>
+                  <button type="button" className="pb-action-check" onClick={() => toggleCompleted(action)} aria-pressed={done} aria-label={action.label} style={{ '--check': phaseColor } as React.CSSProperties}>
+                    {done ? <CheckIcon /> : action.icon}
+                  </button>
+                  <span className="pb-action-text"><span className="pb-action-label">{action.label}</span><span className="pb-action-sub">{action.sub}</span></span><span className="pb-action-meta"><button type="button" className="pb-action-skip" onClick={() => setSkippedActions(current => new Set([...current, action.id]))}>{tr('period.skip')}</button>
+                  {done && action.dew && <span className="pb-action-dew">{isZh ? '+1 月印' : '+1 Moon Seal'}</span>}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </article>
 
         <div className="pb-quad" data-pet-safe-zone>
           <button type="button" className="pb-mini" style={{ '--mini-tint': PHASE_TINT.unknown, '--mini-accent': (todayRecord?.mood && PERIOD_MOODS.find(m => m.key === todayRecord.mood)?.color) || '#c64545' } as React.CSSProperties}
@@ -522,70 +498,11 @@ export function PeriodPage() {
             ) : <span className="pb-mini-empty-text">{isZh ? '今天還沒留下身體訊號' : 'No body signals logged today'}</span>}
           </button>
 
-          <div className="pb-mini pb-mini--water" style={{ '--mini-tint': PHASE_TINT.follicular, '--mini-accent': '#5db8a6' } as React.CSSProperties}
-            data-card-id="water" role="button" tabIndex={0}
-            onClick={(e) => { if (!(e.target as HTMLElement).closest('.pb-water-quick-add')) openModalWithSection('water', e.currentTarget) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if ((e.target as HTMLElement).closest('.pb-water-quick-add')) return; openModalWithSection('water', e.currentTarget) } }}
-            aria-label={isZh ? '開啟飲水記錄' : 'Open hydration log'}>
-            <span className="pb-mini-icon"><WaterIcon /></span>
-            <span className="pb-mini-label">{isZh ? '飲水' : 'Water'}</span>
-            {hydrationToday > 0 ? (
-              <>
-                <span className="pb-mini-value">{hydrationToday}<small style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-3)' }}>{' / '}{hydrationGoal} ml</small></span>
-                <div className="pb-water-bar-wrap"><div className="pb-water-bar-outer"><div className="pb-water-bar-inner" style={{ width: `${pct}%` }} /></div></div>
-              </>
-            ) : <span className="pb-mini-empty-text">{isZh ? '今天的第一口水還沒記下' : 'First sip not logged yet today'}</span>}
-            <button type="button" className="pb-water-quick-add"
-              onClick={(e) => { e.stopPropagation(); quickAddWater() }}
-              aria-label={isZh ? '快速補水250毫升' : 'Quick add 250ml'}>
-              <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              <span>250 ml</span>
-            </button>
-          </div>
-
-          <button type="button" className="pb-mini" style={{ '--mini-tint': PHASE_TINT.luteal, '--mini-accent': '#a28fb8' } as React.CSSProperties}
-            data-card-id="sleep" onClick={(e) => openModalWithSection('sleep', e.currentTarget)} aria-label={isZh ? '開啟睡眠記錄' : 'Open sleep log'}>
-            <span className="pb-mini-icon"><SleepIcon /></span>
-            <span className="pb-mini-label">{isZh ? '睡眠' : 'Sleep'}</span>
-            {latestSleep ? (
-              <>
-                <span className="pb-mini-value">{formatSleepDuration(Number(latestSleep.totalSleep ?? 0))}</span>
-                <div className="pb-mini-sleep-detail">
-                  <div className="pb-sleep-meta">
-                    {latestSleep.sleepScore != null && <span className="pb-sleep-quality">{sleepScoreLabel(Number(latestSleep.sleepScore))} · {String(latestSleep.sleepScore)}{isZh ? ' 分' : ''}</span>}
-                  </div>
-                </div>
-              </>
-            ) : <span className="pb-mini-empty-text">{isZh ? '昨晚的睡眠還沒補上' : "Last night's sleep not logged yet"}</span>}
-          </button>
         </div>
-
-        <article className="pb-card pb-actions">
-          <div className="pb-card-head">
-            <div><span className="pb-eyebrow">TODAY</span><h3>{isZh ? '今日行動' : 'Today\u2019s actions'}</h3></div>
-            <span className="pb-dew-balance"><SparkIcon />{useAppStore.getState().getMoonDewBalance()}</span>
-          </div>
-          <ul className="pb-action-list">
-            {actions.map((action) => {
-              const done = completedActions.has(action.id)
-              const flash = dewFlash === action.id
-              return (
-                <li key={action.id} className={`pb-action${done ? ' is-done' : ''}${flash ? ' is-flash' : ''}`}>
-                  <button type="button" className="pb-action-check" onClick={() => toggleCompleted(action)} aria-pressed={done} aria-label={action.label} style={{ '--check': phaseColor } as React.CSSProperties}>
-                    {done ? <CheckIcon /> : action.icon}
-                  </button>
-                  <span className="pb-action-label">{action.label}</span>
-                  <span className="pb-action-sub">{action.sub}</span>
-                  {done && action.dew && <span className="pb-action-dew">{isZh ? '+1 月印' : '+1 Moon Seal'}</span>}
-                </li>
-              )
-            })}
-          </ul>
-        </article>
 
         <article className="pb-card pb-cycle">
           <div className="pb-card-head">
-            <div><span className="pb-eyebrow">CYCLE</span><h3>{isZh ? '週期視覺化' : 'Cycle view'}</h3></div>
+            <div><span className="pb-eyebrow">CYCLE</span><h3>{tr('period.cycle')}</h3></div>
             <div className="pb-seg" role="tablist" aria-label={isZh ? '視覺化切換' : 'Visualization'}>
               <button type="button" role="tab" aria-selected={cycleView === 'trend'} className={cycleView === 'trend' ? 'active' : ''} onClick={() => setCycleView('trend')}>{isZh ? '趨勢' : 'Trend'}</button>
               <button type="button" role="tab" aria-selected={cycleView === 'week'} className={cycleView === 'week' ? 'active' : ''} onClick={() => setCycleView('week')}>{isZh ? '週格' : 'Week'}</button>
@@ -595,8 +512,11 @@ export function PeriodPage() {
             ? <CycleTrendStrip snapshot={snapshot} variant="full" interactive showLegend />
             : <PhaseWeekGrid snapshot={snapshot} />}
         </article>
+        <article className="pb-card pb-recent"><h3>{tr('period.history')}</h3>{periodRecords.length ? <ul>{[...periodRecords].sort((a,b) => b.startDate.localeCompare(a.startDate)).slice(0,5).map(rec => <RecentRow key={rec.id} rec={rec} isZh={isZh} onEdit={() => editPeriod(rec)}/>)}</ul> : <p>{tr('period.noHistory')}</p>}</article>
+        <aside className="pb-privacy"><p>{tr('period.local')}</p><p>{tr('period.permissionNote')}</p>{privacyCharacter && <><label>{tr('period.privacy')}<select aria-label={tr('period.privacy')} value={privacyCharacter.id} onChange={e => setPrivacyCharacterId(e.target.value)}>{characters.filter(c => !c.isArchived).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><div className="pb-privacy-switch"><span>{privacyCharacter.name} · {tr('period.allowReference')}</span><RuneSwitch label={tr('period.allowReference')} checked={privacyCharacter.sensitiveDataPermissions?.period === true} onChange={allowed => useCharacterStore.getState().updateCharacter(privacyCharacter.id, { sensitiveDataPermissions: { ...privacyCharacter.sensitiveDataPermissions, period: allowed } })}/></div><button type="button" onClick={() => setPrivacyOpen(true)}>{tr('period.privacy')}</button></>}<p>{tr('period.disclaimer')}</p></aside>
       </div>
 
+      {privacyOpen && privacyCharacter && <CharacterStudio character={privacyCharacter} onClose={() => setPrivacyOpen(false)}/>}
       <PeriodRecordSheet
         open={showPeriodModal}
         date={periodFormStart || TODAY}
@@ -605,18 +525,6 @@ export function PeriodPage() {
         onChanged={setPeriodRecords}
       />
 
-      {hydrationUndo && (
-        <div className="period-undo-toast" role="alert">
-          <span>{isZh ? '已補水 250 ml' : '+250 ml added'}</span>
-          <button type="button" onClick={() => {
-            if (hydrationUndo) {
-              removeHydrationEntry(hydrationUndo.entryId)
-              clearTimeout(hydrationUndo.timer)
-              setHydrationUndo(null)
-            }
-          }}>{isZh ? '撤銷' : 'Undo'}</button>
-        </div>
-      )}
     </section>
   )
 }

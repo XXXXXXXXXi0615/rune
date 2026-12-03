@@ -1,0 +1,863 @@
+/* Selene — warm private moon-rhythm column. Scoped to the Selene popover surface
+   and composer; palette tokens live in tokens.css (--selene-*). The Rune glass
+   geometry/alpha contract stays owned by CycleStudioPanel.css / calendar.css. */
+
+/* Warm translucent tint over the unchanged Rune glass surface. This is the
+   column's continuous content-safety layer: it must keep records readable even
+   on engines that report backdrop-filter support but never render the blur. */
+.selene-popover.cycle-popover > .rune-glass-surface__content {
+  background: color-mix(in srgb, var(--selene-cream) 74%, transparent);
+}
+[data-theme="dark"] .selene-popover.cycle-popover > .rune-glass-surface__content {
+  background: color-mix(in srgb, #241d1a 78%, transparent);
+}
+html:is([data-wallpaper-image="true"], [data-wallpaper-kind="solid"], [data-wallpaper-kind="gradient"]) .selene-popover.cycle-popover > .rune-glass-surface__content {
+  background: color-mix(in srgb, var(--selene-cream) 68%, transparent);
+}
+
+.selene {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--selene-ink);
+  animation: selene-in 200ms cubic-bezier(.22, .61, .36, 1);
+}
+
+/* Standalone route mode: AppShell's .app-main owns page scrolling. */
+.selene--page {
+  min-height: 100%;
+  background:
+    radial-gradient(120% 42% at 50% 0%, color-mix(in srgb, var(--selene-blush) 12%, transparent), transparent 70%),
+    transparent;
+}
+.selene--page .selene-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px;
+  background: transparent;
+  border-bottom: 1px solid color-mix(in srgb, var(--selene-ink) 14%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme="dark"] .selene--page .selene-header {
+  background: transparent;
+}
+#selene-view { min-height: 100%; }
+.app-main:has(> #selene-view) {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.selene--page .selene-scroll {
+  overflow: visible;
+  padding: 14px 16px calc(var(--dock-effective-inset, 88px) + env(safe-area-inset-bottom, 0px) + 24px);
+}
+
+.selene-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 6px 10px;
+}
+.selene-title-block { flex: 1 1 auto; min-width: 0; }
+.selene-title {
+  margin: 0;
+  font: italic 700 26px/1.1 var(--font-selene-display);
+  letter-spacing: .01em;
+  color: var(--selene-ink);
+}
+.selene-subtitle {
+  margin: 2px 0 0;
+  font: 500 11px/1.3 var(--f-ui);
+  letter-spacing: .06em;
+  color: var(--selene-ink-2);
+}
+.selene-icon-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--selene-ink);
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.selene-icon-btn[aria-pressed="true"],
+.selene-icon-btn[aria-expanded="true"] {
+  border-color: var(--selene-edge);
+  background: var(--selene-surface-soft);
+  color: var(--selene-apricot);
+}
+@media (hover: hover) and (pointer: fine) {
+  .selene-icon-btn:hover { background: var(--selene-surface-soft); border-color: var(--selene-edge); }
+}
+
+.selene-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 6px;
+  padding: 2px 14px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--selene-apricot) 45%, transparent) transparent;
+}
+.selene-scroll::-webkit-scrollbar { width: 8px; }
+.selene-scroll::-webkit-scrollbar-track { background: transparent; }
+.selene-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--selene-apricot) 35%, transparent);
+}
+.selene-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--selene-apricot) 55%, transparent);
+}
+
+.selene-summary {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--selene-edge);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 12% 0%, color-mix(in srgb, var(--selene-blush) 16%, transparent), transparent 62%),
+    var(--selene-surface);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.selene-state {
+  margin: 0;
+  font: 600 13px/1.4 var(--f-ui);
+  letter-spacing: .04em;
+  color: var(--selene-ink);
+}
+.selene-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 10px 0 0;
+}
+.selene-facts > div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--selene-edge) 55%, transparent);
+}
+.selene-facts > div:first-child { border-top: 0; }
+.selene-facts dt {
+  font: 600 10px/1.4 var(--f-ui);
+  letter-spacing: .12em;
+  color: var(--selene-ink-2);
+}
+.selene-facts dd {
+  margin: 0;
+  font: 600 14px/1.45 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--selene-ink);
+}
+.selene-facts dd.is-long { font-size: 13px; line-height: 1.5; }
+.selene-warning {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--selene-gold) 45%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--selene-gold) 12%, transparent);
+  font: 500 12px/1.5 var(--f-ui);
+  color: var(--selene-ink);
+}
+.selene-cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.selene-cta {
+  flex: 1 1 auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--selene-blush) 55%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--selene-blush) 78%, var(--selene-cream)), color-mix(in srgb, var(--selene-apricot) 72%, var(--selene-cream)));
+  color: #4a3f3a;
+  font: 700 14px/1 var(--f-ui);
+  letter-spacing: .03em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--selene-blush) 26%, transparent);
+  transition: transform 120ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+[data-theme="dark"] .selene-cta { color: #2b2320; }
+.selene-cta--ghost {
+  flex: 0 0 auto;
+  background: var(--selene-surface-soft);
+  border-color: var(--selene-edge);
+  color: var(--selene-ink);
+  box-shadow: none;
+  font-weight: 600;
+}
+[data-theme="dark"] .selene-cta--ghost { color: var(--selene-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .selene-cta:hover { filter: brightness(1.04); box-shadow: 0 8px 22px color-mix(in srgb, var(--selene-blush) 34%, transparent); }
+}
+
+.selene-history { margin-top: 18px; }
+.selene-history-head {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.selene-history h3 {
+  margin: 0;
+  font: 600 12px/1.4 var(--f-ui);
+  letter-spacing: .1em;
+  color: var(--selene-ink-2);
+}
+.selene-history-toggle {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--selene-edge);
+  border-radius: 999px;
+  background: var(--selene-surface-soft);
+  color: var(--selene-ink);
+  font: 600 12px/1 var(--f-ui);
+  cursor: pointer;
+}
+.selene-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.selene-row-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--selene-edge);
+  background: var(--selene-surface);
+}
+.selene-row-wrap[data-swipe] {
+  background: color-mix(in srgb, var(--selene-danger) 14%, var(--selene-surface));
+}
+.selene-row-zone {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* The delete zone sits behind a translucent row; keep it invisible until the
+   row actually travels, otherwise it ghosts through the resting surface. */
+.selene-row-wrap:not([data-swipe]) .selene-row-zone { visibility: hidden; }
+.selene-delete-btn {
+  min-height: 44px;
+  width: 72px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--selene-danger) 82%, #fff);
+  color: #fff;
+  font: 700 12px/1 var(--f-ui);
+  cursor: pointer;
+}
+.selene-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
+  background: var(--selene-surface);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  touch-action: pan-y;
+  transition: transform 180ms cubic-bezier(.22, .61, .36, 1);
+}
+.selene-row.is-dragging { transition: none; }
+.selene-row-main {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "dates edit"
+    "chips chips";
+  align-items: start;
+  gap: 5px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 4px 6px;
+  text-align: start;
+  color: var(--selene-ink);
+  cursor: pointer;
+}
+.selene-row-dates { grid-area: dates; min-width: 0; }
+.selene-row-dates strong {
+  display: block;
+  font: 600 13px/1.4 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.selene-row-chips { grid-area: chips; display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; min-width: 0; }
+.selene-chip--status {
+  color: var(--selene-ink-2);
+  background: color-mix(in srgb, var(--selene-ink) 5%, transparent);
+  border-color: transparent;
+}
+.selene-chip--status.is-ongoing {
+  color: var(--selene-ink);
+  border-color: color-mix(in srgb, var(--selene-blush) 52%, transparent);
+  background: color-mix(in srgb, var(--selene-blush) 15%, transparent);
+}
+.selene-chip {
+  font: 600 11px/1 var(--f-ui);
+  font-style: normal;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--selene-edge);
+  background: var(--selene-surface-soft);
+  color: var(--selene-ink);
+  white-space: nowrap;
+}
+.selene-chip--mood {
+  border-color: color-mix(in srgb, var(--selene-mood, var(--selene-lilac)) 55%, transparent);
+  background: color-mix(in srgb, var(--selene-mood, var(--selene-lilac)) 16%, transparent);
+}
+.selene-row-edit {
+  grid-area: edit;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--selene-edge);
+  border-radius: 999px;
+  font: 600 12px/1 var(--f-ui);
+  color: var(--selene-ink-2);
+}
+.selene-end-btn {
+  flex: 1 1 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--selene-blush) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--selene-blush) 18%, transparent);
+  color: var(--selene-ink);
+  font: 600 12px/1 var(--f-ui);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.selene-empty,
+.selene-error {
+  padding: 18px 16px;
+  border: 1px solid var(--selene-edge);
+  border-radius: 18px;
+  background: var(--selene-surface);
+  text-align: center;
+}
+.selene-empty p,
+.selene-error p { margin: 0; font: 600 14px/1.5 var(--f-ui); color: var(--selene-ink); }
+.selene-empty-note,
+.selene-error-note { margin-top: 4px !important; font-weight: 500 !important; font-size: 12px !important; color: var(--selene-ink-2) !important; }
+.selene-empty .selene-cta,
+.selene-error .selene-cta { margin-top: 12px; flex: 0 0 auto; }
+.selene-error { border-color: color-mix(in srgb, var(--selene-danger) 40%, transparent); }
+
+.selene-skeleton { display: grid; gap: 10px; }
+.selene-skeleton-card,
+.selene-skeleton-row {
+  border-radius: 18px;
+  background: linear-gradient(100deg, var(--selene-surface-soft) 30%, color-mix(in srgb, var(--selene-apricot) 22%, transparent) 50%, var(--selene-surface-soft) 70%);
+  background-size: 220% 100%;
+  animation: selene-shimmer 1.2s linear infinite;
+}
+.selene-skeleton-card { height: 132px; }
+.selene-skeleton-row { height: 62px; }
+
+.selene-more {
+  margin: 4px 0 14px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--selene-edge);
+  border-radius: 18px;
+  background: var(--selene-surface);
+  animation: selene-rise 200ms cubic-bezier(.22, .61, .36, 1);
+}
+
+/* Phase legend lives inside the page-scoped more panel. `CycleStudioPanel.css`
+   is only imported by the retired popover components, so these rules are
+   re-declared here against Selene tokens instead of importing that sheet. */
+.selene-more .cycle-phase-list {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-block-start: 1px solid color-mix(in srgb, var(--selene-edge) 64%, transparent);
+}
+.selene-more .cycle-phase-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+  min-width: 0;
+  color: var(--selene-ink);
+  font: 500 12.5px/1.45 var(--f-ui);
+}
+.selene-more .cycle-phase-list li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.selene-more [data-cycle-mark="menstruation"] { --cycle-phase-ink: #c25b52; }
+.selene-more [data-cycle-mark="follicular"] { --cycle-phase-ink: #6fae9c; }
+.selene-more [data-cycle-mark="ovulation"] { --cycle-phase-ink: #8ab6cf; }
+.selene-more [data-cycle-mark="luteal"] { --cycle-phase-ink: #9b8ab5; }
+
+.selene-more .cycle-phase-list [data-cycle-mark] {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--cycle-phase-ink, var(--selene-blush));
+}
+.selene-more .cycle-phase-list [data-cycle-mark][data-actual="true"] {
+  background: var(--selene-ink);
+}
+.selene-more .cycle-phase-date {
+  flex: 0 0 auto;
+  font: 500 10.5px/1.4 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--selene-ink-2);
+  white-space: nowrap;
+}
+.selene-more .cycle-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  color: var(--selene-ink-2);
+  font: 500 10.5px/1.4 var(--f-ui);
+}
+.selene-more .cycle-key span { display: inline-flex; align-items: center; gap: 5px; }
+.selene-more .cycle-key [data-cycle-mark] {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cycle-phase-ink, var(--selene-blush));
+}
+.selene-more .cycle-key [data-cycle-mark][data-actual="true"] { background: var(--selene-ink); }
+.selene-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  font: 500 13px/1.4 var(--f-ui);
+}
+.selene-more-note { margin: 8px 0 0; font: 500 12px/1.5 var(--f-ui); color: var(--selene-ink-2); }
+.selene-disclaimer { margin-top: 8px; }
+.selene-disclaimer summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  font: 600 13px/1.4 var(--f-ui);
+  color: var(--selene-ink);
+}
+.selene-disclaimer summary::-webkit-details-marker { display: none; }
+.selene-disclaimer summary::after {
+  content: '';
+  width: .45em;
+  height: .45em;
+  margin-inline-start: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.selene-disclaimer[open] summary::after { transform: rotate(225deg); }
+.selene-disclaimer p { margin: 0 0 8px; font: 500 12px/1.6 var(--f-ui); color: var(--selene-ink-2); }
+
+.selene-undo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 14px 12px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--selene-edge);
+  border-radius: 999px;
+  background: var(--selene-surface);
+  font: 600 13px/1.4 var(--f-ui);
+  color: var(--selene-ink);
+  animation: selene-rise 200ms cubic-bezier(.22, .61, .36, 1);
+}
+.selene--page .selene-undo {
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--dock-effective-inset, 88px) + env(safe-area-inset-bottom, 0px) + 10px);
+  left: 0;
+  z-index: 120;
+  width: min(calc(100% - 32px), 430px);
+  margin: 0 auto;
+}
+.selene-undo-btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--selene-gold) 60%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--selene-gold) 20%, transparent);
+  color: var(--selene-ink);
+  font: 700 13px/1 var(--f-ui);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.selene button:active { transform: scale(.98); }
+.selene button:focus-visible {
+  outline: 2px solid var(--selene-gold);
+  outline-offset: 2px;
+}
+.selene-mask { transition: filter 160ms ease; }
+.selene[data-private] .selene-mask {
+  filter: blur(7px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes selene-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes selene-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes selene-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selene,
+  .selene-undo { animation: none; }
+  .selene-skeleton-card,
+  .selene-skeleton-row { animation: none; }
+  .selene-row,
+  .selene-mask,
+  .selene-icon-btn,
+  .selene-cta,
+  .selene-end-btn,
+  .selene-undo-btn { transition: none; }
+  .selene button:active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .selene-summary,
+  .selene-row { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .selene--page .selene-header,
+  [data-theme="dark"] .selene--page .selene-header {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .selene-cta,
+  .selene-end-btn,
+  .selene-delete-btn,
+  .selene-undo-btn,
+  .selene-icon-btn { border: 1px solid ButtonText; }
+  .selene-row-wrap { border-color: ButtonText; }
+  .selene[data-private] .selene-mask { filter: none; }
+}
+/* More-panel accents: the Rune switch keeps its interaction owner, only the
+   warm palette is re-pointed inside Selene. */.selene-more .rune-control.rune-switch[aria-checked='true'] {
+  background: linear-gradient(120deg, var(--selene-blush), var(--selene-apricot));
+  border-color: color-mix(in srgb, var(--selene-blush) 56%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--selene-blush) 24%, transparent);
+}
+.selene-more .rune-switch .rune-switch__thumb {
+  background: linear-gradient(145deg, #fffdf9, #f2e6de);
+}
+
+/* ── v1.2b: record list removed; summary owns the screen ── */
+.selene-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+}
+.selene-mini-action {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--selene-ink-2);
+  font: 600 11px/1 var(--f-ui);
+  letter-spacing: .08em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--selene-ink-2) 40%, transparent);
+  cursor: pointer;
+}
+.selene-mini-action:hover { color: var(--selene-ink); }
+.selene-mini-action:focus-visible {
+  outline: 2px solid var(--selene-gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Compact overview: fill from the top. The previous margin-block:auto
+   centering is removed so the numeric section is not stranded mid-screen. */
+#selene-view {
+  display: flex;
+  flex-direction: column;
+}
+.selene--page {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.selene--page .selene-scroll {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── v2 grouped numeric overview (reference-aligned sections, no crosshair) ── */
+.selene-overview {
+  margin: 0;
+  padding: 2px 2px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.selene-overview > .selene-state {
+  margin: 0 0 16px;
+  padding: 0;
+  min-height: 0;
+  font: 500 12px/1.4 var(--f-ui);
+  letter-spacing: .08em;
+  color: var(--selene-ink-2);
+}
+.selene-overview .selene-warning {
+  margin: 0 0 16px;
+}
+.selene-group {
+  margin: 0 0 20px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.selene-group-label {
+  margin: 0 0 12px;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--selene-ink) 16%, transparent);
+  background: transparent;
+  font: 600 11px/1.4 var(--f-ui);
+  letter-spacing: .14em;
+  color: var(--selene-ink);
+}
+.selene-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 22px;
+  row-gap: 18px;
+  border: 0;
+}
+.selene-metric {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.selene-metric-label {
+  margin: 0 0 4px;
+  font: 500 11px/1.35 var(--f-ui);
+  letter-spacing: .02em;
+  color: var(--selene-ink-2);
+}
+.selene-metric-value {
+  margin: 0;
+  font: 600 16px/1.3 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  color: var(--selene-ink);
+  overflow-wrap: anywhere;
+}
+.selene-metric-reading {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .22em .3em;
+  min-width: 0;
+}
+.selene-metric-prefix {
+  font: 500 13px/1 var(--f-ui);
+  color: var(--selene-ink-2);
+}
+.selene-metric-amount {
+  font: 700 30px/1 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  color: var(--selene-ink);
+}
+.selene-metric-unit {
+  font: 500 13px/1 var(--f-ui);
+  color: var(--selene-ink);
+}
+.selene-metric.is-empty .selene-metric-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--selene-ink-2);
+}
+.selene-metric-value .selene-redacted {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--selene-ink-2);
+}
+.selene-metric-accent {
+  display: block;
+  width: 32px;
+  max-width: 40%;
+  height: 2px;
+  margin: 8px 0 0;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--selene-ink) 36%, transparent);
+}
+.selene-metric-detail {
+  margin: 6px 0 0;
+  font: 400 11px/1.45 var(--f-ui);
+  color: var(--selene-ink-2);
+  overflow-wrap: anywhere;
+}
+.selene-overview .selene-facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.selene-overview .selene-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 0;
+  border: 0;
+}
+.selene-overview .selene-facts dt {
+  font: 500 11px/1.35 var(--f-ui);
+  letter-spacing: .02em;
+  color: var(--selene-ink-2);
+}
+.selene-overview .selene-facts dd {
+  margin: 0;
+  font: 600 15px/1.45 var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--selene-ink);
+}
+.selene-overview .selene-facts dd.is-long {
+  font: 400 13px/1.55 var(--f-ui);
+  font-weight: 400;
+}
+.selene-overview .selene-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  margin: 2px 0 0;
+}
+.selene-overview .selene-cta {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--selene-ink) 22%, transparent);
+  background: color-mix(in srgb, var(--selene-ink) 12%, transparent);
+  color: var(--selene-ink);
+  box-shadow: none;
+  font: 600 14px/1 var(--f-ui);
+  letter-spacing: .02em;
+}
+[data-theme="dark"] .selene-overview .selene-cta {
+  color: var(--selene-ink);
+  background: color-mix(in srgb, var(--selene-ink) 12%, transparent);
+}
+.selene-overview .selene-cta--ghost,
+.selene-overview .selene-mini-action {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--selene-ink) 16%, transparent);
+  color: var(--selene-ink-2);
+  box-shadow: none;
+  font: 600 14px/1 var(--f-ui);
+  letter-spacing: .02em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (hover: hover) and (pointer: fine) {
+  .selene-overview .selene-cta:hover {
+    filter: none;
+    box-shadow: none;
+    background: color-mix(in srgb, var(--selene-ink) 18%, transparent);
+  }
+  .selene-overview .selene-cta--ghost:hover,
+  .selene-overview .selene-mini-action:hover {
+    color: var(--selene-ink);
+    background: color-mix(in srgb, var(--selene-ink) 8%, transparent);
+  }
+}
+
+.selene-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 359px) {
+  .selene-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+  }
+  .selene-metric { border: 0; }
+  .selene-metric-amount { font-size: 28px; }
+}
+
+.selene-redacted {
+  color: var(--selene-ink-2);
+  font-variant-numeric: tabular-nums;
+  filter: none;
+}

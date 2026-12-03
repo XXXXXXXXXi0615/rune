@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 /**
  * CycleTrendStrip — shared 28-day cycle trend visualization.
  *
@@ -154,7 +155,8 @@ export function CycleTrendStrip({ snapshot, variant, interactive = false, showLe
     return (
       <section className="cts-glass" data-variant={variant}>
         <div className="cts-empty">
-          持續記錄後，將 build 出你的週期趨勢
+          <svg className="cts-example" viewBox="0 0 280 64" role="img" aria-label={t('period.sample')}><path d="M0 50H280M0 28H280M0 6H280" stroke="currentColor" opacity=".12"/><path d="M8 48Q40 48 56 28T100 18T150 38T200 28T272 12" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/></svg>
+          <span>{t('period.trendEmpty')}</span>
         </div>
       </section>
     );

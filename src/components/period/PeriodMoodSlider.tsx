@@ -1,53 +1,75 @@
+import { useId } from 'react';
 import { PERIOD_MOODS, type PeriodMood } from '@/utils/periodStorage';
+import { hapticLight } from '@/utils/haptics';
+import { softClick } from '@/utils/softClick';
 
-const DEFAULT_MOOD_INDEX = 0;
+const UNRECORDED_LABEL = '未紀錄';
 
+function isKnownMood(value?: PeriodMood | string): value is PeriodMood {
+  return PERIOD_MOODS.some((item) => item.key === value);
+}
+
+/**
+ * Discrete text choices for mood. `undefined` still means "not recorded".
+ * Unknown stored values are not rewritten until the user picks a known option.
+ */
 export function PeriodMoodSlider({
   value,
   onChange,
   label,
+  labelledBy,
 }: {
-  value?: PeriodMood;
-  onChange: (value: PeriodMood) => void;
+  value?: PeriodMood | string;
+  onChange: (value: PeriodMood | undefined) => void;
   label: string;
+  labelledBy?: string;
 }) {
-  const selectedIndex = Math.max(0, PERIOD_MOODS.findIndex((item) => item.key === value));
-  const currentIndex = value ? selectedIndex : DEFAULT_MOOD_INDEX;
-  const current = PERIOD_MOODS[currentIndex];
+  const name = useId();
+  const known = value == null || isKnownMood(value);
 
-  const setIndex = (index: number) => {
-    const nextIndex = Math.max(0, Math.min(PERIOD_MOODS.length - 1, index));
-    onChange(PERIOD_MOODS[nextIndex].key);
+  const choose = (next: PeriodMood | undefined) => {
+    if (next === value) return;
+    hapticLight();
+    softClick();
+    onChange(next);
   };
 
   return (
-    <div className="period-mood-slider-wrap">
-      <div className="period-mood-ruler">
-        <div className="period-mood-ticks" aria-hidden="true">
-          {PERIOD_MOODS.map((mood, index) => <span key={mood.key} className={index === currentIndex ? 'is-active' : ''} />)}
-        </div>
-        <input
-          className="period-mood-slider"
-          type="range"
-          min={0}
-          max={PERIOD_MOODS.length - 1}
-          step={1}
-          value={currentIndex}
-          onChange={(event) => setIndex(Number(event.currentTarget.value))}
-          aria-label={label}
-          aria-valuemin={0}
-          aria-valuemax={PERIOD_MOODS.length - 1}
-          aria-valuenow={currentIndex}
-          aria-valuetext={current.label}
-        />
+    <div
+      className="period-choice period-choice--mood"
+      data-testid="period-mood-scale"
+      data-unset={value == null || undefined}
+      data-unknown={value != null && !known || undefined}
+    >
+      <div
+        className="period-choice-grid"
+        role="radiogroup"
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
+      >
+        <label className="period-choice-option">
+          <input
+            type="radio"
+            name={name}
+            value=""
+            checked={value == null}
+            onChange={() => choose(undefined)}
+          />
+          <span>{UNRECORDED_LABEL}</span>
+        </label>
+        {PERIOD_MOODS.map((mood) => (
+          <label key={mood.key} className="period-choice-option">
+            <input
+              type="radio"
+              name={name}
+              value={mood.key}
+              checked={value === mood.key}
+              onChange={() => choose(mood.key)}
+            />
+            <span>{mood.label}</span>
+          </label>
+        ))}
       </div>
-      <div className="period-mood-slider-ends" aria-hidden="true">
-        <span>{PERIOD_MOODS[0].label}</span>
-        <span>{PERIOD_MOODS[PERIOD_MOODS.length - 1].label}</span>
-      </div>
-      <output className="period-mood-slider-value" aria-live="polite">
-        {current.label}
-      </output>
     </div>
   );
 }
