@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { AppTooltip } from '@/components/shared/AppTooltip';
 import { SharedIdentityEditor } from '@/components/identity/SharedIdentityEditor';
 import { useAppStore, selectAgentAvatar, selectAgentDisplayName } from '@/store/useAppStore';
@@ -98,6 +99,7 @@ export function HomePresencePill({ compact = false }: { compact?: boolean } = {}
                 color={partner.avatarColor || 'char'}
                 size={avatarSize}
                 label={`當前智能體：${lunaName}`}
+                frameFor={frameSubjectForPartner(partner)}
               />
             </button>
           </span>
@@ -138,6 +140,7 @@ export function HomePresencePill({ compact = false }: { compact?: boolean } = {}
                 color={profile.avatarColor || 'user'}
                 size={avatarSize}
                 label={`目前使用者：${displayName}`}
+                frameFor="user"
               />
             </button>
           </span>

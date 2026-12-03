@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store/useAppStore';
 import { ConnectionGlyph } from '@/components/home/ConnectionGlyph';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { t } from '@/i18n';
 import type { ConnectionStyle } from '@/types';
 
@@ -32,9 +33,9 @@ export function CoupleCapsule() {
 
   return (
     <div className="couple-capsule" role="status" aria-label={ariaLabel}>
-      <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={userInitial} initial={userInitial} color={userColor} size={32} label={userName} />
+      <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={userInitial} initial={userInitial} color={userColor} size={32} label={userName} frameFor="user" />
       <ConnectionGlyph variant={connectionStyle} size={48} />
-      <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={partnerInitial} initial={partnerInitial} color={partnerColor} size={32} label={partnerName} />
+      <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={partnerInitial} initial={partnerInitial} color={partnerColor} size={32} label={partnerName} frameFor={frameSubjectForPartner(partner)} />
     </div>
   );
 }

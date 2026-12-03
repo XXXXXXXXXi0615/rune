@@ -1,0 +1,605 @@
+/* Moonlit Room — Layout C: loft-aspect stage, dialogue below the room.
+   Material: soft moonlit glass with an explicit pearl fallback (no backdrop
+   filter, no transparency support, reduced transparency, forced colors). */
+
+.moonlit-room {
+  --mr-ink: #eef2ff;
+  --mr-ink-2: #c3cdec;
+  --mr-glass: color-mix(in srgb, #141a30 78%, transparent);
+  --mr-pearl: #1a2038;
+  --mr-line: color-mix(in srgb, #9fb4e8 26%, transparent);
+  --mr-accent: #f0c98c;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  color: var(--mr-ink);
+  background: #0c1024;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  --mr-font: 'Noto Sans TC', var(--font-body, system-ui, sans-serif);
+}
+
+.moonlit-room[data-art-state='loading'] { background: #0c1024; }
+
+.moonlit-room__stage {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  background: #0c1024;
+}
+
+.moonlit-room__stage:active { cursor: grabbing; }
+.moonlit-room__stage:focus-visible { outline: 2px solid var(--mr-accent); outline-offset: -2px; }
+
+.moonlit-room__scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.moonlit-room__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* Downscaled only, so smooth sampling keeps the pixel edges clean without
+     the shimmer of `pixelated` at fractional scales. */
+  image-rendering: auto;
+}
+
+/* ── Furniture hotspots ─────────────────────────────────────────────── */
+
+.moonlit-room__hotspot {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.moonlit-room__hotspot[data-active='true'] {
+  background: color-mix(in srgb, #f0c98c 16%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, #f0c98c 88%, transparent), 0 0 16px rgba(240, 201, 140, .4);
+}
+
+.moonlit-room__hotspot:focus-visible {
+  outline: 2px solid var(--mr-accent);
+  outline-offset: 2px;
+}
+
+.moonlit-room__hotspot-label {
+  display: none;
+}
+
+.moonlit-room[data-debug-hotspots='true'] .moonlit-room__hotspot {
+  outline: 1px dashed color-mix(in srgb, #f0c98c 85%, transparent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, #f0c98c 16%, transparent);
+}
+
+.moonlit-room[data-debug-hotspots='true'] .moonlit-room__hotspot-label {
+  display: inline-block;
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(10, 14, 28, .82);
+  color: var(--mr-accent);
+  font: 600 10px/1.3 var(--mr-font);
+  letter-spacing: .06em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── Rune ───────────────────────────────────────────────────────────── */
+
+.moonlit-room__rune {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  filter: drop-shadow(0 10px 14px rgba(4, 8, 20, .55));
+}
+
+.moonlit-room__rune:focus-visible {
+  outline: 2px solid var(--mr-accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.moonlit-room__rune::after {
+  /* Contact shadow: keeps the actor planted on the rug. */
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1.5%;
+  width: 56%;
+  height: 7%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(4, 8, 22, .55), transparent 72%);
+  pointer-events: none;
+}
+
+.moonlit-room__frame {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: var(--mr-rune-visual-h, 100%);
+  aspect-ratio: 672 / 768;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.moonlit-room__frame img {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  max-width: none;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  image-rendering: auto;
+}
+
+.moonlit-room__rune[data-mood='headpat'] { animation: mr-pat .42s cubic-bezier(.34, 1.4, .64, 1); }
+
+@keyframes mr-pat {
+  0% { transform: translate(-50%, -100%) scale(1); }
+  38% { transform: translate(-50%, -104%) scale(1.03, .97); }
+  100% { transform: translate(-50%, -100%) scale(1); }
+}
+
+.moonlit-room__sparkle {
+  position: absolute;
+  top: 1%;
+  right: 2%;
+  width: 18%;
+  aspect-ratio: 1;
+  background: #ffe6a8;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: mr-sparkle 1s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes mr-sparkle {
+  0% { opacity: 0; transform: scale(.4) rotate(-20deg); }
+  22% { opacity: 1; transform: scale(1) rotate(0deg); }
+  72% { opacity: 1; transform: scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.15) rotate(10deg); }
+}
+
+/* ── Walk grid (dev-only) and tap marker ─────────────────────────────── */
+
+.moonlit-room__grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.moonlit-room__grid rect[data-kind='walkable'] {
+  fill: rgba(110, 220, 160, .28);
+  stroke: rgba(180, 255, 210, .25);
+  stroke-width: 0.03;
+}
+
+.moonlit-room__grid rect[data-kind='stairs'] {
+  fill: rgba(240, 160, 80, .42);
+  stroke: rgba(255, 210, 140, .4);
+  stroke-width: 0.03;
+}
+
+.moonlit-room__grid circle[data-approach] {
+  fill: rgba(240, 201, 140, .95);
+  stroke: #fff6de;
+  stroke-width: 0.08;
+}
+
+.moonlit-room__marker {
+  position: absolute;
+  z-index: 2;
+  width: 3.4%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid #dce6ff;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(180, 200, 255, .55), inset 0 0 6px rgba(220, 230, 255, .35);
+  pointer-events: none;
+  animation: mr-marker .7s ease-out;
+}
+
+.moonlit-room__marker[data-marker='denied'] {
+  border-color: #e8a0b0;
+  box-shadow: 0 0 12px rgba(232, 160, 176, .5);
+  animation: mr-marker-denied .55s ease-out;
+}
+
+@keyframes mr-marker {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.45); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes mr-marker-denied {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.45); }
+  40% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.9); }
+}
+
+/* ── Overlays inside the stage ──────────────────────────────────────── */
+
+
+.moonlit-room__hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--mr-line);
+  background: color-mix(in srgb, #10162c 74%, transparent);
+  color: var(--mr-ink-2);
+  font: 500 11px/1.2 var(--mr-font);
+  letter-spacing: .06em;
+  pointer-events: none;
+  animation: mr-fade .3s ease-out;
+  z-index: 3;
+}
+
+@keyframes mr-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.moonlit-room__camera {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 6px;
+  z-index: 3;
+}
+
+.moonlit-room__camera button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--mr-line);
+  background: color-mix(in srgb, #10162c 74%, transparent);
+  color: var(--mr-ink);
+  font: 600 17px/1 var(--mr-font);
+  cursor: pointer;
+  transition: background .18s, opacity .18s;
+}
+
+.moonlit-room__camera button:hover { background: color-mix(in srgb, #26304f 88%, transparent); }
+.moonlit-room__camera button:disabled { opacity: .35; cursor: default; }
+.moonlit-room__camera button:focus-visible { outline: 2px solid var(--mr-accent); outline-offset: 2px; }
+
+.moonlit-room__debug-toggle {
+  font: 600 9px/1 var(--mr-font) !important;
+  letter-spacing: .08em;
+  color: var(--mr-ink-2) !important;
+}
+
+.moonlit-room__debug-toggle[aria-pressed='true'] {
+  color: var(--mr-accent) !important;
+  border-color: color-mix(in srgb, #f0c98c 50%, transparent);
+}
+
+/* ── Panel below the room ───────────────────────────────────────────── */
+
+.moonlit-room__below {
+  display: none;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 0;
+  width: 100%;
+  background: linear-gradient(180deg, #10162c, #0c1024 40%);
+  border-top: 1px solid color-mix(in srgb, #9fb4e8 14%, transparent);
+}
+
+.moonlit-room__below[data-open='true'] {
+  display: flex;
+  /* Taller than the caption card on a phone; shrinks on short screens so
+     Option C only nudges when the leftover under the loft is tight. */
+  --mr-bust-h: min(252px, 30vh);
+}
+
+/* ── Portrait: sits to the left of the caption, never over the room ─── */
+
+.moonlit-room__portrait-layer {
+  position: relative;
+  flex: none;
+  left: auto;
+  bottom: auto;
+  /* Real 1199:1312 ratio; the bitmap stays inside the box so the caption card
+     can never cover the right shoulder. */
+  width: min(190px, 48%);
+  aspect-ratio: 1199 / 1312;
+  height: auto;
+  overflow: visible;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity .34s ease, transform .34s ease, visibility 0s linear .34s;
+  margin: 0 0 0 4px;
+}
+
+.moonlit-room__portrait-layer[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity .34s ease, transform .34s ease;
+}
+
+.moonlit-room__portrait-layer::before {
+  content: '';
+  position: absolute;
+  inset: -6% -12% 0 -12%;
+  z-index: -1;
+  border-radius: 50% 50% 0 0;
+  background: radial-gradient(ellipse at 46% 38%, rgba(150, 178, 255, .16), transparent 70%);
+  pointer-events: none;
+}
+
+.moonlit-room__portrait-layer img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom left;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 18px 26px rgba(4, 8, 20, .5));
+}
+
+/* ── Dialogue: in-flow, under the room ──────────────────────────────── */
+
+.moonlit-room__dialogue {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  max-width: none;
+  margin: 8px 10px 10px 0;
+  padding: 11px 14px 13px;
+  border-radius: 20px;
+  border: 1px solid var(--mr-line);
+  background: var(--mr-glass);
+  box-shadow: 0 18px 44px rgba(2, 5, 16, .52), inset 0 1px 0 rgba(214, 228, 255, .12);
+  backdrop-filter: blur(18px) saturate(116%);
+  -webkit-backdrop-filter: blur(18px) saturate(116%);
+  animation: mr-rise .24s cubic-bezier(.34, 1.3, .64, 1);
+  z-index: 3;
+}
+
+@keyframes mr-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.moonlit-room__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.moonlit-room__name {
+  margin-right: auto;
+  font: 600 13px/1.2 var(--mr-font);
+  letter-spacing: .14em;
+  color: var(--mr-accent);
+}
+
+.moonlit-room__close {
+  width: 28px;
+  height: 28px;
+  margin: -4px -3px -4px 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mr-ink-2);
+  cursor: pointer;
+}
+
+.moonlit-room__close:hover { background: color-mix(in srgb, #ffffff 10%, transparent); color: var(--mr-ink); }
+.moonlit-room__close:focus-visible { outline: 2px solid var(--mr-accent); outline-offset: 1px; }
+
+.moonlit-room__line {
+  margin: 0;
+  min-height: 2.6em;
+  max-height: 6.2em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 2px 2px 0;
+  font: 400 14px/1.55 var(--mr-font);
+  color: var(--mr-ink);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, #9fb4e8 38%, transparent) transparent;
+}
+
+.moonlit-room__line::-webkit-scrollbar { width: 4px; }
+.moonlit-room__line::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, #9fb4e8 38%, transparent);
+}
+
+/* Options live inside the caption card, above the line — not over the room. */
+.moonlit-room__options {
+  position: static;
+  display: flex;
+  /* v0.1.2 final: one vertical rail to the right of the portrait. */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 10px;
+}
+
+.moonlit-room__options button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #b9cdf5 30%, transparent);
+  background: color-mix(in srgb, #1b2440 82%, transparent);
+  color: var(--mr-ink);
+  font: 500 12.5px/1 var(--mr-font);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(2, 5, 16, .42);
+  backdrop-filter: blur(10px) saturate(112%);
+  -webkit-backdrop-filter: blur(10px) saturate(112%);
+  transition: background .18s, border-color .18s;
+}
+
+.moonlit-room__options button:hover { background: color-mix(in srgb, #303d63 86%, transparent); border-color: color-mix(in srgb, #b9cdf5 44%, transparent); }
+.moonlit-room__options button:focus-visible { outline: 2px solid var(--mr-accent); outline-offset: 2px; }
+.moonlit-room__options svg { width: 15px; height: 15px; flex: none; opacity: .85; }
+
+/* ── Fallback when the artwork cannot load ──────────────────────────── */
+
+.moonlit-room__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  align-content: center;
+  color: var(--mr-ink-2);
+  font: 400 13px/1.5 var(--mr-font);
+  background:
+    radial-gradient(circle at 62% 26%, rgba(120, 150, 235, .22), transparent 46%),
+    linear-gradient(160deg, #10152c, #0a0e1e);
+}
+
+.moonlit-room__fallback-orbit {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, #9fb4e8 40%, transparent);
+  box-shadow: 0 0 26px rgba(140, 170, 255, .28);
+}
+
+@media (min-width: 720px) {
+  .moonlit-room__below[data-open='true'] { --mr-bust-h: min(300px, 34vh); }
+  .moonlit-room__dialogue {
+    margin: 10px 14px 12px 0;
+    padding: 12px 16px 14px;
+  }
+  .moonlit-room__line { font-size: 14.5px; }
+  .moonlit-room__portrait-layer { width: min(210px, 52%); }
+}
+
+@media (max-width: 400px) {
+  .moonlit-room__dialogue { margin: 8px 8px 8px 0; padding: 10px 12px 12px; }
+  .moonlit-room__options { gap: 4px; }
+  .moonlit-room__options button { min-height: 36px; padding: 0 9px; font-size: 11.5px; gap: 4px; }
+  .moonlit-room__options svg { width: 13px; height: 13px; }
+  .moonlit-room__line { font-size: 13.5px; max-height: 5.8em; }
+  .moonlit-room__portrait-layer { width: min(160px, 46%); }
+}
+
+@media (max-height: 700px) {
+  .moonlit-room__below[data-open='true'] { --mr-bust-h: min(200px, 30vh); }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .moonlit-room__dialogue { background: var(--mr-pearl); }
+  .moonlit-room__hint,
+  .moonlit-room__camera button,
+  .moonlit-room__options button { background: #141a30; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .moonlit-room__dialogue { background: var(--mr-pearl); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .moonlit-room__hint,
+  .moonlit-room__camera button { background: #141a30; }
+  .moonlit-room__options button { background: #1a2038; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moonlit-room__dialogue,
+  .moonlit-room__hint,
+  .moonlit-room__sparkle,
+  .moonlit-room__marker,
+  .moonlit-room__rune[data-mood='headpat'] { animation: none; }
+  .moonlit-room__camera button,
+  .moonlit-room__options button { transition: none; }
+  .moonlit-room__portrait-layer,
+  .moonlit-room__portrait-layer[data-open='true'] { transition: none; transform: none; }
+}
+
+@media (forced-colors: active) {
+  .moonlit-room__dialogue,
+  .moonlit-room__camera button,
+  .moonlit-room__options button { border-color: CanvasText; }
+  .moonlit-room__portrait-layer img { filter: none; }
+  .moonlit-room__hotspot[data-active='true'] { outline: 2px solid Highlight; background: transparent; box-shadow: none; }
+}
+
+/* ── Floor swap (Owner request, 2026-11-23) ──
+   Two supplied bitmaps share one coordinate system; the image is remounted on
+   floor change so this short fade reads as a step between floors, not a reload. */
+.moonlit-room__art {
+  animation: moonlit-floor-fade 260ms cubic-bezier(.22, .61, .36, 1) both;
+}
+
+@keyframes moonlit-floor-fade {
+  from { opacity: .3; transform: scale(1.006); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moonlit-room__art { animation: none; }
+}

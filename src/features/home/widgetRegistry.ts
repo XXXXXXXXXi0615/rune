@@ -62,7 +62,7 @@ export const HOME_WIDGET_REGISTRY: Record<string, HomeWidgetDefinition> = {
   },
   'home-period': {
     id: 'home-period',
-    title: '生理週期',
+    title: 'Selene',
     placementZone: 'grid',
     supportedSizes: ['small', 'medium'] as HomeWidgetSize[],
     defaultSize: 'small' as HomeWidgetSize,
@@ -70,7 +70,7 @@ export const HOME_WIDGET_REGISTRY: Record<string, HomeWidgetDefinition> = {
     defaultW: 2, defaultH: 2,
     canHide: true,
     category: '健康',
-    description: '顯示生理週期與預測',
+    description: '輕輕記下身體的月相',
     icon: 'period',
   },
   'home-activity-heatmap': {

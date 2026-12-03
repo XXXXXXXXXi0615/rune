@@ -121,7 +121,7 @@ export function DailyCheckInWelcomePanel({ startCollapsed = false }: { startColl
     }
   };
 
-  const trackNode = <ol className="daily-checkin-welcome__track" aria-label="連續報備軌道" data-testid="checkin-streak-track">
+  const trackNode = <ol className="daily-checkin-welcome__track" aria-label="連續簽到軌道" data-testid="checkin-streak-track">
     {track.slots.map((slot) => (
       <li
         key={slot.index}
@@ -170,7 +170,7 @@ export function DailyCheckInWelcomePanel({ startCollapsed = false }: { startColl
     </> : <>
       <div className="daily-checkin-welcome__head">
         <span className="daily-checkin-welcome__medallion" aria-hidden="true">✦</span>
-        <span className="daily-checkin-welcome__head-copy"><span>DAILY CHECK-IN</span><h2 id="daily-checkin-welcome-title">今日報備</h2></span>
+        <span className="daily-checkin-welcome__head-copy"><span>DAILY CHECK-IN</span><h2 id="daily-checkin-welcome-title">今日簽到</h2></span>
       </div>
       {trackNode}
       <dl className="daily-checkin-welcome__metrics">
@@ -180,7 +180,7 @@ export function DailyCheckInWelcomePanel({ startCollapsed = false }: { startColl
       <p className="daily-checkin-welcome__reaction">{reaction}</p>
       {rewardNode}
       <div className="daily-checkin-welcome__actions">
-        <button type="button" className="is-primary" onClick={handleCheckIn}>報備</button>
+        <button type="button" className="is-primary" onClick={handleCheckIn}>簽到</button>
         <button type="button" className="is-quiet" onClick={() => { openDailyTide('checkin'); collapse(false); }}>查看紀錄</button>
         <button type="button" className="is-tertiary" onClick={() => collapse(true)}>今日不再顯示</button>
       </div>

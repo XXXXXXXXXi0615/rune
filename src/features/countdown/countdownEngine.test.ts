@@ -8,8 +8,25 @@ import {
   sortCountdownEvents,
   detectLocalTimezone,
   formatLocalDateKey,
+  parseCalendarDateKey,
   type CountdownEvent,
 } from './countdownEngine';
+
+describe('parseCalendarDateKey', () => {
+  it('accepts real leap days and rejects impossible rollover dates', () => {
+    expect(parseCalendarDateKey('2024-02-29')).toEqual({ y: 2024, m: 2, d: 29 });
+    expect(parseCalendarDateKey('2026-02-29')).toBeNull();
+    expect(parseCalendarDateKey('2026-02-30')).toBeNull();
+    expect(parseCalendarDateKey('2026-13-01')).toBeNull();
+    expect(parseCalendarDateKey('0000-01-01')).toBeNull();
+  });
+
+  it('requires the canonical zero-padded calendar key', () => {
+    expect(parseCalendarDateKey('2026-1-01')).toBeNull();
+    expect(parseCalendarDateKey('2026-01-1')).toBeNull();
+    expect(parseCalendarDateKey('2026-01-01')).toEqual({ y: 2026, m: 1, d: 1 });
+  });
+});
 
 /* ═══════════════════════════════════════════
    Helpers

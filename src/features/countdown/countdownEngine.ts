@@ -12,6 +12,12 @@
 
 export type CountdownDirection = 'until' | 'since' | 'auto';
 export type CountdownRecurrenceType = 'none' | 'monthly' | 'yearly';
+export type AnniversaryKind = 'anniversary' | 'birthday' | 'important-date';
+
+export interface AnniversaryIdentitySubject {
+  role: 'user' | 'agent';
+  identityId: string;
+}
 
 export interface CountdownRecurrence {
   type: CountdownRecurrenceType;
@@ -30,6 +36,11 @@ export interface CountdownEvent {
   direction: CountdownDirection;
 
   recurrence: CountdownRecurrence;
+
+  /** Optional anniversary-domain classification. Absent on pre-v2 records. */
+  kind?: AnniversaryKind;
+  /** Canonical identity references only; never inferred during hydration. */
+  subjects?: AnniversaryIdentitySubject[];
 
   /** When true, the target day itself counts as day 0 for until / day 1 for since. */
   includeTargetDay: boolean;
@@ -54,6 +65,8 @@ export interface CountdownEventDraft {
   timezone?: string;
   direction: CountdownDirection;
   recurrence: CountdownRecurrence;
+  kind?: AnniversaryKind;
+  subjects?: AnniversaryIdentitySubject[];
   includeTargetDay: boolean;
   showTime: boolean;
   colorToken?: string;
@@ -108,10 +121,29 @@ export function formatLocalDateKey(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-function parseTargetDate(targetAt: string): { y: number; m: number; d: number } | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(targetAt);
-  if (!m) return null;
-  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+export interface CalendarDateParts {
+  y: number;
+  m: number;
+  d: number;
+}
+
+/** Strict calendar-key validation. JavaScript date rollover is never accepted. */
+export function parseCalendarDateKey(dateKey: string): CalendarDateParts | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return null;
+  const parts = { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) };
+  if (parts.y < 1 || parts.m < 1 || parts.m > 12 || parts.d < 1 || parts.d > daysInMonth(parts.y, parts.m - 1)) return null;
+  return parts;
+}
+
+/** Convert a strict calendar key to local noon, avoiding DST midnight gaps. */
+export function localDateFromKey(dateKey: string): Date | null {
+  const parts = parseCalendarDateKey(dateKey);
+  if (!parts) return null;
+  const date = new Date(0);
+  date.setFullYear(parts.y, parts.m - 1, parts.d);
+  date.setHours(12, 0, 0, 0);
+  return date;
 }
 
 function isLeapYear(y: number): boolean {
@@ -120,12 +152,13 @@ function isLeapYear(y: number): boolean {
 
 function daysInMonth(y: number, mIdx: number): number {
   // mIdx: 0-based
-  return new Date(y, mIdx + 1, 0).getDate();
+  if (mIdx === 1) return isLeapYear(y) ? 29 : 28;
+  return [3, 5, 8, 10].includes(mIdx) ? 30 : 31;
 }
 
 /** Resolve the next occurrence on/after `from` (local calendar). */
 export function resolveNextOccurrence(targetAt: string, recurrence: CountdownRecurrence, from: Date): Date | null {
-  const parsed = parseTargetDate(targetAt);
+  const parsed = parseCalendarDateKey(targetAt);
   if (!parsed) return null;
   const { y, m, d } = parsed;
   const fromKey = startOfLocalDay(from);
@@ -169,7 +202,7 @@ export function resolveNextOccurrence(targetAt: string, recurrence: CountdownRec
 
 /** Resolve the most recent occurrence on/before `from` (local calendar). */
 export function resolvePreviousOccurrence(targetAt: string, recurrence: CountdownRecurrence, from: Date): Date | null {
-  const parsed = parseTargetDate(targetAt);
+  const parsed = parseCalendarDateKey(targetAt);
   if (!parsed) return null;
   const { y, m, d } = parsed;
   const fromKey = startOfLocalDay(from);
@@ -247,7 +280,7 @@ function dayCountForMode(mode: CountdownMode, rawDays: number, includeTargetDay:
 export function resolveCountdownDisplay(event: CountdownEvent, now: Date): CountdownDisplay {
   const today = startOfLocalDay(now);
   const todayKey = formatLocalDateKey(today);
-  const targetParsed = parseTargetDate(event.targetAt);
+  const targetParsed = parseCalendarDateKey(event.targetAt);
 
   if (!targetParsed) {
     return { mode: 'today', dayCount: 0, label: ZH.today, nextOccurrenceAt: todayKey };

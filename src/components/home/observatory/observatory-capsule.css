@@ -1,0 +1,176 @@
+/* ── Observatory Motion Capsule ────────────────────────────────────────────
+   Presentation-only port of `rune_observatory_motion` (11-state / 13.5s master)
+   into React + inline SVG + CSS transitions. No canvas, no animation library.
+
+   Design constraints honoured here:
+   - Durations/easings come from the canonical Rune motion tokens
+     (src/styles/tokens.css); no raw duration values are introduced.
+   - Colours come from the existing usage-surface tokens plus `--accent` and
+     `--clock-gold`, so the capsule keeps the warm Light and moonlit Dark
+     character of the rest of the header.
+   - The four-point star uses the reference ratio (inner = 19% of outer) and the
+     champagne seal uses the reference gold, re-expressed as SVG strokes.
+   - No looping/pulsing animation: the confirmed state is deliberately static.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* `display: contents` keeps the existing button's flex children exactly as they
+   were (glyph slot · label · status dot · time), so the current 3px gap, the
+   anti-clipping measurements and the header geometry are unchanged. */
+.obs-visual { display: contents; }
+
+.obs-host {
+  /* Ice moon blue — the Rune "lunar clarity" role, used for the observation
+     star so the capsule reads as a neutral instrument rather than a second
+     brand accent. The seal keeps the canonical amber-gold reward token, and the
+     capsule surface/border stay owned by the existing usage tokens. */
+  --obs-star: #3f6f9c;
+  --obs-star-bright: #4d86b8;
+  --obs-halo: #6fa8e7;
+  --obs-seal: var(--clock-gold, #9d692a);
+
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-theme='dark'] .obs-host {
+  --obs-star: #a9cff5;
+  --obs-star-bright: #cfe3f7;
+  --obs-halo: #6fa8e7;
+  --obs-seal: var(--clock-gold, #c9a86a);
+}
+
+.obs-glyph {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.obs-glyph__halo,
+.obs-glyph__star,
+.obs-glyph__orbit,
+.obs-glyph__seal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Soft halo — the SVG stand-in for the reference's radial glow. */
+.obs-glyph__halo {
+  fill: var(--obs-halo);
+  fill-opacity: .16;
+  transition:
+    fill-opacity var(--rune-motion-surface) ease,
+    transform var(--rune-motion-surface) var(--rune-spring-surface);
+}
+
+.obs-glyph__star {
+  fill: var(--obs-star);
+  opacity: .9;
+  transition:
+    transform var(--rune-motion-surface) var(--rune-spring-surface),
+    fill var(--rune-motion-standard) ease,
+    opacity var(--rune-motion-standard) ease;
+}
+
+.obs-glyph__orbit {
+  fill: none;
+  stroke: var(--obs-seal);
+  stroke-width: .5;
+  stroke-dasharray: 3 3;
+  opacity: 0;
+  transition:
+    opacity var(--rune-motion-standard) ease,
+    transform var(--rune-motion-surface) var(--rune-spring-surface);
+}
+
+.obs-glyph__seal {
+  fill: none;
+  stroke: var(--obs-seal);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0;
+  stroke-dashoffset: 100;
+  transition:
+    stroke-dashoffset 440ms var(--rune-spring-surface),
+    opacity 220ms ease;
+}
+
+/* Legacy status character: retained in textContent (the capsule's status text
+   contract has always carried it and its assertions depend on it) but visually
+   hidden, because the star glyph is the marker now. Standard visually-hidden
+   pattern — no layout box, no paint, still in `textContent`. */
+.obs-marker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Phase: PENDING — quiet resting star, no seal, no orbit ─────────────── */
+.obs-visual[data-phase='pending'] .obs-glyph__star { opacity: .92; }
+
+/* ── Phase: MORPH — Observation Star → Confirmation Morph ────────────────── */
+.obs-visual[data-phase='morph'] .obs-glyph__star {
+  transform: scale(1.16);
+  fill: var(--obs-star-bright);
+}
+.obs-visual[data-phase='morph'] .obs-glyph__halo {
+  fill-opacity: .32;
+  transform: scale(1.1);
+}
+
+/* ── Phase: SEAL — the one bright moment. The celestial seal sweeps in at full
+   strength as the star contracts; this is the only state where the seal is
+   prominent. ─────────────────────────────────────────────────────────────── */
+.obs-visual[data-phase='seal'] .obs-glyph__star {
+  transform: scale(.82);
+  fill: var(--obs-star-bright);
+}
+.obs-visual[data-phase='seal'] .obs-glyph__halo {
+  fill-opacity: .38;
+  transform: scale(1.26);
+}
+.obs-visual[data-phase='seal'] .obs-glyph__seal {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+.obs-visual[data-phase='seal'] .obs-glyph__orbit { opacity: .55; }
+
+/* ── Phase: CONFIRMED — the seal stays drawn but settles back to a restrained
+   echo, so the resting capsule reads as neutral glass. Deliberately static:
+   no looping pulse. ─────────────────────────────────────────────────────── */
+.obs-visual[data-phase='confirmed'] .obs-glyph__star {
+  transform: scale(1);
+  fill: var(--obs-star-bright);
+  opacity: 1;
+}
+.obs-visual[data-phase='confirmed'] .obs-glyph__halo { fill-opacity: .2; }
+.obs-visual[data-phase='confirmed'] .obs-glyph__seal {
+  stroke-dashoffset: 0;
+  opacity: .34;
+  transition:
+    stroke-dashoffset 440ms var(--rune-spring-surface),
+    opacity 520ms var(--rune-spring-surface);
+}
+.obs-visual[data-phase='confirmed'] .obs-glyph__orbit { opacity: .2; }
+
+/* Reduced motion: no transitions, and the end state is reached instantly
+   because `useObservatoryConfirmation` skips the transient phases entirely. */
+@media (prefers-reduced-motion: reduce) {
+  .obs-glyph__halo,
+  .obs-glyph__star,
+  .obs-glyph__orbit,
+  .obs-glyph__seal {
+    transition: none;
+  }
+}

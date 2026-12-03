@@ -48,7 +48,7 @@ export function PeriodHomeWidget({ size }: Props) {
       <button type="button" className="hwg-widget hwg-widget--period hwg-widget--small" onClick={handleClick}
         data-home-widget-state={hasData ? 'active' : 'empty'}
         data-home-widget-size="small"
-        aria-label="生理週期：尚無記錄">
+        aria-label="Selene：尚無記錄">
         <div className="hwg-period-empty">
           <span style={{ '--hwg-icon-color': 'var(--hwg-text-muted)', '--hwg-icon-tint': 'rgba(128,128,128,0.06)' } as React.CSSProperties}>
             <HomeWidgetIcon name="period" size="md" decorative />
@@ -65,7 +65,7 @@ export function PeriodHomeWidget({ size }: Props) {
       <button type="button" className="hwg-widget hwg-widget--period hwg-widget--small" onClick={handleClick}
         data-home-widget-state="active"
         data-home-widget-size="small"
-        aria-label={`生理週期：${phaseLabel}，第 ${snapshot.cycleDay} 天`}>
+        aria-label={`Selene：${phaseLabel}，第 ${snapshot.cycleDay} 天`}>
         <div className="hwg-period-small">
           <CycleRing pct={progressPct} color={phaseColor} />
           <div className="hwg-period-info">
@@ -85,7 +85,7 @@ export function PeriodHomeWidget({ size }: Props) {
     <button type="button" className="hwg-widget hwg-widget--period hwg-widget--medium" onClick={handleClick}
       data-home-widget-state="active"
       data-home-widget-size="medium"
-      aria-label={`生理週期：${phaseLabel}，點擊查看完整儀表板`}>
+      aria-label={`Selene：${phaseLabel}，點擊查看完整儀表板`}>
       <div className="hwg-period-medium">
         <div className="hwg-period-medium-left">
           <CycleRing pct={progressPct} color={phaseColor} />

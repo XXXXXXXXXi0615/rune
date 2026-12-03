@@ -6,6 +6,9 @@ import { useHomeClockStore } from '@/store/useHomeClockStore';
 
 type PillarPriority = 'year' | 'month' | 'day' | 'hour';
 
+/** Presentation-only pillar ordinal. The pillar values themselves are untouched. */
+const PILLAR_LABELS: Record<PillarPriority, string> = { year: '年', month: '月', day: '日', hour: '時' };
+
 function Pillar({ title, value, priority }: { title: string; value: FlowDayPillar; priority: PillarPriority }) {
   return (
     <div className="fdc-pillar-column" data-pillar={priority} aria-label={`${title}：${value.label}`}>
@@ -20,22 +23,43 @@ function Pillar({ title, value, priority }: { title: string; value: FlowDayPilla
           </div>
         </div>
       </div>
+      <span className="fdc-pillar-label" aria-hidden="true">{PILLAR_LABELS[priority]}</span>
     </div>
   );
+}
+
+const CN_NUMERALS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'] as const;
+const CN_WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'] as const;
+
+/** 1–31 → Chinese numeral, e.g. 10 → 十, 21 → 二十一. Presentation only. */
+function toChineseNumeral(value: number): string {
+  if (value <= 0) return CN_NUMERALS[0];
+  if (value < 10) return CN_NUMERALS[value];
+  if (value === 10) return '十';
+  if (value < 20) return `十${CN_NUMERALS[value - 10]}`;
+  const tens = Math.floor(value / 10);
+  const ones = value % 10;
+  return `${CN_NUMERALS[tens]}十${ones > 0 ? CN_NUMERALS[ones] : ''}`;
+}
+
+/** Cozy date line, e.g. 十月十日 · 週六. Presentation only — no calendar math. */
+function formatCozyDate(date: Date): string {
+  return `${toChineseNumeral(date.getMonth() + 1)}月${toChineseNumeral(date.getDate())}日 · ${CN_WEEKDAYS[date.getDay()]}`;
 }
 
 export function MoonGlassClock({ compact = false }: { compact?: boolean }) {
   const now = useNow('second');
   const language = useAppStore((state) => state.language);
   const settings = useHomeClockStore((state) => state.settings);
-  const locale = language === 'en' ? 'en' : 'zh-TW';
   const keys = getFlowDayBoundaryKeys(now);
   const model = useMemo(
     () => calculateFlowDayClock(now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [keys.year, keys.month, keys.day, keys.hour],
   );
-  const date = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const date = language === 'en'
+    ? new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+    : formatCozyDate(now);
 
   // Flow Day has one presentation contract in every locale: 00–23, no day period.
   const time = calendarDateTimeParts(now, model.timezone);

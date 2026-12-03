@@ -18,7 +18,6 @@ describe('Rune Pixel World', () => {
   it('derives every destination route from the canonical registry', () => {
     expect(resolveRuneWorldHotspots().map(({ moduleId, route }) => [moduleId, route])).toEqual([
       ['tidewatch', '/tidewatch'],
-      ['stash', '/stash'],
       ['moonlex', '/moonlex'],
       ['chat', '/chat'],
       ['music', '/music'],

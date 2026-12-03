@@ -85,10 +85,10 @@ test('hero controls and decoration keep distinct accessible responsibilities', a
   await expect(page.getByRole('button', { name:'調整首頁時鐘大小' })).toHaveCount(0);
   await expect(page.getByTestId('moon-glass-clock')).toHaveAttribute('data-home-clock-fixed', 'true');
   await expect(page.getByRole('button', { name:'編輯首頁' })).toHaveCount(1);
-  const tidebound = page.getByTestId('tidebound-orb');
-  await expect(tidebound).toHaveAttribute('aria-label', /TIDEBOUND/);
-  await expect(tidebound.locator('.tidebound-orb__mark')).toHaveCSS('display', 'none');
-  await tidebound.click(); await expect(page.getByTestId('tidebound-quick-panel')).toBeVisible(); await tidebound.click();
+  await expect(page.getByTestId('tidebound-orb')).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('tidebound:open-quick')));
+  await expect(page.getByTestId('tidebound-quick-panel')).toBeVisible();
+  await page.getByRole('button', { name: '關閉 TIDEBOUND 快捷面板' }).click();
   const decorativeContents = await page.locator('.home-view--apple-health').evaluate((home) => ({
     home: getComputedStyle(home, '::after').content,
     clock: getComputedStyle(home.querySelector('.home-fixed-clock-section')!, '::after').content,

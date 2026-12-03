@@ -20,7 +20,12 @@ interface RuneActorTestHarness {
   getReaction: () => { reaction: RuneActorSnapshot['reaction']; reactionFrame: number; pending: boolean };
 }
 
-export function RunePixelWorld() {
+interface RunePixelWorldProps {
+  /** Fired when a hotspot navigates, so a hosting overlay can close itself. */
+  onNavigate?: () => void;
+}
+
+export function RunePixelWorld({ onNavigate }: RunePixelWorldProps = {}) {
   const navigate = useNavigate();
   const now = useNow('minute');
   const daypart = deriveRuneWorldDaypart(now);
@@ -296,7 +301,10 @@ export function RunePixelWorld() {
                   onKeyDown={(event) => { if (event.key === 'Escape') setActiveId(null); }}
                   style={{ '--hotspot-x': hotspot.x, '--hotspot-y': hotspot.y } as React.CSSProperties}
                   aria-label={`前往${hotspot.label}`}
-                  onClick={() => navigate(hotspot.route)}
+                  onClick={() => {
+                    onNavigate?.();
+                    navigate(hotspot.route);
+                  }}
                 >
                   <span className="rune-world-hotspot__core" aria-hidden="true" />
                   {activeId === hotspot.id && <span className="rune-world-hotspot__label" data-pet-safe-region="interactive">{hotspot.label}</span>}

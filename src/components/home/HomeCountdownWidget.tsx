@@ -20,13 +20,23 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   type CountdownEvent,
-  resolveCountdownDisplay,
+  formatLocalDateKey,
   sortCountdownEvents,
 } from '@/features/countdown/countdownEngine';
+import {
+  selectAnniversariesToday,
+  selectAnniversaryProjection,
+} from '@/features/anniversary/anniversarySelectors';
 import { selectCountdownEvents, useCountdownStore } from '@/features/countdown/useCountdownStore';
 import { useNow } from '@/hooks/useNow';
 import { CountdownEditorSheet } from '@/components/countdown/CountdownEditorSheet';
 import { CountdownCover } from '@/components/countdown/countdownVisuals';
+import { useAppStore } from '@/store/useAppStore';
+import {
+  type HomeCountdownPresentation,
+  isAnniversaryCountdown,
+  resolveHomeCountdownPresentation,
+} from './homeCountdownPresentation';
 import './HomeCountdownWidget.css';
 
 /** Initial widget capacity — pinned events beyond this stay in Calendar only. */
@@ -59,15 +69,15 @@ function UnpinIcon() {
 }
 
 /* ── Detail content (shared by popover + sheet) ── */
-function DetailContent({ event, onClose, onEdit, onUnpin }: {
+function DetailContent({ event, presentation, onClose, onEdit, onUnpin }: {
   event: CountdownEvent;
+  presentation: HomeCountdownPresentation;
   onClose: () => void;
   onEdit: () => void;
   onUnpin: () => void;
 }) {
   const navigate = useNavigate();
-  const now = useNow('minute');
-  const display = useMemo(() => resolveCountdownDisplay(event, now), [event, now]);
+  const occurrenceLabel = presentation.occurrenceDate ?? '日期待確認';
 
   return (
     <div className="hcap-expansion" data-testid="countdown-expansion">
@@ -76,17 +86,17 @@ function DetailContent({ event, onClose, onEdit, onUnpin }: {
           <CountdownCover event={event} size={44} />
           <div>
             <strong>{event.title}</strong>
-            <small>{display.nextOccurrenceAt}{event.targetTime ? ` · ${event.targetTime}` : ''}</small>
+            <small>{occurrenceLabel}{event.targetTime ? ` · ${event.targetTime}` : ''}</small>
           </div>
         </div>
         <button type="button" className="hcap-expansion-close" onClick={onClose} aria-label="關閉">✕</button>
       </header>
 
       <div className="hcap-expansion-count">
-        <span className={`hcap-expansion-num mode-${display.mode}`}>
-          {display.mode === 'today' ? '今天' : display.dayCount}
+        <span className={`hcap-expansion-num mode-${presentation.mode}`}>
+          {presentation.mode === 'today' ? '今天' : presentation.dayCount ?? '待確認'}
         </span>
-        <span className="hcap-expansion-label">{display.label}</span>
+        <span className="hcap-expansion-label">{presentation.label}</span>
       </div>
 
       <div className="hcap-expansion-actions">
@@ -96,6 +106,19 @@ function DetailContent({ event, onClose, onEdit, onUnpin }: {
         <button type="button" className="hcap-expansion-btn" onClick={onUnpin}>
           <UnpinIcon /> 取消置頂
         </button>
+        {presentation.usesAnniversaryProjection && presentation.occurrenceDate && (
+          <button
+            type="button"
+            className="hcap-expansion-btn hcap-expansion-btn--secondary"
+            data-testid="countdown-anniversary-link"
+            onClick={() => {
+              onClose();
+              navigate(`/calendar?date=${presentation.occurrenceDate}&view=anniversary`);
+            }}
+          >
+            查看紀念日
+          </button>
+        )}
         <button type="button" className="hcap-expansion-btn hcap-expansion-btn--secondary" onClick={() => { onClose(); navigate('/calendar?tab=countdowns'); }}>
           查看全部倒數
         </button>
@@ -105,8 +128,9 @@ function DetailContent({ event, onClose, onEdit, onUnpin }: {
 }
 
 /* ── Desktop popover, anchored to the row that opened it ── */
-function CountdownPopover({ event, anchor, onClose, onEdit, onUnpin }: {
+function CountdownPopover({ event, presentation, anchor, onClose, onEdit, onUnpin }: {
   event: CountdownEvent;
+  presentation: HomeCountdownPresentation;
   anchor: HTMLElement | null;
   onClose: () => void;
   onEdit: () => void;
@@ -138,7 +162,7 @@ function CountdownPopover({ event, anchor, onClose, onEdit, onUnpin }: {
         aria-label="倒數詳情"
         data-testid="countdown-popover"
       >
-        <DetailContent event={event} onClose={onClose} onEdit={onEdit} onUnpin={onUnpin} />
+        <DetailContent event={event} presentation={presentation} onClose={onClose} onEdit={onEdit} onUnpin={onUnpin} />
       </div>
     </div>,
     document.body,
@@ -146,8 +170,9 @@ function CountdownPopover({ event, anchor, onClose, onEdit, onUnpin }: {
 }
 
 /* ── Mobile bottom sheet ── */
-function CountdownBottomSheet({ event, onClose, onEdit, onUnpin }: {
+function CountdownBottomSheet({ event, presentation, onClose, onEdit, onUnpin }: {
   event: CountdownEvent;
+  presentation: HomeCountdownPresentation;
   onClose: () => void;
   onEdit: () => void;
   onUnpin: () => void;
@@ -171,7 +196,7 @@ function CountdownBottomSheet({ event, onClose, onEdit, onUnpin }: {
         aria-label="倒數詳情"
         data-testid="countdown-sheet"
       >
-        <DetailContent event={event} onClose={onClose} onEdit={onEdit} onUnpin={onUnpin} />
+        <DetailContent event={event} presentation={presentation} onClose={onClose} onEdit={onEdit} onUnpin={onUnpin} />
       </div>
     </div>,
     document.body,
@@ -183,6 +208,29 @@ export function HomeCountdownWidget() {
   const now = useNow('minute');
   const events = useCountdownStore(selectCountdownEvents);
   const togglePinnedToHome = useCountdownStore((s) => s.togglePinnedToHome);
+  const userIdentityId = useAppStore((s) => s.auth.localIdentity?.profileId);
+  const agentIdentityId = useAppStore((s) => s.partner.id);
+
+  const identityDirectory = useMemo(() => [
+    ...(userIdentityId ? [{ role: 'user' as const, identityId: userIdentityId, status: 'active' as const }] : []),
+    ...(agentIdentityId ? [{ role: 'agent' as const, identityId: agentIdentityId, status: 'active' as const }] : []),
+  ], [agentIdentityId, userIdentityId]);
+
+  const anniversaryProjections = useMemo(() => selectAnniversaryProjection({
+    asOfDate: formatLocalDateKey(now),
+    countdownEvents: events.filter(isAnniversaryCountdown),
+    identityDirectory,
+  }), [events, identityDirectory, now]);
+  const projectionByEventId = useMemo(
+    () => new Map(anniversaryProjections
+      .filter((projection) => projection.source === 'countdown-event')
+      .map((projection) => [projection.eventId, projection] as const)),
+    [anniversaryProjections],
+  );
+  const anniversariesToday = useMemo(
+    () => new Set(selectAnniversariesToday(anniversaryProjections).map((projection) => projection.eventId)),
+    [anniversaryProjections],
+  );
 
   const [detail, setDetail] = useState<{ id: string; anchor: HTMLElement | null } | null>(null);
   const [editing, setEditing] = useState<CountdownEvent | null>(null);
@@ -199,18 +247,30 @@ export function HomeCountdownWidget() {
     [events, now],
   );
 
-  const closeDetail = useCallback(() => setDetail(null), []);
+  const closeDetail = useCallback(() => {
+    const trigger = detail?.anchor;
+    setDetail(null);
+    if (trigger) {
+      requestAnimationFrame(() => {
+        if (trigger.isConnected) trigger.focus();
+      });
+    }
+  }, [detail]);
 
   // Nothing pinned — the widget is absent instead of showing an empty card.
   if (pinned.length === 0) return null;
 
   const active = detail ? pinned.find((event) => event.id === detail.id) ?? null : null;
+  const activePresentation = active
+    ? resolveHomeCountdownPresentation(active, projectionByEventId.get(active.id) ?? null, now)
+    : null;
 
   return (
     <>
       <ul className="hcap-list" data-testid="home-countdown-widget" data-pinned-count={pinned.length}>
         {pinned.map((event) => {
-          const display = resolveCountdownDisplay(event, now);
+          const projection = projectionByEventId.get(event.id) ?? null;
+          const display = resolveHomeCountdownPresentation(event, projection, now);
           const isActive = detail?.id === event.id;
           return (
             <li
@@ -218,6 +278,10 @@ export function HomeCountdownWidget() {
               className={`hcap-item mode-${display.mode}${isActive ? ' is-active' : ''}`}
               data-event-id={event.id}
               data-mode={display.mode}
+              data-anniversary-projection={display.usesAnniversaryProjection ? 'true' : 'false'}
+              data-anniversary-today={anniversariesToday.has(event.id) ? 'true' : 'false'}
+              data-projection-calculability={display.calculability}
+              data-projection-issues={display.issues.join(',')}
             >
               <button
                 type="button"
@@ -230,7 +294,7 @@ export function HomeCountdownWidget() {
                 <span className="hcap-item-meta">
                   <strong>{event.title}</strong>
                   <small>
-                    {display.nextOccurrenceAt}
+                    {display.occurrenceDate ?? '日期待確認'}
                     {event.targetTime ? ` · ${event.targetTime}` : ''}
                     {' · '}{display.label}
                   </small>
@@ -238,7 +302,9 @@ export function HomeCountdownWidget() {
                 <span className="hcap-item-count">
                   {display.mode === 'today'
                     ? <b className="hcap-item-today">今天</b>
-                    : <><b>{display.dayCount}</b><i>{display.mode === 'elapsed' ? '天' : '天'}</i></>}
+                    : display.dayCount == null
+                      ? <b className="hcap-item-partial">待確認</b>
+                      : <><b>{display.dayCount}</b><i>天</i></>}
                   <ChevronRight />
                 </span>
               </button>
@@ -247,18 +313,20 @@ export function HomeCountdownWidget() {
         })}
       </ul>
 
-      {active && !isMobile && (
+      {active && activePresentation && !isMobile && (
         <CountdownPopover
           event={active}
+          presentation={activePresentation}
           anchor={detail?.anchor ?? null}
           onClose={closeDetail}
           onEdit={() => { setEditing(active); closeDetail(); }}
           onUnpin={() => { togglePinnedToHome(active.id); closeDetail(); }}
         />
       )}
-      {active && isMobile && (
+      {active && activePresentation && isMobile && (
         <CountdownBottomSheet
           event={active}
+          presentation={activePresentation}
           onClose={closeDetail}
           onEdit={() => { setEditing(active); closeDetail(); }}
           onUnpin={() => { togglePinnedToHome(active.id); closeDetail(); }}

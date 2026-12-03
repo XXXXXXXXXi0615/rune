@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore, selectPartnerDisplayName } from '@/store/useAppStore';
 import { resolveActiveProvider } from '@/ai/providerRuntime';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import type { HomeWidgetSize } from '@/features/home/types';
 import { HomeWidgetEmptyState } from './HomeWidgetEmptyState';
 import { HomeWidgetIcon } from './HomeWidgetIcon';
@@ -54,6 +55,7 @@ const avatarColor = partner.avatarColor || 'char';
             initial={partner.avatarInitial || fallbackInitial}
             color={avatarColor}
             size={size === 'small' ? 40 : 52}
+            frameFor={frameSubjectForPartner(partner)}
           />
           <span className="lunaris-status-paper__dot" />
         </div>

@@ -1,0 +1,27 @@
+{
+  "owner": "MoonlitRoom",
+  "source": "Owner supplied Rune Moonlit Loft production artwork (2026-11-15)",
+  "file": "moonlit-loft.jpg",
+  "width": 1500,
+  "height": 1049,
+  "geometry": "Normalized scene coordinates: Rune anchor is a fraction of the room bitmap, independent of viewport size",
+  "runeActor": "../rune-world/actors/rune/v0.1/character-rune-idle-4dir.runtime.png",
+  "portrait": {
+    "file": "portrait/rune-dazed-pajamas.png",
+    "state": "neutral",
+    "width": 1199,
+    "height": 1312,
+    "alpha": true,
+    "source": "Owner-supplied second Rune PNG (dazed pajamas), de-matted from a solid black backdrop",
+    "sha256": "ed6944744c39fef09f20dddaf4d6103b80e54b6bc2d21e3eba4a6bbcbd498221",
+    "alphaStats": { "transparent": 0.4159, "opaque": 0.5828, "partial": 0.00123 },
+    "fallbackStates": ["talking", "headpat"],
+    "previous": {
+      "file": "portrait/rune-neutral.png",
+      "sha256": "9612aba821001005a403d1ab21f45d70f992c67de5f0d7a1af1195eddfe445d8",
+      "note": "v0.1.2 first-pass portrait, kept on disk for rollback; not referenced by the component"
+    },
+    "notes": "Only this neutral asset is approved. talking/headpat reuse it and are labelled data-portrait-asset=dazed-pajamas; no expression set exists yet. Alpha verification: docs/reports/evidence/moonlit-room-v012/portrait-alpha-verification.json"
+  },
+  "notes": "Original JPEG kept byte-identical; no recompression. Old world map art (rune-world/day.png, night.png) is untouched and remains the rollback surface."
+}

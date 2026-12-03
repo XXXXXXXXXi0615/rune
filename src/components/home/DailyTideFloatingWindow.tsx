@@ -1,65 +1,88 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckInYearHeatmap } from '@/components/home/CheckInYearHeatmap';
+import { t } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useCheckInStore } from '@/features/tideclock/useCheckInStore';
 import { useTideRailStore, type TideRailTab } from '@/store/useTideRailStore';
 import { HydrationTabContent } from '@/components/home/HydrationTabContent';
-import { DailyMoodBar } from '@/components/home/DailyMoodBar';
+import { DailyMoodBar, type MoodLeaveGuard } from '@/components/home/DailyMoodBar';
 import { UsageStatusContent } from '@/components/usage/UsageControlPanel';
 import '@/styles/dailytide.css';
-import { getMonthlyAttendance, selectLatestMissedDate } from '@/features/tideclock/tideclockEngine';
-import { buildCheckInCopy } from '@/features/tideclock/checkInCopy';
-import { buildMissedConsequenceCopy, shouldPresentMissedConsequence } from '@/features/tideclock/checkInConsequence';
+import '@/styles/response-protocol.css';
+import { LayoutGroup, motion, animate, useMotionValue, useReducedMotion } from 'framer-motion';
+import { RuneGlassSurface } from '@/components/ui/rune/RuneGlassSurface';
+import { PROTOCOL_SPRING, RESPONSE_COPY } from '@/features/home/responseProtocol';
 import { useCheckInReconcile } from '@/features/tideclock/useCheckInReconcile';
-import { ritualMarkVariant } from '@/features/home/dailyRitualPresentation';
+import { toLocalDateString } from '@/utils/date';
+import { deriveCheckInDayPresentation } from '@/features/tideclock/checkInDayPresentation';
 import {
   DEFAULT_WINDOW_WIDTH,
   KEYBOARD_RESIZE_STEP,
   KEYBOARD_RESIZE_STEP_LARGE,
-  clampMaxHeight,
-  clampWidth,
+  clampGeometry,
   defaultMaxHeightFor,
-  parseGeometry,
+  resizeGeometry,
   serializeGeometry,
+  supportsFreeWindowViewport,
   type WindowGeometry,
-  type WindowSize,
 } from '@/features/home/windowGeometry';
-import { useAppDialogBehavior } from '@/components/ui/AppPrimitives';
-import { toLocalDateString } from '@/utils/date';
+import { dailyStatusAnchoredStyle, measureDailyStatusAnchor } from '@/features/home/dailyStatusShell';
 
-/* ── Persistent geometry ──
-   One key, one writer. Payload: { x, y, width?, maxHeight? }; legacy { x, y }
-   payloads stay readable and a missing size falls back to the defaults. */
-const POS_KEY = 'lunartide-daily-tide-window-position';
+/* ── Desktop window geometry runtime (Daily Status Phase C / D) ──
+   TodayStatusFloat stays the single runtime geometry owner: `mode` selects the
+   presentation, `anchorBox` owns anchored placement and `freeGeometry` owns the
+   free-window box. `lunartide-daily-tide-window-position` remains the only key
+   and `commitWindowGeometry()` the only writer; anchored mode never touches it.
+   Phase D adds the bottom-right corner resize grip on that same owner: one
+   free-mode gesture runtime serves both the move grip and the resize grip, and
+   the box maths stays in `windowGeometry.ts` (`clampGeometry` / `resizeGeometry`). */
+const WINDOW_GEOMETRY_KEY = 'lunartide-daily-tide-window-position';
+/** Presentation breakpoint (mobile bottom sheet below it). */
+const MOBILE_BREAKPOINT = 600;
+const DAILY_STATUS_LABEL = '今日狀態';
+/** An anchored press only becomes a resize once the pointer clears this many pixels;
+    below it the gesture stays a click, so Anchored is never left by accident. */
+const RESIZE_ACTIVATION_THRESHOLD = 4;
+const MotionRuneGlassSurface = motion.create(RuneGlassSurface);
 
-function currentViewport() {
-  return { width: window.innerWidth, height: window.innerHeight };
+type WindowMode = 'anchored' | 'free';
+
+/** Free-mode gestures: the top grip moves the window, the corner grip resizes it. */
+type WindowGestureKind = 'move' | 'resize';
+
+interface WindowGestureSession {
+  kind: WindowGestureKind;
+  pointerId: number;
+  handle: HTMLElement;
+  startX: number;
+  startY: number;
+  /** Geometry at pointerdown — every cancel path restores exactly this box. */
+  snapshot: WindowGeometry;
+  /** Latest clamped box; only a completed gesture commits it. */
+  geometry: WindowGeometry;
+  /** Presentation the gesture started in; an anchored start cancels back to Anchored. */
+  origin: WindowMode;
+  /** Free geometry at pointerdown, restored verbatim by every cancellation path. */
+  restore: WindowGeometry | null;
+  /** True once the gesture owns the free box (free start, or an activated anchored start). */
+  promoted: boolean;
+  /** Kind-specific projection, always resolved from the pointerdown snapshot. */
+  project: (
+    session: WindowGestureSession,
+    moveEvent: PointerEvent,
+    viewport: { width: number; height: number },
+  ) => WindowGeometry;
 }
 
-function loadGeometry(): WindowGeometry | null {
+/** The single geometry writer. Only a completed free-window drag calls it. */
+function commitWindowGeometry(geometry: WindowGeometry): void {
   try {
-    return parseGeometry(localStorage.getItem(POS_KEY), currentViewport());
-  } catch { /* noop */ }
-  return null;
-}
-
-function persistGeometry(geometry: WindowGeometry) {
-  try { localStorage.setItem(POS_KEY, serializeGeometry(geometry)); } catch { /* noop */ }
-}
-
-/* ── Clamp to viewport ── */
-function clamp(v: number, min: number, max: number) { return Math.min(max, Math.max(min, v)); }
-
-/* ── Desktop window geometry ──
-   640px is the default desktop width (mirrored in .dt-window CSS); the height
-   is content-driven, so clamp/drag/resize math measures the live element instead
-   of assuming a fixed box. The user's maxHeight is a cap, never a fixed height. */
-function desktopWidth(vw: number) { return Math.min(DEFAULT_WINDOW_WIDTH, vw - 32); }
-
-/** Default desktop placement in the viewport's right gutter. */
-function defaultPanelPosition(size: { width: number; height: number }) {
-  const vw = window.innerWidth;
-  const flushRight = vw - size.width - 24;
-  return { x: clamp(flushRight, 12, Math.max(12, vw - size.width - 12)), y: 80 };
+    window.localStorage.setItem(WINDOW_GEOMETRY_KEY, serializeGeometry(geometry));
+  } catch {
+    // Persistence is best-effort (private mode / quota); the live window keeps its box.
+  }
 }
 
 /* ── SVG Icons ── */
@@ -79,28 +102,53 @@ function HeatmapIcon(props: React.SVGProps<SVGSVGElement>) {
 
 function CheckInIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <rect x="2" y="3" width="20" height="18" rx="3" />
-      <path d="M2 9h20" />
-      <circle cx="18" cy="15" r="3" />
-      <path d="M17 15l1 1 2-2" strokeWidth="1.5" />
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M9 5H6.8A1.8 1.8 0 0 0 5 6.8v12.4A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.8-1.8V17" />
+      <rect x="8.5" y="3" width="7" height="4" rx="1.5" />
+      <path d="m10 14 2 2 5-5" />
+    </svg>
+  );
+}
+
+function StreakIcon(props: React.SVGProps<SVGSVGElement>) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d="M13.5 2.8c.7 4-2.8 5.1-2 8.2.4 1.4 1.6 2.1 2.9 1.6 1.6-.7 2-2.8 1.2-4.2 3.2 1.8 5.4 5 4.3 8.7A8 8 0 0 1 4.3 16c-.6-3.5 1.2-6.7 4.4-8.9-.2 2.7.8 4 2 4.5-.9-3.8.4-6.9 2.8-8.8Z" /></svg>;
+}
+
+function MoodIcon(props: React.SVGProps<SVGSVGElement>) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d="M12 3.2c3.8 4.4 7 7.7 7 11.1a7 7 0 0 1-14 0c0-3.4 3.2-6.7 7-11.1Z" /><path d="M9 15c1.8 1.4 4.2 1.4 6 0" /></svg>;
+}
+
+
+function ClockIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <circle cx="12" cy="12" r="8.25" />
+      <path d="M12 7.5V12l3.2 1.8" />
     </svg>
   );
 }
 
 function WaterIcon(props: React.SVGProps<SVGSVGElement>) {
-  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 2.7c3.2 3.9 6 7.2 6 10.3a6 6 0 1 1-12 0c0-3.1 2.8-6.4 6-10.3z" /></svg>;
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d="M12 2.7c3.2 3.9 6 7.2 6 10.3a6 6 0 1 1-12 0c0-3.1 2.8-6.4 6-10.3z" /></svg>;
 }
 
-/* ── Rune Terminal chrome (presentation only: identity label + static scanlines) ── */
-function TerminalChrome() {
+function MoonClockIcon(props: React.SVGProps<SVGSVGElement>) {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d="M12.6 3.1a8.5 8.5 0 1 0 8.3 10.6A7 7 0 0 1 12.6 3.1Z" /><circle cx="16.5" cy="15.5" r="4.5" /><path d="M16.5 13v2.8l1.8 1" /></svg>;
+}
+
+/* Phase D: the minimal double-diagonal corner grip — strokes only, never a filled button. */
+function ResizeCornerIcon() {
   return (
-    <div className="dt-term-chrome" aria-hidden="true">
-      <span className="dt-term-chrome__led" />
-      <span className="dt-term-chrome__name">RUNE STATUS</span>
-      <span className="dt-term-chrome__log">DAILY LOG</span>
-    </div>
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+      <line x1="9.5" y1="22" x2="22" y2="9.5" />
+      <line x1="16" y1="22" x2="22" y2="16" />
+    </svg>
   );
+}
+
+/* Mobile retains its existing compact identity decoration. */
+function TerminalChrome() {
+  return <div className="dt-term-chrome"><span className="dt-term-chrome__title"><span className="dt-term-chrome__led" /><span className="dt-term-chrome__name">RUNE STATUS</span><span className="dt-term-chrome__log">DAILY LOG</span></span></div>;
 }
 
 function TerminalScanlines() {
@@ -108,34 +156,23 @@ function TerminalScanlines() {
 }
 
 /* ── Check-in Tab (month heatmap + streak + receipt) ── */
-function CheckInTabContent() {
-  const getTodayStatus = useCheckInStore((s) => s.getTodayStatus);
+export function CheckInTabContent({ leaveGuard, compact = false, onDetailsChange }: {
+  leaveGuard: MoodLeaveGuard;
+  compact?: boolean;
+  onDetailsChange?: (expanded: boolean) => void;
+}) {
   const getCurrentPerfectStreak = useCheckInStore((s) => s.getCurrentPerfectStreak);
   const records = useCheckInStore((s) => s.records);
   const clockIn = useCheckInStore((s) => s.clockIn);
-  const todayRecord = getTodayStatus();
-  const isDone = !!todayRecord;
+  const now = new Date();
+  const todayPresentation = deriveCheckInDayPresentation(records, now);
+  const todayRecord = todayPresentation.record;
+  const isDone = todayPresentation.reported;
   const streak = getCurrentPerfectStreak();
-  const monthly = getMonthlyAttendance(records);
-  const monthlyChecked = Object.values(monthly).filter((s) => s === 'completed' || s === 'late').length;
-  const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
-
   const [reporting, setReporting] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const acknowledgeMissedConsequence = useCheckInStore((s) => s.acknowledgeMissedConsequence);
-  const acknowledgedMissedDate = useCheckInStore((s) => s.acknowledgedMissedDate);
-  // One presentation decision per panel entry — shown once per unacknowledged missed day.
-  const [consequenceDate] = useState<string | null>(() => {
-    const latest = selectLatestMissedDate(records);
-    return shouldPresentMissedConsequence({ latestMissedDate: latest, acknowledgedMissedDate, hasTodayRecord: isDone }) ? latest : null;
-  });
-  const [consequenceClosed, setConsequenceClosed] = useState(false);
-  useEffect(() => {
-    if (consequenceDate) acknowledgeMissedConsequence(consequenceDate);
-  }, [consequenceDate, acknowledgeMissedConsequence]);
-  const consequenceCopy = consequenceDate ? buildMissedConsequenceCopy(consequenceDate) : null;
-  const showConsequence = consequenceCopy !== null && !consequenceClosed && !isDone;
-
+  const [moodExpanded, setMoodExpanded] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(!compact);
   const handleReport = useCallback(() => {
     if (isDone || reporting) return;
     setReporting(true);
@@ -146,271 +183,95 @@ function CheckInTabContent() {
     }
   }, [isDone, reporting, clockIn]);
 
-  const now = new Date();
-  const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const todayDay = now.getDate();
+  const todayKey = toLocalDateString(now);
+  const moodDateKey = selectedDate ?? todayKey;
+  // The monthly fraction/progress and missed-day count were removed: the selected
+  // month grid is now the only date summary, with no second counting rule.
+  // Canonical perfect streak walks backward from today (or yesterday until today's
+  // report), excluding makeup_required and makeupReason records; no new counter.
+  const streakRule = '連續簽到：從今天往前計算；今天尚未簽到時從昨天起算，補報不計入。';
+  const runeLine = isDone
+    ? '收到。今天的簽到已經存入紀錄。'
+    : '今天尚未建立簽到紀錄。';
 
-  const monthDays: (number | null)[] = [];
-  const firstDay = new Date(year, month, 1).getDay();
-  for (let i = 0; i < firstDay; i++) monthDays.push(null);
-  for (let d = 1; d <= daysInMonth; d++) monthDays.push(d);
-
-  const monthTitle = `${year} 年 ${month + 1} 月`;
-
-  const missedDays: string[] = [];
-  for (let d = 1; d < todayDay; d++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const status = monthly[dateStr];
-    if (!status || status === 'makeup_required') missedDays.push(dateStr);
-  }
-  const missedCount = missedDays.length;
-
-  const dynamicCopy = buildCheckInCopy({
-    monthly,
-    isDoneToday: isDone,
-    isTodayLate: !!todayRecord?.isLate,
-    missedDays,
-    now,
-  });
 
   return (
-    <div className="dt-dock-content dt-checkin-content">
-      {isDone && todayRecord ? (
-        <div className="dt-status-summary" data-testid="report-today-result">
-          <strong>✓ 今日已報備</strong>
-          <time>{todayRecord.clockInAt ? `${String(new Date(todayRecord.clockInAt).getHours()).padStart(2, '0')}:${String(new Date(todayRecord.clockInAt).getMinutes()).padStart(2, '0')}` : '--:--'}</time>
-          <span data-testid="report-streak">連續 {Math.max(streak, isDone ? 1 : 0)} 天</span>
+    <LayoutGroup id="response-calendar"><div className="dt-dock-content dt-checkin-content rp-content" data-mood-focus={moodExpanded} data-details-expanded={detailsExpanded}>
+      <section className="dt-status-overview" data-testid="status-overview" hidden={compact && detailsExpanded}>
+        <div className="dt-status-summary" data-testid={isDone && todayRecord ? 'report-today-result' : 'report-today-pending'} aria-label={isDone ? RESPONSE_COPY.done : RESPONSE_COPY.pending}>
+          <motion.strong key={isDone ? 'done' : 'pending'} initial={{ opacity: .5 }} animate={{ opacity: 1 }} transition={PROTOCOL_SPRING}><CheckInIcon />{isDone ? RESPONSE_COPY.shortDone : RESPONSE_COPY.shortPending}</motion.strong>
+          <time><small>{isDone ? RESPONSE_COPY.time : RESPONSE_COPY.now}</small>{todayPresentation.timeLabel}</time>
+          <span data-testid="report-streak" aria-label={`${RESPONSE_COPY.streak} ${streak} 天`} title={streakRule}><StreakIcon />連續 {streak} 天</span>
         </div>
-      ) : (
-        <div className="dt-status-summary" data-testid="report-today-pending">
-          <strong>今日未報備</strong><time>{timeStr}</time><span data-testid="report-streak">連續 {Math.max(streak, isDone ? 1 : 0)} 天</span>
-          <button type="button" className="dt-report-btn" onClick={handleReport} disabled={reporting} data-testid="report-action">{reporting ? '報備中…' : '報備'}</button>
+        {!isDone && <button type="button" className="dt-report-btn dt-status-overview__action" aria-label={RESPONSE_COPY.action} title={RESPONSE_COPY.action} onClick={handleReport} disabled={reporting} data-testid="report-action"><CheckInIcon />{reporting ? RESPONSE_COPY.submitting : '簽到'}</button>}
+        <div className="rp-rune-copy" aria-live="polite">
+          <p>{runeLine}</p>
         </div>
-      )}
-      {showConsequence && consequenceCopy && (
-        <div className="dt-consequence" data-testid="checkin-consequence" role="status">
-          <button
-            type="button"
-            className="dt-consequence__close"
-            data-testid="checkin-consequence-close"
-            aria-label="關閉漏簽提醒"
-            onClick={() => setConsequenceClosed(true)}
-          >×</button>
-          <div className="dt-consequence__head">
-            <span className="dt-consequence__mark" aria-hidden="true">×</span>
-            <strong>{consequenceCopy.label}</strong>
-          </div>
-          <p className="dt-consequence__voice">{consequenceCopy.voice}</p>
-          <small className="dt-consequence__hint">{consequenceCopy.hint}</small>
-        </div>
-      )}
-
-      <div className="dt-panel-section">
-        <div className="dt-calendar-head">
-          <div className="dt-panel-section-title dt-panel-month-title">{monthTitle}</div>
-          <div className="dt-calendar-metrics" data-testid="report-stats">
-            <span data-testid="report-monthly">本月 {monthlyChecked} 次</span>
-            <span data-testid="report-missed">漏簽 {missedCount} 天</span>
-          </div>
-        </div>
-        {selectedDate && (() => {
-          const selected = records.find((record) => record.kind === 'clock_in' && record.date === selectedDate);
-          const status = monthly[selectedDate];
-          const isSelectedToday = selectedDate === `${year}-${String(month + 1).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`;
-          const selectedTime = selected?.clockInAt
-            ? `${String(new Date(selected.clockInAt).getHours()).padStart(2, '0')}:${String(new Date(selected.clockInAt).getMinutes()).padStart(2, '0')}`
-            : '--:--';
-          const selectedStatus = isSelectedToday
-            ? status === 'late' ? '遲到' : status === 'completed' ? '已報備' : '未報備'
-            : status === 'late' ? '遲到'
-            : status === 'completed' ? '準時'
-            : selectedDate > `${year}-${String(month + 1).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}` ? '尚未到來' : '漏簽';
-          return <div className="dt-calendar-selection" data-testid="report-selected-date" aria-live="polite"><strong>{isSelectedToday ? '今天' : selectedDate}</strong><time>{selectedTime}</time><span>{selectedStatus}</span></div>;
-        })()}
-        <div className="dt-honeycomb-heatmap" data-testid="report-calendar" aria-label={`${monthTitle}報備熱力圖`}>
-          <div className="dt-honeycomb-weekdays" aria-hidden="true">
-            {['日', '一', '二', '三', '四', '五', '六'].map((w) => (
-              <div key={w} className="dt-calendar-weekday">{w}</div>
-            ))}
-          </div>
-          {Array.from({ length: Math.ceil(monthDays.length / 7) }, (_, week) => (
-            <div className="dt-honeycomb-week" key={week} data-week={week}>
-              {monthDays.slice(week * 7, week * 7 + 7).map((d, weekday) => {
-            const i = week * 7 + weekday;
-            if (d === null) return <div key={`e${i}`} className="dt-calendar-cell dt-calendar-cell--empty" />;
-            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            const status = monthly[dateStr];
-            const isToday = d === todayDay;
-            const isLate = status === 'late';
-            const isChecked = status === 'completed' || isLate;
-            const isMissed = status === 'makeup_required';
-            return (
-              <CalendarCell
-                key={dateStr}
-                day={d}
-                dateKey={dateStr}
-                isToday={isToday}
-                selected={selectedDate === dateStr}
-                onSelect={() => setSelectedDate(dateStr)}
-                isChecked={isChecked}
-                isLate={isLate}
-                isMissed={isMissed}
-                isFuture={d > todayDay}
-              />
-            );
-              })}
-            </div>
-          ))}
-        </div>
-        <div className="dt-calendar-legend" aria-label="圖例">
-          <span className="dt-legend-item">
-            <svg className="dt-legend-svg" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-              <circle cx="7" cy="7" r="5" fill="none" stroke="var(--teal)" strokeWidth="1.4" />
-            </svg>
-            今天
-          </span>
-          <span className="dt-legend-item">
-            <svg className="dt-legend-svg" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" fill="none" stroke="var(--dt-term-ok, var(--red-mark))" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-            已報備
-          </span>
-          <span className="dt-legend-item">
-            <svg className="dt-legend-svg" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-              <line x1="3" y1="3" x2="11" y2="11" stroke="var(--red-mark)" strokeWidth="1.4" strokeLinecap="round" />
-              <line x1="11" y1="3" x2="3" y2="11" stroke="var(--red-mark)" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-            漏簽
-          </span>
-        </div>
-      </div>
-      {!isDone && <div className="dt-panel-copy" data-testid="report-note" aria-live="polite">{dynamicCopy}</div>}
-      <DailyMoodBar dateKey={selectedDate ?? toLocalDateString(now)} todayKey={toLocalDateString(now)} />
-    </div>
-  );
-}
-
-/** Month heatmap date button; the canonical status and accessible date stay intact. */
-function CalendarCell({
-  day,
-  dateKey,
-  isToday,
-  selected,
-  onSelect,
-  isChecked,
-  isLate,
-  isMissed,
-  isFuture,
-}: {
-  day: number;
-  dateKey: string;
-  isToday: boolean;
-  selected: boolean;
-  onSelect: () => void;
-  isChecked: boolean;
-  isLate: boolean;
-  isMissed: boolean;
-  isFuture: boolean;
-}) {
-  const variant = ritualMarkVariant(dateKey);
-  const classes = ['dt-calendar-cell'];
-  if (isToday) classes.push('dt-calendar-cell--today');
-  if (isChecked) classes.push('dt-calendar-cell--checked');
-  if (isLate) classes.push('dt-calendar-cell--late');
-  if (isMissed) classes.push('dt-calendar-cell--missed');
-  if (isFuture) classes.push('dt-calendar-cell--future');
-  if (isToday && isChecked) classes.push('dt-calendar-cell--today-checked');
-  if (isToday && isMissed) classes.push('dt-calendar-cell--today-missed');
-
-  return (
-    <button type="button" className={classes.join(' ')} onClick={onSelect} aria-pressed={selected} aria-label={`${dateKey} ${isFuture ? '尚未到來' : isLate ? '遲到' : isChecked ? '已報備' : isMissed ? '漏簽' : '未報備'}`} data-date-key={dateKey} data-date-state={isFuture ? 'future' : isToday ? 'today' : isLate ? 'late' : isChecked ? 'completed' : isMissed ? 'missed' : 'ordinary'} style={{ '--mark-rotate': `${variant.rotation}deg`, '--mark-offset': `${variant.offset}px` } as React.CSSProperties}>
-      <svg className="dt-honeycomb-frame" viewBox="0 0 48 44" aria-hidden="true"><polygon points="12,1 36,1 47,22 36,43 12,43 1,22" /></svg>
-      <span className="dt-calendar-cell-num">{day}</span>
-      {isChecked && !isToday && (
-        <svg
-          className="dt-calendar-cell-mark"
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          aria-hidden="true"
-        >
-          <circle
-            cx="12"
-            cy="12"
-            r="9"
-            fill="none"
-            stroke="var(--dt-term-ok, var(--red-mark, #d34a4a))"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeDasharray="55 4"
-          />
-        </svg>
-      )}
-      {isMissed && !isToday && (
-        <svg
-          className="dt-calendar-cell-mark"
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          aria-hidden="true"
-        >
-          <line x1="6" y1="6" x2="18" y2="18" stroke="var(--red-mark, #d34a4a)" strokeWidth="1.8" strokeLinecap="round" />
-          <line x1="18" y1="6" x2="6" y2="18" stroke="var(--red-mark, #d34a4a)" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      )}
-      {isToday && isChecked && (
-        <svg
-          className="dt-calendar-cell-mark dt-calendar-cell-mark--today-checked"
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          aria-hidden="true"
-        >
-          <circle
-            cx="12"
-            cy="12"
-            r="8.4"
-            fill="none"
-            stroke="var(--dt-term-ok, var(--red-mark, #d34a4a))"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeDasharray="50 4"
-          />
-        </svg>
-      )}
-      {isToday && isMissed && (
-        <svg
-          className="dt-calendar-cell-mark dt-calendar-cell-mark--today-missed"
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          aria-hidden="true"
-        >
-          <line x1="7" y1="7" x2="17" y2="17" stroke="var(--red-mark, #d34a4a)" strokeWidth="1.8" strokeLinecap="round" />
-          <line x1="17" y1="7" x2="7" y2="17" stroke="var(--red-mark, #d34a4a)" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      )}
-    </button>
+      </section>
+      <div className="rp-mood-slot"><MoodIcon /><DailyMoodBar key={moodDateKey} dateKey={moodDateKey} todayKey={todayKey} onFocusChange={setMoodExpanded} leaveGuard={leaveGuard} /></div>
+      <button
+        type="button"
+        className="rp-details-toggle"
+        aria-expanded={detailsExpanded}
+        aria-controls="daily-checkin-details"
+        aria-label={compact ? (detailsExpanded ? '返回今日簽到' : '查看完整簽到紀錄') : (detailsExpanded ? '收合詳細紀錄' : '查看詳細紀錄')}
+        title={compact ? undefined : (detailsExpanded ? '收合詳細紀錄' : '查看詳細紀錄')}
+        onClick={() => {
+          if (compact && leaveGuard.current?.() === false) return;
+          const next = !detailsExpanded;
+          if (compact && !next) setSelectedDate(null);
+          setDetailsExpanded(next);
+          onDetailsChange?.(next);
+        }}
+        hidden={moodExpanded}
+      ><HeatmapIcon /><span>{compact ? (detailsExpanded ? '返回今日簽到' : '查看完整簽到紀錄') : '簽到紀錄'}</span><svg className="rp-details-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+      {(!compact || detailsExpanded) && <div
+        id="daily-checkin-details"
+        className="rp-calendar-region"
+        data-expanded={!moodExpanded && detailsExpanded}
+        aria-hidden={moodExpanded || !detailsExpanded}
+        inert={moodExpanded || !detailsExpanded}
+      ><div className="rp-calendar-region__inner">
+      <CheckInYearHeatmap
+        records={records}
+        now={now}
+        selectedDate={selectedDate}
+        onSelect={(dateKey) => { if (leaveGuard.current?.() !== false) setSelectedDate(dateKey); }}
+        onYearChange={() => {
+          if (leaveGuard.current?.() === false) return false;
+          setSelectedDate(null);
+          return true;
+        }}
+      />
+      </div></div>}
+    </div></LayoutGroup>
   );
 }
 
 export function TodayStatusFloat() {
+  const reducedMotion = useReducedMotion();
+  const surfaceScaleX = useMotionValue(1), surfaceScaleY = useMotionValue(1);
+  const surfaceOpacity = useMotionValue(1);
+  const entranceInitialized = useRef(false);
+  const sheetDragStart = useRef<number | null>(null);
+  const surfaceMotion = { scaleX: surfaceScaleX, scaleY: surfaceScaleY, opacity: surfaceOpacity };
+
   // Idempotent day-close reconcile — independent of whether this window is open.
   useCheckInReconcile();
   const isOpen = useTideRailStore((s) => s.isWindowOpen);
   const storedTab = useTideRailStore((s) => s.activeTab);
-  const [tab, setTab] = useState<'checkin' | 'hydration' | 'usage'>(storedTab);
-  const [visitedTabs, setVisitedTabs] = useState<Array<'checkin' | 'hydration' | 'usage'>>([storedTab]);
+  const [tab, setTab] = useState<'checkin' | 'hydration' | 'usage'>('hydration');
+  const [visitedTabs, setVisitedTabs] = useState<Array<'checkin' | 'hydration' | 'usage'>>(['hydration']);
   const openingTriggerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const [rendered, setRendered] = useState(isOpen);
+  const [motionState, setMotionState] = useState<'opening' | 'open' | 'closing'>(isOpen ? 'opening' : 'open');
   useEffect(() => { if (isOpen) setVisitedTabs((previous) => previous.includes(tab) ? previous : [...previous, tab]); }, [isOpen, tab]);
   useEffect(() => {
     const onOpen = (event: Event) => {
       const { tab: initialTab, trigger } = (event as CustomEvent<{ tab: 'checkin' | 'hydration' | 'usage'; trigger: HTMLElement }>).detail;
       openingTriggerRef.current = trigger;
-      setTab(initialTab);
+      if (initialTab === 'checkin' || initialTab === 'hydration' || initialTab === 'usage') setTab(initialTab);
     };
     window.addEventListener('today-status-open', onOpen);
     return () => window.removeEventListener('today-status-open', onOpen);
@@ -419,399 +280,484 @@ export function TodayStatusFloat() {
     if (isOpen) {
       if (!wasOpenRef.current && !openingTriggerRef.current) openingTriggerRef.current = document.activeElement as HTMLElement;
       wasOpenRef.current = true;
+      setRendered(true);
+      setMotionState('opening');
       return;
     }
-    if (!wasOpenRef.current) return;
+    if (wasOpenRef.current) setMotionState('closing');
+  }, [isOpen]);
+  useEffect(() => {
+    if (rendered || !wasOpenRef.current) return;
     wasOpenRef.current = false;
     const trigger = openingTriggerRef.current;
     openingTriggerRef.current = null;
     requestAnimationFrame(() => {
-      if (trigger?.isConnected && trigger.getClientRects().length && !trigger.matches(':disabled') && !trigger.closest('[hidden], [inert], [aria-hidden="true"]')) trigger.focus();
+      if (document.activeElement === document.body && trigger?.isConnected && trigger.getClientRects().length && !trigger.matches(':disabled') && !trigger.closest('[hidden], [inert], [aria-hidden="true"]')) trigger.focus();
     });
-  }, [isOpen]);
-  useEffect(() => { if (isOpen && storedTab === 'hydration') setTab('hydration'); }, [isOpen, storedTab]);
-  const onClose = useTideRailStore((s) => s.closeWindow);
+  }, [rendered]);
+  useEffect(() => { if (isOpen && (storedTab === 'hydration' || storedTab === 'checkin')) setTab(storedTab); }, [isOpen, storedTab]);
+  const closeWindow = useTideRailStore((s) => s.closeWindow);
+  const leaveGuard = useRef<(() => boolean) | null>(null);
+  const onClose = useCallback(() => { if (leaveGuard.current?.() !== false) closeWindow(); }, [closeWindow]);
   const setActiveTab = useTideRailStore((s) => s.setActiveTab);
-  const switchTab = (next: 'checkin' | 'hydration' | 'usage') => { setTab(next); if (next !== 'usage') setActiveTab(next); };
+  const switchTab = (next: 'checkin' | 'hydration' | 'usage') => { if (leaveGuard.current?.() === false) return; setTab(next); if (next !== 'usage') setActiveTab(next); };
   const tabContent = <>
-    {visitedTabs.includes('checkin') && <div hidden={tab !== 'checkin'}><CheckInTabContent /></div>}
+    {visitedTabs.includes('checkin') && <div hidden={tab !== 'checkin'}><CheckInTabContent leaveGuard={leaveGuard} /></div>}
     {visitedTabs.includes('hydration') && <div hidden={tab !== 'hydration'}><HydrationTabContent /></div>}
-    {visitedTabs.includes('usage') && <div hidden={tab !== 'usage'}><UsageStatusContent onOpenLockSettings={(trigger) => window.dispatchEvent(new CustomEvent('today-status-lock-settings', { detail: trigger }))} /></div>}
+    {visitedTabs.includes('usage') && <div hidden={tab !== 'usage'}><UsageStatusContent /></div>}
   </>;
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
-  const [size, setSize] = useState<WindowSize>(() => {
-    const saved = typeof window !== 'undefined' ? loadGeometry() : null;
-    return { width: saved?.width ?? DEFAULT_WINDOW_WIDTH, maxHeight: saved?.maxHeight ?? null };
-  });
-  const [pos, setPos] = useState<{ x: number; y: number }>(() => {
-    const saved = loadGeometry();
-    if (saved) return { x: saved.x, y: saved.y };
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
-    return typeof window !== 'undefined'
-      ? defaultPanelPosition({ width: desktopWidth(vw), height: 360 })
-      : { x: 12, y: 80 };
-  });
-  const dragging = useRef(false);
-  const dragStart = useRef({ x: 0, y: 0, px: 0, py: 0 });
-  const dragSize = useRef({ width: 0, height: 0 });
-  const resizing = useRef(false);
-  const resizeStart = useRef({ pointerX: 0, pointerY: 0, x: 0, y: 0, size: { width: DEFAULT_WINDOW_WIDTH, maxHeight: null } as WindowSize });
-  const resizePointerId = useRef<number | null>(null);
-  const resizeHandleRef = useRef<HTMLButtonElement>(null);
-  const cancelResizeRef = useRef<() => void>(() => undefined);
-  /** Latest committed size for pointer/keyboard handlers (assigned during render). */
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
-  const windowRef = useRef<HTMLDivElement>(null);
-  const mobileDialogRef = useAppDialogBehavior(isOpen && isMobile, onClose);
-  const hadSavedPosition = useRef(typeof window !== 'undefined' && loadGeometry() !== null);
-  /** The user's size intent, resolved against the current viewport. */
-  const resolveSize = useCallback((next: WindowSize, anchorY: number): WindowSize => ({
-    width: clampWidth(next.width, window.innerWidth),
-    maxHeight: next.maxHeight === null ? null : clampMaxHeight(next.maxHeight, window.innerHeight, anchorY),
-  }), []);
-
-  /** Live box of the floating window (content-driven height, so never assumed). */
-  const measureWindow = useCallback(() => {
-    const rect = windowRef.current?.getBoundingClientRect();
-    return {
-      width: rect && rect.width > 0 ? rect.width : desktopWidth(window.innerWidth),
-      height: rect && rect.height > 0 ? rect.height : 320,
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT);
+  const location = useLocation();
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!rendered || !isOpen) return;
+    closeButtonRef.current?.focus({ preventScroll: true });
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !surfaceRef.current?.contains(target) && !openingTriggerRef.current?.contains(target)) onClose();
     };
-  }, []);
-  const placeInViewport = useCallback((x: number, y: number, size: { width: number; height: number }) => ({
-    x: clamp(x, 12, Math.max(12, window.innerWidth - size.width - 12)),
-    y: clamp(y, 12, Math.max(12, window.innerHeight - size.height - 12)),
-  }), []);
-
-  // Responsive check — the shell type is re-synced on every open so a viewport
-  // change while the float was closed can never leave a stale desktop/mobile shell.
-  useEffect(() => {
-    if (!isOpen) return;
-    setIsMobile(window.innerWidth < 768);
-    const check = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, [isOpen]);
-
-  // Re-clamp on resize/orientationchange
-  useEffect(() => {
-    if (!isOpen || isMobile) return;
-    const reclamp = () => setPos((p) => {
-      const next = placeInViewport(p.x, p.y, measureWindow());
-      persistGeometry({ ...next, width: size.width, maxHeight: size.maxHeight });
-      return next;
-    });
-    window.addEventListener('resize', reclamp);
-    return () => window.removeEventListener('resize', reclamp);
-  }, [isOpen, isMobile, measureWindow, placeInViewport, size.width, size.maxHeight]);
-  useEffect(() => {
-    if (!isOpen || isMobile) return;
-    if (!hadSavedPosition.current) {
-      // First entry with no stored position: place the default, clear of the utility rail.
-      const next = defaultPanelPosition(measureWindow());
-      hadSavedPosition.current = true;
-      setPos(next);
-      persistGeometry({ ...next, width: size.width, maxHeight: size.maxHeight });
-      return;
-    }
-    setPos((current) => placeInViewport(current.x, current.y, measureWindow()));
-    // Runs once per open; size changes are handled by the size-clamp effect below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, isMobile, measureWindow, placeInViewport]);
-
-  // A resized shell must stay inside the viewport (right/bottom edges included):
-  // re-run the canonical placement once the DOM reflects the new size.
-  const clampedForSize = useRef('');
-  useEffect(() => {
-    if (!isOpen || isMobile) return;
-    const key = `${size.width}x${size.maxHeight ?? 'auto'}`;
-    if (clampedForSize.current === key) return;
-    clampedForSize.current = key;
-    setPos((current) => {
-      const next = placeInViewport(current.x, current.y, measureWindow());
-      if (next.x !== current.x || next.y !== current.y) persistGeometry({ ...next, width: size.width, maxHeight: size.maxHeight });
-      return next;
-    });
-  }, [isOpen, isMobile, size, measureWindow, placeInViewport]);
-
-  // Keyboard close for the desktop window. Escape during an active resize cancels
-  // the gesture (restores the drag-start geometry) instead of closing the window.
-  useEffect(() => {
-    if (!isOpen || isMobile) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (resizing.current) {
-        cancelResizeRef.current();
-        return;
-      }
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
       onClose();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, isMobile, onClose]);
-
-  // The mobile sheet is portalled outside #root, so the application shell can
-  // be isolated without making the dialog itself inert.
-  useEffect(() => {
-    if (!isOpen || !isMobile) return;
-    const appRoot = document.getElementById('root');
-    if (!appRoot) return;
-    const hadInert = appRoot.hasAttribute('inert');
-    const previousAriaHidden = appRoot.getAttribute('aria-hidden');
-    appRoot.setAttribute('inert', '');
-    appRoot.setAttribute('aria-hidden', 'true');
-    document.body.classList.add('dt-mobile-modal-open');
+    document.addEventListener('pointerdown', dismissOutside, true);
+    window.addEventListener('keydown', dismissOnEscape);
     return () => {
-      if (!hadInert) appRoot.removeAttribute('inert');
-      if (previousAriaHidden === null) appRoot.removeAttribute('aria-hidden');
-      else appRoot.setAttribute('aria-hidden', previousAriaHidden);
-      document.body.classList.remove('dt-mobile-modal-open');
+      document.removeEventListener('pointerdown', dismissOutside, true);
+      window.removeEventListener('keydown', dismissOnEscape);
     };
-  }, [isOpen, isMobile]);
+  }, [rendered, isOpen, onClose]);
+  const [anchorBox, setAnchorBox] = useState({ left: 12, top: 64, maxHeight: 500, width: 420, origin: 210 });
+  /* Phase C: one geometry runtime owner. `mode` is transient presentation state
+     (never persisted — a reopened window is anchored until the user switches) and
+     `freeGeometry` is the committed free-window box. */
+  const [mode, setMode] = useState<WindowMode>('anchored');
+  const [freeGeometry, setFreeGeometry] = useState<WindowGeometry | null>(null);
+  const [viewport, setViewport] = useState(() => (
+    typeof window === 'undefined' ? { width: 1280, height: 800 } : { width: window.innerWidth, height: window.innerHeight }
+  ));
+  const canFree = !isMobile && supportsFreeWindowViewport(viewport);
+  /** Exactly one presentation owns the box: free positioning never coexists with anchor positioning. */
+  const presentation: WindowMode = mode === 'free' && canFree ? 'free' : 'anchored';
+  const gestureRef = useRef<WindowGestureSession | null>(null);
+  const gestureTeardownRef = useRef<(() => void) | null>(null);
 
-  // Drag handlers
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    // Only drag from header area — never from controls or the resize handle.
-    const target = e.target as HTMLElement;
-    if (target.closest('button, input, textarea, select, [role="button"], [role="tab"], [data-dt-resize]')) return;
-    dragging.current = true;
-    dragSize.current = measureWindow();
-    dragStart.current = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y };
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    e.preventDefault();
-  }, [pos, measureWindow]);
-
-  const onPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!dragging.current) return;
-    const dx = e.clientX - dragStart.current.x;
-    const dy = e.clientY - dragStart.current.y;
-    const next = placeInViewport(dragStart.current.px + dx, dragStart.current.py + dy, dragSize.current);
-    setPos(next);
-  }, [placeInViewport]);
-
-  const onPointerUp = useCallback(() => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    persistGeometry({ x: pos.x, y: pos.y, width: size.width, maxHeight: size.maxHeight });
-  }, [pos, size.width, size.maxHeight]);
-
-  /* ── Resize (Phase 1: bottom-right handle, desktop only) ──
-     Size is intent-in-state, resolved against the viewport (width clamp 360-720,
-     max-height cap = min(72dvh, viewport - y - 12), floor 300) and written through
-     the single geometry writer. The shell keeps height:auto + body scroll. */
-  const applySize = useCallback((next: WindowSize, anchor: { x: number; y: number } = pos, persist = true) => {
-    const resolved = resolveSize(next, anchor.y);
-    sizeRef.current = resolved;
-    setSize(resolved);
-    if (persist) persistGeometry({ x: anchor.x, y: anchor.y, width: resolved.width, maxHeight: resolved.maxHeight });
-    return resolved;
-  }, [pos, resolveSize]);
-
-  const cancelResize = useCallback(() => {
-    if (!resizing.current) return;
-    resizing.current = false;
-    const handle = resizeHandleRef.current;
-    const pointerId = resizePointerId.current;
-    if (handle && pointerId !== null && handle.hasPointerCapture?.(pointerId)) {
-      try { handle.releasePointerCapture(pointerId); } catch { /* noop */ }
+  const finishGesture = useCallback((commit: boolean) => {
+    const session = gestureRef.current;
+    if (!session) return;
+    gestureRef.current = null;
+    gestureTeardownRef.current?.();
+    gestureTeardownRef.current = null;
+    document.body.classList.remove('dt-window-dragging', 'dt-window-resizing');
+    try {
+      if (session.handle.hasPointerCapture(session.pointerId)) session.handle.releasePointerCapture(session.pointerId);
+    } catch {
+      // The capture can already be gone (pointercancel / element teardown).
     }
-    resizePointerId.current = null;
-    applySize(resizeStart.current.size, { x: resizeStart.current.x, y: resizeStart.current.y });
-  }, [applySize]);
-  cancelResizeRef.current = cancelResize;
-
-  const onResizePointerDown = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    // Never starts a window drag: separate element, explicit header guard, and the
-    // gesture is captured on the handle itself.
-    e.preventDefault();
-    e.stopPropagation();
-    dragging.current = false;
-    resizing.current = true;
-    resizePointerId.current = e.pointerId;
-    resizeStart.current = {
-      pointerX: e.clientX,
-      pointerY: e.clientY,
-      x: pos.x,
-      y: pos.y,
-      size: { width: size.width, maxHeight: size.maxHeight },
-    };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }, [pos, size]);
-
-  const onResizePointerMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!resizing.current) return;
-    const base = resizeStart.current;
-    // A null cap means "the frozen 72dvh default": materialise it so the gesture
-    // has a concrete starting height.
-    const baseMaxHeight = base.size.maxHeight
-      ?? clampMaxHeight(defaultMaxHeightFor(window.innerHeight), window.innerHeight, base.y);
-    applySize({
-      width: base.size.width + (e.clientX - base.pointerX),
-      maxHeight: baseMaxHeight + (e.clientY - base.pointerY),
-    }, { x: base.x, y: base.y });
-  }, [applySize]);
-
-  const onResizePointerUp = useCallback(() => {
-    if (!resizing.current) return;
-    resizing.current = false;
-    resizePointerId.current = null;
-    persistGeometry({ x: pos.x, y: pos.y, ...sizeRef.current });
-  }, [pos.x, pos.y]);
-
-  const onResizePointerCancel = useCallback(() => {
-    cancelResize();
-  }, [cancelResize]);
-
-  const onResizeKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
-    const step = e.shiftKey ? KEYBOARD_RESIZE_STEP_LARGE : KEYBOARD_RESIZE_STEP;
-    // Read the committed size from the ref so repeated keys never drop a step.
-    const current = sizeRef.current;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      applySize({ ...current, width: current.width + (e.key === 'ArrowRight' ? step : -step) });
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      const base = current.maxHeight ?? clampMaxHeight(defaultMaxHeightFor(window.innerHeight), window.innerHeight, pos.y);
-      applySize({ ...current, maxHeight: base + (e.key === 'ArrowDown' ? step : -step) });
-    } else {
+    if (commit) {
+      // Only a completed resize commits, and only once it owns the free box: a plain
+      // click on the grip never writes and never leaves Anchored.
+      if (session.promoted) commitWindowGeometry(session.geometry);
       return;
     }
-    e.preventDefault();
-    e.stopPropagation();
-  }, [applySize, pos.y]);
+    // Cancellation restores the presentation the gesture started in, verbatim.
+    if (session.origin === 'anchored') {
+      if (session.promoted) setMode('anchored');
+      setFreeGeometry((current) => (current === session.restore ? current : session.restore));
+      return;
+    }
+    setFreeGeometry(session.snapshot);
+  }, []);
 
-  const handleResetWindow = useCallback(() => {
-    const next = defaultPanelPosition({ ...measureWindow(), width: DEFAULT_WINDOW_WIDTH });
-    const reset: WindowSize = { width: DEFAULT_WINDOW_WIDTH, maxHeight: null };
-    setPos(next);
-    sizeRef.current = reset;
-    setSize(reset);
-    persistGeometry({ ...next, ...reset });
-  }, [measureWindow]);
-  const handleCenter = useCallback(() => {
-    const box = measureWindow();
-    const next = placeInViewport(
-      Math.max(12, (window.innerWidth - box.width) / 2),
-      Math.max(12, (window.innerHeight - box.height) / 2),
-      box,
-    );
-    setPos(next);
-    persistGeometry({ ...next, ...sizeRef.current });
-  }, [measureWindow, placeInViewport]);
+  /** The live anchored box expressed in the canonical free-geometry shape, so an anchored
+      resize hands off to Free without moving the window a single pixel and never resumes a
+      stale stored payload. */
+  const measureAnchoredGeometry = useCallback((viewport: { width: number; height: number }): WindowGeometry => {
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) {
+      return clampGeometry(
+        { x: anchorBox.left, y: anchorBox.top, width: DEFAULT_WINDOW_WIDTH, maxHeight: null },
+        viewport,
+      );
+    }
+    return clampGeometry({
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      maxHeight: Math.round(rect.height),
+    }, viewport);
+  }, [anchorBox.left, anchorBox.top]);
 
-  if (!isOpen) return null;
+  const startGesture = useCallback((
+    kind: WindowGestureKind,
+    event: React.PointerEvent<HTMLElement>,
+    project: WindowGestureSession['project'],
+    options: { fromAnchored?: boolean } = {},
+  ) => {
+    const fromAnchored = presentation === 'anchored' && !!options.fromAnchored;
+    if (!fromAnchored && presentation !== 'free') return;
+    if (gestureRef.current || event.button !== 0) return;
+    const startViewport = { width: window.innerWidth, height: window.innerHeight };
+    const start = fromAnchored
+      ? measureAnchoredGeometry(startViewport)
+      : freeGeometry ?? clampGeometry(
+        { x: anchorBox.left, y: anchorBox.top, width: DEFAULT_WINDOW_WIDTH, maxHeight: null },
+        startViewport,
+      );
+    gestureRef.current = {
+      kind,
+      pointerId: event.pointerId,
+      handle: event.currentTarget,
+      startX: event.clientX,
+      startY: event.clientY,
+      snapshot: start,
+      geometry: start,
+      origin: presentation,
+      restore: freeGeometry,
+      promoted: !fromAnchored,
+      project,
+    };
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture is best-effort; the window listeners still receive the gesture.
+    }
+    document.body.classList.add(kind === 'resize' ? 'dt-window-resizing' : 'dt-window-dragging');
+
+    const move = (moveEvent: PointerEvent) => {
+      const session = gestureRef.current;
+      if (!session || moveEvent.pointerId !== session.pointerId) return;
+      const liveViewport = { width: window.innerWidth, height: window.innerHeight };
+      if (!session.promoted) {
+        const offsetX = moveEvent.clientX - session.startX;
+        const offsetY = moveEvent.clientY - session.startY;
+        // Below the activation threshold this is still a click: stay Anchored, touch nothing.
+        if (Math.max(Math.abs(offsetX), Math.abs(offsetY)) < RESIZE_ACTIVATION_THRESHOLD) return;
+        // Hand the live gesture to the free runtime from the anchored box: same element,
+        // same pointer capture, same tab content — and the projection below already
+        // carries the full pointer offset, so nothing jumps.
+        session.promoted = true;
+        setMode('free');
+      }
+      // Always resolved from the pointerdown snapshot: no accumulated drift, and the
+      // live box can never leave the viewport.
+      const next = session.project(session, moveEvent, liveViewport);
+      session.geometry = next;
+      setViewport((current) => current.width === liveViewport.width && current.height === liveViewport.height ? current : liveViewport);
+      setFreeGeometry(next);
+    };
+    const end = (endEvent: PointerEvent) => {
+      const session = gestureRef.current;
+      if (!session || endEvent.pointerId !== session.pointerId) return;
+      finishGesture(true);
+    };
+    const cancel = () => finishGesture(false);
+    const key = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key !== 'Escape' || !gestureRef.current) return;
+      // Escape cancels the gesture instead of closing the window.
+      keyEvent.preventDefault();
+      keyEvent.stopPropagation();
+      finishGesture(false);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', cancel);
+    window.addEventListener('blur', cancel);
+    window.addEventListener('keydown', key, true);
+    gestureTeardownRef.current = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('blur', cancel);
+      window.removeEventListener('keydown', key, true);
+    };
+  }, [anchorBox.left, anchorBox.top, finishGesture, freeGeometry, measureAnchoredGeometry, presentation]);
+
+  /** Top grip: move the free window (Phase C contract, unchanged). */
+  const beginDrag = useCallback((event: React.PointerEvent<HTMLElement>) => {
+    startGesture('move', event, (session, moveEvent, viewport) => clampGeometry({
+      ...session.snapshot,
+      x: session.snapshot.x + (moveEvent.clientX - session.startX),
+      y: session.snapshot.y + (moveEvent.clientY - session.startY),
+    }, viewport));
+  }, [startGesture]);
+
+  /** Bottom-right corner grip: dx drives the width, dy drives the height cap. In Anchored
+      mode the press only activates past the threshold, then hands the live gesture to the
+      free runtime from the anchored box. */
+  const beginResize = useCallback((event: React.PointerEvent<HTMLElement>) => {
+    startGesture('resize', event, (session, moveEvent, viewport) => resizeGeometry(
+      session.snapshot,
+      { dx: moveEvent.clientX - session.startX, dy: moveEvent.clientY - session.startY },
+      viewport,
+    ), { fromAnchored: true });
+  }, [startGesture]);
+
+  /** Keyboard equivalent on the focused grip. Anchored mode enters Free on Enter/Space
+      (explicit, uncommitted) or on an arrow press (a completed size gesture), always from
+      the live anchored box; in Free mode every step commits through the single writer. */
+  const resizeWithKeyboard = useCallback((event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const enterKey = event.key === 'Enter' || event.key === ' ';
+    const step = event.shiftKey ? KEYBOARD_RESIZE_STEP_LARGE : KEYBOARD_RESIZE_STEP;
+    const dx = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
+    const dy = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
+    if (!enterKey && dx === 0 && dy === 0) return;
+    event.preventDefault();
+    const liveViewport = { width: window.innerWidth, height: window.innerHeight };
+    if (presentation === 'anchored') {
+      const base = measureAnchoredGeometry(liveViewport);
+      const next = enterKey ? base : resizeGeometry(base, { dx, dy }, liveViewport);
+      setViewport(liveViewport);
+      setFreeGeometry(next);
+      setMode('free');
+      // Enter/Space only switches presentation; an arrow press is a completed resize.
+      if (!enterKey) commitWindowGeometry(next);
+      return;
+    }
+    if (!freeGeometry) return;
+    const next = resizeGeometry(freeGeometry, { dx, dy }, liveViewport);
+    setViewport(liveViewport);
+    setFreeGeometry(next);
+    commitWindowGeometry(next);
+  }, [freeGeometry, measureAnchoredGeometry, presentation]);
+
+  // A reopened window starts anchored.
+  useEffect(() => { if (isOpen) setMode('anchored'); }, [isOpen]);
+
+  // Leaving Free mode (or closing the window) cancels a live gesture without writing.
+  useEffect(() => {
+    if (isOpen && presentation === 'free') return;
+    finishGesture(false);
+  }, [finishGesture, isOpen, presentation]);
+
+  // Unmount cleanup: listeners, pointer capture and the body gesture classes are released.
+  useEffect(() => () => {
+    gestureRef.current = null;
+    gestureTeardownRef.current?.();
+    gestureTeardownRef.current = null;
+    document.body.classList.remove('dt-window-dragging', 'dt-window-resizing');
+  }, []);
+
+  const routeRef = useRef(location.pathname);
+  useEffect(() => {
+    if (routeRef.current !== location.pathname) onClose();
+    routeRef.current = location.pathname;
+  }, [location.pathname, onClose]);
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const update = () => {
+      const nextViewport = { width: window.innerWidth, height: window.innerHeight };
+      const mobile = nextViewport.width < MOBILE_BREAKPOINT;
+      setIsMobile(mobile);
+      setViewport((current) => current.width === nextViewport.width && current.height === nextViewport.height ? current : nextViewport);
+      const frame = document.getElementById('app');
+      const bounds = frame?.getBoundingClientRect();
+      if (!bounds) return;
+      const frameTop = Math.max(0, bounds.top);
+      const frameBottom = Math.min(window.visualViewport?.height ?? window.innerHeight, bounds.bottom);
+      if (presentation === 'free') {
+        // Free positioning owns the window box; the anchor must not drive it.
+        if (supportsFreeWindowViewport(nextViewport)) {
+          setFreeGeometry((current) => {
+            if (!current) return current;
+            const next = clampGeometry(current, nextViewport);
+            return next.x === current.x && next.y === current.y && next.width === current.width && next.maxHeight === current.maxHeight
+              ? current
+              : next;
+          });
+        }
+        return;
+      }
+      const anchor = document.querySelector<HTMLElement>('[data-daily-status-anchor]');
+      if (!anchor?.isConnected || !anchor.getClientRects().length) { onClose(); return; }
+      openingTriggerRef.current = anchor;
+      const rect = anchor.getBoundingClientRect();
+      const header = anchor.closest('.system-top-bar')?.getBoundingClientRect();
+      const dock = document.querySelector('.mobile-tab-bar, .mobile-dock-reveal')?.getBoundingClientRect();
+      const nextBox = measureDailyStatusAnchor({
+        viewport: nextViewport,
+        frameTop,
+        frameBottom,
+        headerBottom: header?.bottom ?? rect.bottom,
+        dockTop: dock?.top ?? null,
+        anchorLeft: rect.left,
+        anchorWidth: rect.width,
+        mobile,
+      });
+      setAnchorBox(nextBox);
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    const observer = new ResizeObserver(update);
+    const anchor = document.querySelector('[data-daily-status-anchor]');
+    if (anchor) observer.observe(anchor);
+    const frame = document.getElementById('app');
+    if (frame) observer.observe(frame);
+    const dock = document.querySelector('.mobile-tab-bar, .mobile-dock-reveal');
+    if (dock) observer.observe(dock);
+    return () => { observer.disconnect(); window.visualViewport?.removeEventListener('resize', update); window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
+  }, [isOpen, onClose, presentation]);
+  useLayoutEffect(() => {
+    if (!rendered || motionState === 'open') return;
+    const surface = surfaceRef.current;
+    const anchor = openingTriggerRef.current?.isConnected
+      ? openingTriggerRef.current
+      : document.querySelector<HTMLElement>('[data-daily-status-anchor]');
+    if (!surface || !anchor) {
+      if (motionState === 'closing') setRendered(false);
+      else setMotionState('open');
+      return;
+    }
+
+    const closing = motionState === 'closing';
+    const scale = reducedMotion ? 1 : .92;
+    if (!entranceInitialized.current) {
+      entranceInitialized.current = true;
+      surfaceScaleX.set(scale); surfaceScaleY.set(scale); surfaceOpacity.set(0);
+    }
+    const options = { duration: reducedMotion ? .15 : closing ? .16 : .26, ease: reducedMotion || closing ? 'easeOut' as const : [.34, 1.3, .64, 1] as const };
+    const animations = [
+      animate(surfaceScaleX, closing ? scale : 1, options),
+      animate(surfaceScaleY, closing ? scale : 1, options),
+      animate(surfaceOpacity, closing ? 0 : 1, options),
+    ];
+    let active = true;
+    Promise.all(animations).then(() => {
+      if (!active) return;
+      if (closing) { entranceInitialized.current = false; setRendered(false); }
+      else setMotionState('open');
+    });
+    return () => { active = false; animations.forEach(animation => animation.stop()); };
+  }, [motionState, rendered, reducedMotion, surfaceScaleX, surfaceScaleY, surfaceOpacity]);
+  if (!rendered) return null;
 
   const tabs: { key: TideRailTab | 'usage'; label: string; icon: React.ReactNode }[] = [
-    { key: 'checkin', label: '報備', icon: <CheckInIcon /> },
-    { key: 'hydration', label: '飲水', icon: <WaterIcon /> },
-    { key: 'usage', label: '使用', icon: <span aria-hidden="true">◷</span> },
+    { key: 'checkin', label: '報備', icon: <ClockIcon /> },
+    { key: 'hydration', label: '喝水', icon: <WaterIcon /> },
+    { key: 'usage', label: '使用', icon: <MoonClockIcon /> },
   ];
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'Home' ? 0
+      : event.key === 'End' ? buttons.length - 1
+      : (Math.max(0, current) + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    event.preventDefault();
+    buttons[next]?.click();
+    buttons[next]?.focus();
+  };
 
-  /* ── Mobile: Bottom Sheet ── */
-  if (isMobile) {
-    return (
-      <>
-        {createPortal(
-      <div className="dt-sheet-overlay" onClick={onClose}>
-        <div className="dt-sheet-backdrop" />
-        <div ref={mobileDialogRef as React.RefObject<HTMLDivElement>} className="dt-sheet notranslate" translate="no" role="dialog" aria-modal="true" aria-label="今日狀態" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
-          <div className="dt-sheet-handle" />
-          <div className="dt-dock-header">
-            <TerminalChrome />
-            <div className="dt-dock-header-row">
-              <div className="dt-dock-tabs">
-                {tabs.map((t) => (
-                  <button key={t.key} type="button" className={`dt-dock-tab${tab === t.key ? ' is-active' : ''}`}
-                    onClick={() => switchTab(t.key)} aria-label={t.label} title={t.label} aria-pressed={tab === t.key}>
-                    {t.icon}
-                    <span className="dt-dock-tab-label">{t.label}</span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="dt-dock-close" onClick={onClose} aria-label="關閉">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-              </button>
-            </div>
-          </div>
-          <div className="dt-dock-body">
-            {tabContent}
-          </div>
-          <TerminalScanlines />
+  const header = (
+    <div
+      className="dt-dock-header"
+      onPointerDown={event => {
+        if (!isMobile || event.pointerType === 'mouse') return;
+        if (event.target instanceof Element && event.target.closest('button')) return;
+        sheetDragStart.current = event.clientY;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerUp={event => {
+        const start = sheetDragStart.current;
+        sheetDragStart.current = null;
+        if (start !== null && event.clientY - start >= 60) onClose();
+      }}
+      onPointerCancel={() => { sheetDragStart.current = null; }}
+    >
+      {isMobile && <TerminalChrome />}
+      <div className="dt-dock-header-row" data-hyd-header="tabs">
+        <div className="dt-dock-tabs lg-seg" role="tablist" aria-label="今日狀態分頁" onKeyDown={handleTabKeyDown}>
+          {tabs.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              className={`dt-dock-tab${tab === item.key ? ' is-active' : ''}`}
+              data-testid={`daily-status-tab-${item.key}`}
+              data-boundary-action={item.key === 'usage' ? 'inspect' : undefined}
+              onClick={() => switchTab(item.key)}
+              aria-label={item.label}
+              title={item.label}
+              aria-selected={tab === item.key}
+              tabIndex={tab === item.key ? 0 : -1}
+            >
+              {tab === item.key && <motion.span className="rp-tab-indicator" layoutId="protocol-tab" transition={reducedMotion ? { duration: 0 } : PROTOCOL_SPRING} />}
+              {item.icon}
+              <span className="dt-dock-tab-label">{item.label}</span>
+            </button>
+          ))}
         </div>
-      </div>,
-        document.body,
-        )}
-      </>
+        <button ref={closeButtonRef} className="dt-dock-close" type="button" onClick={onClose} aria-label="關閉" title="關閉">×</button>
+      </div>
+    </div>
+  );
+
+  const anchoredStyle = dailyStatusAnchoredStyle(anchorBox);
+
+  /* ── Mobile: Anchored Sheet ── */
+  if (isMobile) {
+    return createPortal(
+      <MotionRuneGlassSurface variant="moon" scrim="local" style={{ ...surfaceMotion, ...anchoredStyle, transformOrigin: `${anchorBox.origin}px top` }} ref={surfaceRef} id="daily-status-surface" data-hyd-shell="phase1" className={`dt-sheet rp-surface notranslate dt-crystal-checkin${tab === 'checkin' ? '' : ` dt-crystal-${tab}`}`} data-motion={motionState} translate="no" role="dialog" inert={motionState === 'closing'} aria-label={DAILY_STATUS_LABEL} tabIndex={-1}>
+        {header}
+        <motion.div layoutScroll className="dt-dock-body">
+          {tabContent}
+        </motion.div>
+        <TerminalScanlines />
+      </MotionRuneGlassSurface>,
+      document.body,
     );
   }
 
-  /* ── Desktop: Floating Window ── */
-  return (
-    <>
-      {createPortal(
-    <div className="dt-window notranslate" translate="no" role="dialog" aria-label="今日狀態" ref={windowRef}
-      data-resizable="true"
-      style={{
-        position: 'fixed',
-        zIndex: 120,
-        top: pos.y,
-        left: pos.x,
-        ['--dt-window-width' as string]: `${size.width}px`,
-        ...(size.maxHeight === null ? {} : { ['--dt-window-max-height' as string]: `${size.maxHeight}px` }),
-      }}
-    >
-      {/* Header (drag handle + terminal chrome + tabs + close) */}
-      <div className="dt-dock-header" onDoubleClick={handleCenter} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
-        <TerminalChrome />
-        <div className="dt-dock-header-row">
-          <div className="dt-dock-tabs">
-            {tabs.map((t) => (
-              <button key={t.key} type="button" className={`dt-dock-tab${tab === t.key ? ' is-active' : ''}`}
-                onClick={() => switchTab(t.key)} aria-label={t.label} title={t.label} aria-pressed={tab === t.key}>
-                {t.icon}
-                <span className="dt-dock-tab-label">{t.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="dt-dock-actions">
-            <button type="button" className="dt-dock-reset" onClick={handleResetWindow} aria-label="重設視窗" title="重設視窗">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 12a9 9 0 1 1 9 9" /><path d="M3 3v6h6" /></svg>
-            </button>
-            <button type="button" className="dt-dock-close" onClick={onClose} aria-label="關閉">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-            </button>
-          </div>
-        </div>
-      </div>
+  // One box, one source: anchored placement or the free-window geometry.
+  const windowStyle = presentation === 'free' && freeGeometry
+    ? {
+        left: freeGeometry.x,
+        top: freeGeometry.y,
+        width: freeGeometry.width,
+        maxHeight: freeGeometry.maxHeight ?? defaultMaxHeightFor(viewport.height),
+      }
+    : anchoredStyle;
 
-      {/* Body (scrollable content) */}
-      <div className="dt-dock-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        {tabContent}
-      </div>
-
-      <TerminalScanlines />
-
-      {/* Desktop-only resize handle (bottom-right corner, terminal language). */}
-      <button
-        type="button"
-        className="dt-term-resize"
-        data-dt-resize
-        ref={resizeHandleRef}
-        aria-label="調整視窗大小"
-        title="調整視窗大小"
-        onPointerDown={onResizePointerDown}
-        onPointerMove={onResizePointerMove}
-        onPointerUp={onResizePointerUp}
-        onPointerCancel={onResizePointerCancel}
-        onKeyDown={onResizeKeyDown}
-      >
-        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-          <path d="M10.5 4.5 4.5 10.5M10.5 8.5l-2 2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </button>
-
-    </div>,
-      document.body,
+  return createPortal(
+    <MotionRuneGlassSurface variant="moon" scrim="local" id="daily-status-surface" data-hyd-shell="phase1" className={`dt-window rp-surface dt-status-popover notranslate dt-crystal-checkin${tab === 'checkin' ? '' : ` dt-crystal-${tab}`}${presentation === 'free' ? ' dt-window--free' : ''}`} data-motion={motionState} data-window-mode={presentation} translate="no" role="dialog" inert={motionState === 'closing'} aria-label={DAILY_STATUS_LABEL} tabIndex={-1} ref={surfaceRef}
+      style={{ ...windowStyle, ...surfaceMotion, transformOrigin: presentation === 'anchored' ? `${anchorBox.origin}px top` : undefined }}>
+      {presentation === 'free' && (
+        /* The explicit drag handle: the only pointer entry for moving the window.
+           Tabs, calendar cells, the mood editor, hydration and boundary controls
+           and the scroll body are never drag targets. */
+        <div
+          key="dt-window-grip"
+          className="dt-window-grip"
+          data-testid="daily-status-drag-handle"
+          data-dt-drag-handle
+          aria-hidden="true"
+          onPointerDown={beginDrag}
+        />
       )}
-    </>
+      {presentation === 'free' && (
+        /* Resizing stays available in the explicitly floated desktop window. */
+        <button
+          key="dt-window-resize"
+          type="button"
+          className="dt-window-resize"
+          data-testid="daily-status-resize-handle"
+          data-dt-resize
+          aria-label="調整視窗大小"
+          title="調整視窗大小"
+          onPointerDown={beginResize}
+          onKeyDown={resizeWithKeyboard}
+        >
+          <ResizeCornerIcon />
+        </button>
+      )}
+      {header}
+      <motion.div layoutScroll className="dt-dock-body">{tabContent}</motion.div>
+    </MotionRuneGlassSurface>, document.body,
   );
 }

@@ -14,10 +14,13 @@ import { persist } from 'zustand/middleware';
 import {
   type CountdownDirection,
   type CountdownEvent,
+  type AnniversaryIdentitySubject,
+  type AnniversaryKind,
   type CountdownRecurrence,
   type CountdownRecurrenceType,
   detectLocalTimezone,
   newCountdownId,
+  parseCalendarDateKey,
 } from './countdownEngine';
 
 export type CountdownWidgetSize = 'small' | 'medium' | 'large';
@@ -61,6 +64,8 @@ export interface CountdownEventDraft {
   timezone?: string;
   direction: CountdownDirection;
   recurrence: CountdownRecurrence;
+  kind?: AnniversaryKind;
+  subjects?: AnniversaryIdentitySubject[];
   includeTargetDay: boolean;
   showTime: boolean;
   colorToken?: string;
@@ -76,10 +81,31 @@ const DEFAULT_WIDGET_CONFIG: CountdownWidgetConfig = {
   hideElapsed: false,
 };
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const RECURRENCE_TYPES: CountdownRecurrenceType[] = ['none', 'monthly', 'yearly'];
 const DIRECTIONS: CountdownDirection[] = ['until', 'since', 'auto'];
+const ANNIVERSARY_KINDS: AnniversaryKind[] = ['anniversary', 'birthday', 'important-date'];
+
+function normalizeKind(input: unknown): AnniversaryKind | undefined {
+  return ANNIVERSARY_KINDS.includes(input as AnniversaryKind) ? input as AnniversaryKind : undefined;
+}
+
+function normalizeSubjects(input: unknown): AnniversaryIdentitySubject[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const seen = new Set<string>();
+  const subjects = input.flatMap((raw) => {
+    if (!raw || typeof raw !== 'object') return [];
+    const subject = raw as Partial<AnniversaryIdentitySubject>;
+    const identityId = typeof subject.identityId === 'string' ? subject.identityId.trim() : '';
+    if ((subject.role !== 'user' && subject.role !== 'agent') || !identityId) return [];
+    const key = `${subject.role}:${identityId}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ role: subject.role, identityId }];
+  });
+  return subjects.length > 0 ? subjects : undefined;
+}
 
 function normalizeRecurrence(input: unknown): CountdownRecurrence {
   const r = input as { type?: string };
@@ -93,7 +119,9 @@ function normalizeEvent(raw: unknown, fallbackId: string): CountdownEvent {
   const input = (raw || {}) as Partial<CountdownEvent> & Record<string, unknown>;
   const now = Date.now();
   const id = typeof input.id === 'string' && input.id ? input.id : fallbackId;
-  const targetAt = typeof input.targetAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.targetAt)
+  // Preserve legacy invalid strings for an explicit invalid/partial projection;
+  // never let Date silently roll them into a different calendar day.
+  const targetAt = typeof input.targetAt === 'string' && input.targetAt
     ? input.targetAt
     : new Date(now).toISOString().slice(0, 10);
   const timezone = typeof input.timezone === 'string' && input.timezone ? input.timezone : detectLocalTimezone();
@@ -107,6 +135,8 @@ function normalizeEvent(raw: unknown, fallbackId: string): CountdownEvent {
     timezone,
     direction,
     recurrence: normalizeRecurrence(input.recurrence),
+    kind: normalizeKind(input.kind),
+    subjects: normalizeSubjects(input.subjects),
     includeTargetDay: Boolean(input.includeTargetDay),
     showTime: Boolean(input.showTime),
     colorToken: typeof input.colorToken === 'string' ? input.colorToken : undefined,
@@ -135,6 +165,7 @@ function normalizeWidgetConfig(raw: unknown): CountdownWidgetConfig {
 }
 
 function buildEventFromDraft(draft: CountdownEventDraft, id: string, now: number): CountdownEvent {
+  if (!parseCalendarDateKey(draft.targetAt)) throw new RangeError(`Invalid calendar date: ${draft.targetAt}`);
   return {
     id,
     title: draft.title.trim().slice(0, 200),
@@ -143,6 +174,8 @@ function buildEventFromDraft(draft: CountdownEventDraft, id: string, now: number
     timezone: draft.timezone || detectLocalTimezone(),
     direction: draft.direction,
     recurrence: draft.recurrence,
+    kind: normalizeKind(draft.kind),
+    subjects: normalizeSubjects(draft.subjects),
     includeTargetDay: draft.includeTargetDay,
     showTime: draft.showTime,
     colorToken: draft.colorToken,
@@ -171,6 +204,9 @@ export const useCountdownStore = create<CountdownState>()(persist((set, get) => 
   },
 
   updateEvent: (id, patch) => {
+    if (patch.targetAt !== undefined && !parseCalendarDateKey(patch.targetAt)) {
+      throw new RangeError(`Invalid calendar date: ${patch.targetAt}`);
+    }
     set((state) => ({
       events: state.events.map((event) => {
         if (event.id !== id) return event;
@@ -182,6 +218,8 @@ export const useCountdownStore = create<CountdownState>()(persist((set, get) => 
           timezone: patch.timezone || event.timezone,
           direction: patch.direction || event.direction,
           recurrence: patch.recurrence || event.recurrence,
+          kind: patch.kind !== undefined ? normalizeKind(patch.kind) : event.kind,
+          subjects: patch.subjects !== undefined ? normalizeSubjects(patch.subjects) : event.subjects,
           includeTargetDay: patch.includeTargetDay ?? event.includeTargetDay,
           showTime: patch.showTime ?? event.showTime,
           colorToken: patch.colorToken !== undefined ? patch.colorToken : event.colorToken,
@@ -249,6 +287,7 @@ export const useCountdownStore = create<CountdownState>()(persist((set, get) => 
 }), {
   name: 'lunartide_countdown_v1',
   version: SCHEMA_VERSION,
+  migrate: (persistedState) => persistedState,
   partialize: (state) => ({
     events: state.events,
     schemaVersion: state.schemaVersion,

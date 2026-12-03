@@ -34,12 +34,16 @@ import {
 import { useHomeWidgetLayoutStore } from '@/features/home/useHomeWidgetLayoutStore';
 import { useCountdownStore } from '@/features/countdown/useCountdownStore';
 import { RuneSegmentedControl, RuneSheet } from '@/components/ui/rune';
+import { MapOverlay } from '../MapOverlay';
 import { HomeWidgetShell } from './HomeWidgetShell';
 import { MoonGlassClock } from './MoonGlassClock';
-import { HomePresencePill } from './HomePresencePill';
+import { HomeWeatherStrip } from './HomeWeatherStrip';
 import { RunePixelWorld } from './RunePixelWorld';
+import { MoonlitRoom } from './MoonlitRoom';
+import { HOME_SCENE_CLOSE, HOME_SCENE_ENTRY, HOME_SCENE_LABEL, HOME_SCENE_MODE } from '@/features/home/homeSceneMode';
 import { HomeMusicNowPlaying } from './HomeMusicNowPlaying';
 import { HomeCountdownWidget } from './HomeCountdownWidget';
+import '../MapOverlay.css';
 import './HomeWidgetStack.css';
 
 /**
@@ -114,6 +118,15 @@ function EyeOffIcon() {
   );
 }
 
+function MapGlyphIcon() {
+  return (
+    <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M6.6 2.8 2.9 4.3v10.9l3.7-1.5 4.5 1.5 3.7-1.5V2.9l-3.7 1.5-4.5-1.6Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M6.6 2.8v10.9M11.1 4.4v10.9" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function PlusIcon() {
   return (
     <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" focusable="false">
@@ -122,16 +135,25 @@ function PlusIcon() {
   );
 }
 
-function renderHomeWidgetContent(id: HomeWidgetId, preset: HomeWidgetPreset): ReactNode {
+function renderHomeWidgetContent(id: HomeWidgetId, preset: HomeWidgetPreset, onOpenMap: () => void): ReactNode {
   switch (id) {
     case 'moon-clock':
-      return <MoonGlassClock />;
+      return <><MoonGlassClock /><HomeWeatherStrip /></>;
     case 'daily-checkin':
       return null;
     case 'presence':
-      return <HomePresencePill compact={preset === 'island'} />;
+      return null;
+    // The world no longer occupies a permanent Home row: it opens as a
+    // full-screen overlay from this entry, so Home keeps its vertical space.
     case 'pixel-world':
-      return <RunePixelWorld />;
+      return (
+        <div className="map-entry-row">
+          <button type="button" className="map-entry-btn" data-testid="home-map-entry" onClick={onOpenMap}>
+            <MapGlyphIcon />
+            <span>{HOME_SCENE_ENTRY}</span>
+          </button>
+        </div>
+      );
     case 'music-now-playing':
       return <HomeMusicNowPlaying preset={preset === 'medium' ? 'medium' : 'island'} />;
     case 'countdown':
@@ -152,6 +174,9 @@ export function HomeWidgetStack() {
   const [selectedId, setSelectedId] = useState<HomeWidgetId | null>(null);
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [drag, setDrag] = useState<DragSession | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const closeMap = useCallback(() => setMapOpen(false), []);
 
   const stackRef = useRef<HTMLDivElement>(null);
   const holdRef = useRef<{ timer: number; x: number; y: number } | null>(null);
@@ -164,7 +189,7 @@ export function HomeWidgetStack() {
   const layout = draft ?? canonical;
   const editing = draft !== null;
   const widgets = layout.widgets;
-  const homeWidgets = useMemo(() => widgets.filter((widget) => widget.id !== 'daily-checkin'), [widgets]);
+  const homeWidgets = useMemo(() => widgets.filter((widget) => widget.id !== 'daily-checkin' && widget.id !== 'presence'), [widgets]);
   const visibleWidgets = useMemo(
     () => homeWidgets.filter((widget) => widget.visible && (widget.id !== 'countdown' || countdownHasPinned || draft !== null)),
     [homeWidgets, countdownHasPinned, draft],
@@ -465,7 +490,7 @@ export function HomeWidgetStack() {
               data-home-widget-id={widget.id}
               data-home-widget-draft={editing ? 'true' : undefined}
             >
-              {renderHomeWidgetContent(widget.id, widget.preset)}
+              {renderHomeWidgetContent(widget.id, widget.preset, () => setMapOpen(true))}
             </HomeWidgetShell>}
           </div>
         );
@@ -516,6 +541,16 @@ export function HomeWidgetStack() {
           ))}
         </ul>
       </RuneSheet>
+
+      <MapOverlay
+        open={mapOpen}
+        onClose={closeMap}
+        label={HOME_SCENE_LABEL}
+        closeLabel={HOME_SCENE_CLOSE}
+        variant={HOME_SCENE_MODE === 'room' ? 'stage' : 'framed'}
+      >
+        {HOME_SCENE_MODE === 'room' ? <MoonlitRoom /> : <RunePixelWorld onNavigate={closeMap} />}
+      </MapOverlay>
     </div>
   );
 }

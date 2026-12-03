@@ -1,8 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { toLocalDateString } from '@/utils/date';
 import { useSystemState } from '@/core/systemBridge';
+import { UserTrace } from '@/components/tidewatch/UserTrace';
 import { HomeWidgetStack } from '@/components/home/HomeWidgetStack';
+import { HomeGreeting } from '@/components/home/HomeGreeting';
+import { connectLiveTelemetry } from '@/features/tidewatch/liveTelemetry';
 import '@/styles/dailytide.css';
 import '@/styles/home-presence-pill.css';
 import '@/styles/home-storybook.css';
@@ -15,6 +18,9 @@ function useNow() {
 export function HomePage() {
   const now = useNow();
   const systemState = useSystemState();
+
+  // Keep recording activity on Home without mounting the status capsule.
+  useEffect(connectLiveTelemetry, []);
 
   const todayStr = toLocalDateString(now);
 
@@ -74,6 +80,8 @@ export function HomePage() {
 
   return (
     <section className="view home-view home-view--apple-health home-view--minimal" style={echoCSS} data-echo={echoState.mood} data-clawd-anchor="home">
+      <UserTrace preview />
+      <HomeGreeting />
       <HomeWidgetStack />
     </section>
   );

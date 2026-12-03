@@ -1,6 +1,6 @@
 import type { HealthRecord } from './healthDomain';
 import type { HydrationEntry } from '@/store/useHydrationStore';
-import type { PeriodRecord } from '@/utils/periodStorage';
+import { periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
 
 export interface TodayHealthSummaryInput {
   dateKey: string;
@@ -46,7 +46,7 @@ export function buildTodayHealthSummary(input: TodayHealthSummaryInput): string 
     .reduce((total, entry) => total + entry.amountMl, 0);
   if (water > 0) lines.push(`飲水：${water} / ${hydrationGoalMl} ml`);
 
-  const period = periods.find((record) => record.startDate <= dateKey && record.endDate >= dateKey);
+  const period = periods.find((record) => periodCoversDate(record, dateKey, dateKey));
   if (period) {
     const details = [`第 ${periodDay(period, dateKey)} 天`];
     if (period.flowLevel) details.push(`經量${period.flowLevel}`);

@@ -4,7 +4,7 @@ import { useHydrationStore, getDailyTotal } from '@/store/useHydrationStore';
 import { deriveWaterProgress } from '@/features/home/dailyRitualPresentation';
 import { useHealthStore } from '@/store/useHealthStore';
 import { buildTodayHealthSummary } from '@/features/health/todayHealthSummary';
-import { loadPeriodRecords } from '@/utils/periodStorage';
+import { loadPeriodRecords, periodCoversDate } from '@/utils/periodStorage';
 import { toLocalDateString } from '@/utils/date';
 import '@/styles/moon-health.css';
 
@@ -21,7 +21,7 @@ export function HealthOverviewPanel() {
   const periods = loadPeriodRecords();
   const todayRecords = records.filter((record) => record.occurredOn === todayKey);
   const symptomCount = todayRecords.filter((record) => record.type === 'symptom').length;
-  const currentPeriod = periods.find((record) => record.startDate <= todayKey && record.endDate >= todayKey);
+  const currentPeriod = periods.find((record) => periodCoversDate(record, todayKey, todayKey));
   const latestPeriod = [...periods].filter((record) => record.startDate <= todayKey).sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
   const periodStatus = currentPeriod
     ? `進行中${currentPeriod.flowLevel ? ` · ${currentPeriod.flowLevel}` : ''}`
@@ -50,7 +50,7 @@ export function HealthOverviewPanel() {
     <section className="health-summary-card" aria-labelledby="health-summary-title">
       <div><span>今日摘要</span><strong id="health-summary-title">{todayRecords.length} 項健康記錄</strong></div>
       <p>{hydrationPercent}% 補水進度 · {sleep ? '已記錄睡眠' : '睡眠尚未記錄'} · {symptomCount} 項身體信號</p>
-      <div className="health-summary-actions"><Link to="/calendar?view=body">管理身體記錄</Link><Link to="/calendar?action=period">記錄生理周期</Link></div>
+      <div className="health-summary-actions"><Link to="/health/body">管理身體記錄</Link><Link to="/calendar?action=period">Selene · 記一下</Link></div>
     </section>
 
     <section aria-labelledby="health-core-title">
@@ -64,14 +64,14 @@ export function HealthOverviewPanel() {
         </article>
         <article className="health-surface-card health-core-card health-core-card--compact">
           <span>睡眠</span><strong>{sleep?.value.kind === 'sleep' ? `${Math.floor(sleep.value.durationMinutes / 60)} 小時` : '尚未記錄'}</strong>
-          <Link to="/calendar?view=body">記錄睡眠</Link>
+          <Link to="/health/body">記錄睡眠</Link>
         </article>
         <article className="health-surface-card health-core-card health-core-card--compact">
           <span>身體信號</span><strong>{symptomCount} 項</strong>
-          <Link to="/calendar?view=body">查看身體</Link>
+          <Link to="/health/body">查看身體</Link>
         </article>
         <article className="health-surface-card health-core-card health-core-card--wide health-core-card--period">
-          <div><span>生理周期</span><strong>{periodStatus}</strong></div>
+          <div><span>Selene</span><strong>{periodStatus}</strong></div>
           <Link to="/calendar?action=period">快速記錄</Link>
         </article>
       </div>

@@ -14,7 +14,7 @@
 // ================================================================
 
 import type { CountdownEvent, CountdownDisplay } from './countdownEngine';
-import { formatLocalDateKey, resolveCountdownDisplay, resolveHomeCountdown, resolveNextOccurrence, sortCountdownEvents } from './countdownEngine';
+import { formatLocalDateKey, localDateFromKey, resolveCountdownDisplay, resolveHomeCountdown, resolveNextOccurrence, sortCountdownEvents } from './countdownEngine';
 import type { CountdownState, CountdownWidgetConfig } from './useCountdownStore';
 
 // ── Raw state accessors (stable reference) ──
@@ -55,15 +55,6 @@ export function selectSortedEvents(now: Date) {
 /** Parse a canonical `YYYY-MM-DD` key into a local-midnight Date.
  *  Returns null for malformed keys and for non-existent days (e.g. `2026-02-30`),
  *  which `Date` would otherwise silently roll forward. */
-function localDateFromKey(dateKey: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
-  if (!match) return null;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (Number.isNaN(date.getTime())) return null;
-  // Round-trip guard: rejects rolled-over keys such as 2026-02-30.
-  return formatLocalDateKey(date) === dateKey ? date : null;
-}
-
 /**
  * Does `event` have an occurrence on the given canonical calendar day?
  *

@@ -1,0 +1,54 @@
+/* Daily Status heatmap — responsive IA (DS-HEATMAP-IA-01).
+   Layout-only: the frozen .dt-window / .dt-sheet shell keeps height:auto + maxHeight cap,
+   and .dt-dock-body stays the single vertical scroll owner. This file never scrolls
+   horizontally: the calendar fits its container at every supported width. */
+.rh-root { position: relative; min-width: 0; width: 100%; padding: 0; color: var(--rp-text); container-type: inline-size; }
+.rh-head, .rh-period, .rh-segment { display: flex; align-items: center; gap: 8px; }
+.rh-root .rh-head { justify-content: space-between; padding: 0; margin-bottom: 12px; flex-wrap: wrap; }
+.rh-period strong { font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.rh-root button { color: var(--rp-text); font: inherit; cursor: pointer; }
+.rh-period button { border: 1px solid var(--rp-line); border-radius: 50%; background: var(--rp-panel); width: 44px; height: 44px; font-size: 24px; padding: 0; }
+.rh-segment { gap: 0; padding: 4px; border: 1px solid var(--rp-line); border-radius: 12px; background: var(--rp-panel); }
+.rh-segment button { min-width: 44px; min-height: 36px; border: 0; border-radius: 8px; background: transparent; }
+.rh-segment button[aria-selected='true'] { background: var(--rp-accent); color: var(--rp-surface); }
+.rh-root button:disabled { opacity: .5; cursor: default; }
+/* The heatmap never owns a scroll container; .dt-dock-body remains the only scroller. */
+.rh-scroll { overflow: visible; padding: 0; margin: 0; }
+.rh-month { min-width: 0; display: grid; gap: 6px; animation: rh-slide var(--rune-motion-standard) ease-out; }
+.rh-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 42px)); justify-content: center; gap: 6px; }
+.rh-weekday { font-size: 12px; font-weight: 500; line-height: 16px; text-align: center; color: var(--rp-muted); }
+.rh-row { display: grid; grid-template-columns: repeat(7, minmax(0, 42px)); justify-content: center; gap: 6px; }
+.rh-row > [role='gridcell'] { min-width: 0; aspect-ratio: 1; }
+.rh-root .rh-day { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 28%; background: transparent; animation: rh-fade var(--rune-motion-quick) both; animation-delay: var(--rh-delay); }
+.rh-pixel { display: block; box-sizing: border-box; position: absolute; inset: 0; border-radius: 28%; border: 1px solid transparent; background: color-mix(in srgb, var(--rp-text) 12%, var(--rp-panel)); }
+.rh-pixel.is-upcoming { background: transparent; border-color: color-mix(in srgb, var(--rp-text) 22%, transparent); }
+.rh-pixel.is-done { background: var(--rp-reported); border-color: var(--rp-reported); box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 2px var(--rp-line); }
+.rh-pixel.is-today { border: 2px solid var(--crystal-today); box-shadow: 0 0 6px color-mix(in srgb, var(--crystal-today) 30%, transparent); }
+.rh-pixel.is-today.is-done { box-shadow: inset 0 1px 0 var(--rp-text), 0 0 6px color-mix(in srgb, var(--crystal-today) 30%, transparent); }
+.rh-pixel.is-beforeStart { visibility: hidden; }
+.rh-row > [role='gridcell'][aria-selected='true'] .rh-day { outline: 2px solid var(--rp-accent); outline-offset: 1px; }
+.rh-day:hover .rh-pixel:not(.is-beforeStart) { outline: 1px solid var(--rp-text); outline-offset: 2px; }
+/* Year overview: twelve equal month cards. Two columns until the container can host three. */
+.rh-year { display: grid; grid-template-columns: repeat(2, minmax(0, 180px)); justify-content: center; gap: 12px; width: 100%; min-width: 0; align-items: start; }
+@container (min-width: 384px) { .rh-year { grid-template-columns: repeat(3, minmax(0, 180px)); } }
+.rh-root .rh-mini { display: grid; gap: 2px; padding: 8px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--rp-text) 5%, var(--rp-panel)); text-align: left; }
+.rh-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 16px; }
+.rh-mini-label { font-size: 12px; line-height: 14px; color: color-mix(in srgb, var(--rp-text) 72%, var(--rp-muted)); white-space: nowrap; }
+.rh-mini-badge { box-sizing: border-box; height: 16px; font-size: 10px; line-height: 14px; padding: 0 4px; border: 1px solid var(--rp-line); border-radius: 999px; color: color-mix(in srgb, var(--rp-text) 72%, var(--rp-muted)); white-space: nowrap; }
+.rh-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); gap: 2px; width: min(138px, 100%); margin-inline: auto; align-content: start; }
+.rh-mini-grid > * { aspect-ratio: 1; min-width: 0; }
+.rh-mini .rh-pixel { position: relative; inset: auto; width: 100%; height: 100%; border-radius: 22%; border-width: 1px; box-shadow: none; }
+.rh-mini .rh-pixel.is-today { border-width: 1px; box-shadow: none; }
+.rh-mini .rh-padding { width: 100%; height: 100%; }
+.rh-mini.is-current { outline: 1px solid var(--rp-line); outline-offset: 3px; }
+.rh-root button:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: 3px; }
+.rh-tooltip { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%; z-index: 3; margin: 0; padding: 8px 16px; border: 1px solid var(--rp-line); border-radius: 12px; background: var(--rp-surface); color: var(--rp-text); backdrop-filter: blur(var(--rune-blur-control, 18px)); font-size: 12px; pointer-events: none; }
+.rh-detail { margin-top: 16px; padding: 16px; border: 1px solid var(--rp-line); border-radius: 16px; background: var(--rp-panel); font-size: 12px; line-height: 1.6; }
+.rh-detail > header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.rh-detail > header > span { color: var(--rp-muted); }
+.rh-detail p { margin: 8px 0 0; }
+.rh-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes rh-slide { from { opacity: 0; transform: translateX(calc(var(--rh-direction) * 16px)); } to { opacity: 1; transform: none; } }
+@keyframes rh-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 767px) { .rh-month, .rh-row, .rh-weekdays { gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .rh-month, .rh-root .rh-day { animation: none; transform: none; } }
