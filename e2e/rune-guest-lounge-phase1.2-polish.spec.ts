@@ -158,7 +158,7 @@ for (const frame of [{ width: 390, height: 844 }, { width: 430, height: 932 }, {
           const box = node.getBoundingClientRect();
           const messages = node.querySelector('.guest-lounge-messages')!;
           const composer = node.querySelector('.guest-lounge-composer');
-          const control = composer ?? node.querySelector('.guest-lounge-terminal-footer')!;
+          const control = composer ?? node.querySelector('.guest-lounge-unavailable')!;
           const c = control.getBoundingClientRect();
           const m = messages.getBoundingClientRect();
           return { height: box.height, bottom: box.bottom, controlBottom: c.bottom, controlTop: c.top, messageBottom: m.bottom, scrollHeight: messages.scrollHeight, clientHeight: messages.clientHeight, panelOverflow: node.scrollHeight - node.clientHeight, overflow: document.documentElement.scrollWidth - innerWidth, composerPresent: Boolean(composer) };
@@ -167,7 +167,7 @@ for (const frame of [{ width: 390, height: 844 }, { width: 430, height: 932 }, {
         expect(result.panelOverflow).toBeLessThanOrEqual(1);
         expect(result.controlBottom).toBeLessThanOrEqual(result.bottom);
         expect(result.bottom).toBeLessThan(frame.height);
-        expect(result.messageBottom).toBeLessThanOrEqual(result.controlTop + 1);
+        if (result.composerPresent) expect(result.messageBottom).toBeLessThanOrEqual(result.controlTop + 1);
         expect(result.height).toBeLessThanOrEqual(frame.width < 760 ? frame.height * .72 + 1 : 721);
         return result;
       };
@@ -211,16 +211,16 @@ for (const frame of [{ width: 390, height: 844 }, { width: 430, height: 932 }, {
       release!(); release = undefined;
       await expect(page.getByTestId('guest-lounge-unavailable')).toBeVisible();
       await expect(page.getByTestId('guest-lounge-input')).toHaveCount(0);
-      await expect(page.getByTestId('guest-lounge-terminal-footer')).toBeVisible();
+      await expect(page.getByTestId('guest-lounge-terminal-footer')).toHaveCount(0);
       const errorGeometry = await geometry();
       measurements.error = errorGeometry;
       expect(errorGeometry.composerPresent).toBe(false);
       expect(errorGeometry.height).toBeLessThan(full.height - 80);
-      const returnAction = page.getByRole('button', { name: '← 返回登入' });
+      const returnAction = page.getByRole('button', { name: '返回登入' });
       await expect(returnAction).toBeVisible();
       const returnBox = await returnAction.boundingBox();
-      expect(returnBox?.height).toBeGreaterThanOrEqual(36);
-      expect(returnBox?.height).toBeLessThanOrEqual(40);
+      expect(returnBox?.height).toBeGreaterThanOrEqual(44);
+      expect(returnBox?.height).toBeLessThanOrEqual(48);
       if (browserName === 'chromium' && theme === 'dark' && frame.width === 1440) await snapshot('C-desktop-error.png');
       if (browserName === 'chromium' && theme === 'dark' && frame.width === 390) await snapshot('D-390-mobile-error.png');
       expect(captured).toHaveLength(7);

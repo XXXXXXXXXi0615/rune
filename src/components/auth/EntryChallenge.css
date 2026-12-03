@@ -1,0 +1,50 @@
+.rune-entry-challenge { display: grid; gap: 10px; min-width: 0; color: var(--rlg-ink); }
+.rec-header { display: block; position: relative; padding: 0 40px 0 0; }
+.rec-header p { margin: 0 0 6px; color: var(--rlg-ink-soft); font-size: 10px; letter-spacing: .14em; }
+.rec-header h2 { margin: 0; font-size: 22px; }
+.rec-time { position: absolute; right: 0; top: 0; color: var(--rlg-ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rec-status { min-height: 18px; margin: 0; font-size: 12px; color: var(--rlg-ink-soft); line-height: 1.5; }
+.rec-module { display: grid; gap: 9px; min-width: 0; }
+.rec-instruction { display: grid; gap: 5px; margin: 0; font-size: 13px; line-height: 1.5; }
+.rec-instruction strong { font-size: 16px; font-weight: 600; }
+.rec-manipulation { position: relative; width: 116px; height: 116px; margin: 0 auto; overflow: hidden; touch-action: none; user-select: none; cursor: grab; border-radius: 50%; background: radial-gradient(ellipse, var(--rlg-focus-ring), transparent 72%); }
+.rec-manipulation:active { cursor: grabbing; }
+.rec-moon svg { position: absolute; inset: 14px; width: 88px; height: 88px; fill: currentColor; opacity: .82; transition: transform var(--rune-motion-quick, 140ms) ease; }
+.rec-pointer { fill: none; stroke: currentColor; stroke-width: 2; }
+.rec-orbit { position: absolute; inset: 3px; border: 1px solid var(--rlg-line-strong); border-radius: 50%; }
+.rec-target-ray { position: absolute; inset: 3px; border-radius: 50%; }
+.rec-target-ray::before { content: ''; position: absolute; left: calc(50% - 2px); top: 0; width: 4px; height: 10px; border-radius: 2px; background: var(--rlg-ink); }
+.rec-range-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--rlg-ink-soft); }
+.rec-range-label output { color: var(--rlg-ink); font-variant-numeric: tabular-nums; }
+.rec-range { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--rlg-ink); cursor: pointer; }
+.rec-step-buttons { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rec-step-buttons button { min-width: 44px; }
+.rec-step-hint { color: var(--rlg-ink-soft); font-size: 11px; }
+.rec-word-answer { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 8px; }
+.rec-word-answer span { display: grid; place-items: center; min-height: 46px; border: 1px dashed var(--rlg-line-strong); border-radius: 12px; color: var(--rlg-ink-soft); font-size: 15px; }
+.rec-word-answer span.is-filled { border-style: solid; background: var(--rlg-action-hover); color: var(--rlg-ink); }
+.rec-word-tokens { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 8px; }
+.rec-word-tokens button, .rec-stars button { min-width: 44px; min-height: 52px; border: 1px solid var(--rlg-line-strong); border-radius: 13px; background: var(--rlg-action); color: inherit; font: inherit; cursor: pointer; }
+.rec-word-tokens button[aria-pressed="true"] { opacity: .45; }
+.rec-word-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rec-stars { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 8px; }
+.rec-stars button { display: grid; place-items: center; gap: 1px; transition: border-color var(--rune-motion-quick, 140ms) ease, background var(--rune-motion-quick, 140ms) ease; }
+.rec-stars button span { font-size: 24px; }
+.rec-stars button small { font-size: 10px; }
+.rec-stars button.is-cue { border-color: var(--rlg-ink); background: var(--rlg-action-hover); box-shadow: 0 0 0 3px var(--rlg-focus-ring); }
+.rec-rhythm-progress { min-height: 18px; margin: 0; color: var(--rlg-ink-soft); font-size: 12px; text-align: center; }
+.rec-rhythm-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rec-rhythm-controls button { min-width: 0; padding-inline: 4px; font-size: 11px; }
+.rec-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rec-actions button { width: 100%; min-width: 0; padding-inline: 6px; font-size: 12px; }
+.rec-alternative.is-recommended { border-color: var(--rlg-ink); background: var(--rlg-action-hover); font-weight: 600; }
+.rec-note { margin: 0; color: var(--rlg-ink-soft); font-size: 11px; line-height: 1.5; }
+.rune-entry-challenge button { min-height: 44px; }
+.rune-entry-challenge :focus-visible { outline: 2px solid var(--rlg-focus-outline); outline-offset: 3px; box-shadow: 0 0 0 4px var(--rlg-focus-ring); }
+.rlg-entry-underlay[hidden] { display: none !important; }
+.rlg-panel.has-entry-challenge { max-height: calc(100dvh - 48px); margin-top: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rune-login-gate:has(.has-entry-challenge) .moon-gate-frost-artwork { display: none; }
+@media (max-height: 620px) { .rlg-panel.has-entry-challenge { max-height: calc(100dvh - 20px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rune-entry-challenge .rec-moon svg, .rune-entry-challenge .rec-stars button { transition: none !important; }
+}

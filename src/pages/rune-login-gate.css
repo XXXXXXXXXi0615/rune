@@ -1,30 +1,53 @@
-/* Rune Login Gate — portrait-first composition. Auth remains owned by AuthGate/useAppStore. */
+/* Rune Login Gate — portrait-first composition. Auth remains owned by AuthGate/useAppStore.
+
+   Visual Phase 1.2 — Moonmilk Glass. Presentation only: no auth flow, verification,
+   identity, KDF, recovery, Guest Lounge behavior, splash or persistence change. */
 .rune-login-gate {
   --rlg-night: #071121;
   --rlg-night-soft: #10284a;
   --rlg-ink: #172b53;
-  --rlg-ink-soft: #52617a;
-  --rlg-ink-faint: #7d899d;
-  --rlg-surface: rgba(252, 250, 247, 0.82);
-  --rlg-input: rgba(255, 255, 255, 0.66);
-  --rlg-action: rgba(222, 231, 246, 0.48);
-  --rlg-action-hover: rgba(222, 231, 246, 0.76);
+  --rlg-ink-soft: #33475f;
+  --rlg-ink-faint: #263a52;
+  /* Minimal glass (Owner Phase 2026-11-29): a 10% sheet, never a slab. Text is
+     dark-on-light, so form fields carry their own local backing instead of
+     raising the whole panel alpha. Reduced-transparency / forced-colors keep an
+     opaque fallback at the end of this file. */
+  --rlg-surface: rgba(238, 244, 254, 0.1);
+  --rlg-glass-border: rgba(190, 211, 244, 0.34);
+  --rlg-glass-blur: blur(14px) saturate(112%);
+  --rlg-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  /* Local field backing — keeps Access Key / name readable over artwork. */
+  --rlg-input: rgba(255, 255, 255, 0.55);
+  --rlg-action: rgba(255, 255, 255, 0.34);
+  --rlg-action-hover: rgba(255, 255, 255, 0.6);
   --rlg-line: rgba(178, 153, 111, 0.34);
-  --rlg-line-strong: rgba(85, 103, 139, 0.3);
-  --rlg-accent-shadow: rgba(55, 105, 190, 0.3);
-  --rlg-focus-border: #9bcdf4;
+  --rlg-line-strong: rgba(120, 145, 190, 0.28);
+  --rlg-accent-shadow: rgba(55, 105, 190, 0.28);
+  --rlg-focus-border: #a8d5f7;
   --rlg-focus-outline: rgba(180, 220, 252, 0.68);
-  --rlg-focus-ring: rgba(132, 190, 244, 0.14);
-  --rlg-danger: #a44f59;
-  --rlg-danger-ring: rgba(164, 79, 89, 0.12);
+  --rlg-focus-ring: rgba(132, 190, 244, 0.16);
+  /* Muted cold-rose: the border carries the alpha, the text stays a soft rose. */
+  --rlg-danger: #b0647a;
+  --rlg-danger-border: rgba(222, 128, 146, 0.7);
+  --rlg-danger-ring: rgba(222, 128, 146, 0.14);
+  /* Soft deep navy shadow only. */
   --rlg-shadow:
-    0 26px 74px rgba(1, 8, 25, 0.26),
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 0 30px rgba(225, 236, 255, 0.08) inset;
+    0 24px 68px rgba(3, 12, 34, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  /* S1B geometry contract: the Login Surface must always fit the safe area; the
+     artwork only takes leftover vertical space above it. */
+  --rlg-panel-gap: 12px;
+  --rlg-artwork-reserve: 470px;
+  --rlg-artwork-overlap: 62px;
   position: relative;
   isolation: isolate;
+  container: rune-login-gate / inline-size;
   width: 100%;
-  min-height: 100svh;
+  /* Fill .app-main so this gate is the scrollport. container-type makes
+     position:fixed descendants use the gate as their containing block; if the
+     gate grows with content, the mute control would scroll away with it. */
+  height: 100%;
+  min-height: 100%;
   overflow-x: clip;
   overflow-y: auto;
   box-sizing: border-box;
@@ -182,18 +205,25 @@
   box-shadow: 0 0 0 3px rgba(135, 191, 244, 0.14);
 }
 
+/* ── Composition (S1B geometry contract) ──
+   The column centers its content; the artwork reserves space from the viewport
+   budget so the panel (with its 50px CTA) always lands inside the safe area,
+   including the keyboard-equivalent heights. The panel overlaps the artwork's
+   lower edge by a bounded amount that never pushes the panel off-screen. */
+
 .rlg-composition {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: max(100dvh, 700px);
+  min-height: max(100dvh, 760px);
   margin: 0 auto;
   padding:
-    max(40px, calc(env(safe-area-inset-top) + 24px))
+    max(12px, calc(env(safe-area-inset-top) + 8px))
     16px
-    calc(28px + env(safe-area-inset-bottom));
+    calc(14px + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
@@ -201,11 +231,30 @@
   position: relative;
   z-index: 0;
   flex: 0 0 auto;
-  width: min(94vw, 390px);
-  height: clamp(320px, 45dvh, 410px);
+  width: min(100%, 430px);
+  height: 340px;
   filter:
     drop-shadow(0 24px 30px rgba(0, 5, 18, 0.42))
     drop-shadow(0 0 24px rgba(204, 224, 255, 0.12));
+}
+
+.rlg-portrait::before {
+  position: absolute;
+  z-index: -2;
+  top: -18%;
+  right: -26%;
+  bottom: -10%;
+  left: -26%;
+  content: "";
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(203, 224, 255, 0.34) 0%,
+    rgba(135, 177, 238, 0.2) 42%,
+    transparent 72%
+  );
+  filter: blur(28px);
+  pointer-events: none;
 }
 
 .rlg-portrait::after {
@@ -225,34 +274,36 @@
   position: relative;
   z-index: 2;
   width: min(calc(100vw - 32px), 390px);
-  margin-top: -62px;
-  padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+  /* Negative overlap, guarded so the panel top never leaves the viewport. */
+  margin-top: -76px;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
   overflow: visible;
-  border: 1px solid rgba(232, 213, 174, 0.5);
+  /* Moonmilk Glass: translucent, never fully clear, never a solid slab. */
+  border: 1px solid var(--rlg-glass-border);
   border-radius: 24px;
   box-sizing: border-box;
   background: var(--rlg-surface);
   box-shadow: var(--rlg-shadow);
-  backdrop-filter: blur(26px) saturate(1.08);
-  -webkit-backdrop-filter: blur(26px) saturate(1.08);
+  backdrop-filter: var(--rlg-glass-blur);
+  -webkit-backdrop-filter: var(--rlg-glass-blur);
   animation: rlg-rise var(--rune-motion-surface, 320ms) var(--rune-spring-surface, cubic-bezier(0.22, 0.68, 0.32, 1)) both;
 }
 
 .rlg-brand {
   display: grid;
   place-items: center;
-  min-height: 48px;
+  min-height: 36px;
   margin-bottom: 2px;
 }
 
 .rlg-brand-wordmark {
   display: block;
-  width: min(176px, 62%);
+  width: min(106px, 46%);
   height: auto;
 }
 
 .rlg-greeting {
-  margin-bottom: 17px;
+  margin-bottom: 8px;
   text-align: center;
 }
 
@@ -270,16 +321,9 @@
   line-height: 1.45;
 }
 
-.rlg-ready-copy,
 .rlg-returning-copy {
   display: grid;
   gap: 3px;
-}
-
-.rlg-ready-copy p {
-  margin-top: 3px;
-  color: var(--rlg-ink-faint);
-  font-size: 12.5px;
 }
 
 .rlg-returning-kicker {
@@ -293,14 +337,210 @@
   font-size: 12.5px !important;
 }
 
-.rlg-form,
-.rlg-generated {
+/* ── First Run identity preview ── */
+
+.rlg-first-run-copy h1 {
+  font-size: 21px;
+}
+
+.rlg-first-run-copy p {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.rlg-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rlg-identity-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rlg-identity-label {
+  color: var(--rlg-ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.rlg-identity-value {
+  color: var(--rlg-ink);
+  font: 600 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.rlg-key-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rlg-key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rlg-key-value {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--rlg-line-strong);
+  border-radius: 12px;
+  box-sizing: border-box;
+  background: var(--rlg-input);
+}
+
+.rlg-key-value code {
+  color: var(--rlg-ink);
+  font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.rlg-key-copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rlg-line-strong);
+  border-radius: 12px;
+  color: var(--rlg-ink-soft);
+  background: var(--rlg-action);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--rune-motion-quick, 140ms) ease,
+    color var(--rune-motion-quick, 140ms) ease,
+    transform var(--rune-motion-instant, 80ms) ease;
+}
+
+.rlg-key-copy svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rlg-key-copy:active:not(:disabled) {
+  transform: translateY(var(--rune-press-offset, 1px)) scale(var(--rune-press-scale, 0.98));
+}
+
+.rlg-key-copy:focus-visible {
+  outline: 1px solid var(--rlg-focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--rlg-focus-ring);
+}
+
+.rlg-key-copy:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+.rlg-key-note {
+  margin: 0;
+  color: var(--rlg-ink-faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rlg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rlg-form {
   display: flex;
   flex-direction: column;
 }
 
-.rlg-flow > .guest-lounge-trigger {
-  margin-top: 30px;
+/* Moon Gate Reception entry remains a secondary text action. The trailing arrow
+   is generated content so the accessible name stays `進入待客廳`. */
+.rlg-panel .guest-lounge-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 44px;
+  /* 22px gap gives the generated `或` divider its own band between the recovery
+     link and this action — at 16px the divider was drawn on top of that link. */
+  margin: 22px auto 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--rlg-ink-soft);
+  background: transparent;
+  box-shadow: none;
+  font: 500 13px/1 var(--font-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    color var(--rune-motion-quick, 140ms) ease,
+    background var(--rune-motion-quick, 140ms) ease,
+    transform var(--rune-motion-instant, 80ms) ease;
+}
+
+.rlg-panel .guest-lounge-trigger::before {
+  bottom: calc(100% + 6px);
+  font-size: 11.5px;
+  line-height: 1;
+}
+
+.rlg-panel .guest-lounge-trigger::after {
+  content: '→';
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.75;
+  transition: transform var(--rune-motion-quick, 140ms) ease;
+}
+
+.rlg-panel .guest-lounge-trigger:hover {
+  color: var(--rlg-ink);
+  background: transparent;
+}
+
+.rlg-panel .guest-lounge-trigger:hover::after {
+  transform: translateX(2px);
+}
+
+.rlg-panel .guest-lounge-trigger:active {
+  transform: none;
+}
+
+.rlg-panel .guest-lounge-trigger:focus-visible {
+  outline: 1px solid var(--rlg-focus-outline);
+  outline-offset: 2px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--rlg-focus-ring);
 }
 
 .rlg-field {
@@ -309,8 +549,36 @@
   gap: 6px;
 }
 
+/* Local milk-glass backing for the form copy. The outer card stays at 10%
+   alpha; this inner plate is the "細微襯底" the Owner authorised for legibility
+   over the artwork. */
+.rlg-panel > .rlg-entry-underlay {
+  margin: -4px -6px 0;
+  padding: 8px 8px 12px;
+  border-radius: 16px;
+  background: rgba(250, 252, 255, 0.58);
+  box-shadow: 0 0 22px rgba(250, 252, 255, 0.28);
+}
+
+[data-theme="dark"] .rlg-panel > .rlg-entry-underlay {
+  background: rgba(8, 16, 28, 0.84);
+  box-shadow: 0 0 22px rgba(7, 15, 28, 0.35);
+}
+
+.rlg-name-field {
+  margin-bottom: 10px;
+}
+
+.rlg-name-field input {
+  letter-spacing: 0;
+}
+
+.rlg-returning-copy h1 {
+  overflow-wrap: anywhere;
+}
+
 .rlg-field > span:not(.rlg-input-shell) {
-  color: var(--rlg-ink-soft);
+  color: var(--rlg-ink);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.025em;
@@ -407,7 +675,7 @@
 }
 
 .rlg-field input[aria-invalid="true"] {
-  border-color: var(--rlg-danger);
+  border-color: var(--rlg-danger-border);
   box-shadow: 0 0 0 3px var(--rlg-danger-ring);
 }
 
@@ -416,30 +684,12 @@
   opacity: 0.72;
 }
 
-.rlg-access-display {
-  display: flex;
-  align-items: center;
-  min-height: 50px;
-  padding: 0 14px;
-  border: 1px dashed var(--rlg-line-strong);
-  border-radius: 13px;
-  box-sizing: border-box;
-  background: var(--rlg-input);
-}
-
-.rlg-access-display code {
-  color: var(--rlg-ink);
-  font: 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.055em;
-  overflow-wrap: anywhere;
-}
-
 .rlg-validation-slot {
   display: flex;
   align-items: flex-start;
-  min-height: 40px;
-  max-height: 40px;
-  padding-top: 5px;
+  min-height: 32px;
+  max-height: 32px;
+  padding-top: 4px;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -473,7 +723,8 @@
   border: 0;
   border-radius: 13px;
   color: #fff;
-  background: linear-gradient(110deg, #254d98, #4f8fe9 50%, #2b5aac);
+  /* The only solid primary on this surface — desaturated, never a ghost button. */
+  background: linear-gradient(110deg, #2b4f8c, #5c8bd2 50%, #315894);
   box-shadow: 0 9px 22px var(--rlg-accent-shadow);
   font-family: inherit;
   font-size: 14.5px;
@@ -495,6 +746,34 @@
   outline: 1px solid var(--rlg-focus-outline);
   outline-offset: 2px;
   box-shadow: 0 0 0 3px var(--rlg-focus-ring), 0 9px 22px var(--rlg-accent-shadow);
+}
+
+/* S1C freeze amendment — the single addition to the frozen Login Surface:
+   one recovery entry link below Enter Rune. Kept to one text line so the
+   validated geometry contract keeps its measured slack. */
+.rlg-recovery-link {
+  display: block;
+  /* Phase 1.2: 4px sat inside the primary CTA's drop-shadow halo and read as a
+     collision at 2x. 12px clears it; the measured safe-area slack is >= 22px at
+     every required frame, so the geometry contract still holds. */
+  margin-top: 12px;
+  color: var(--rlg-ink-soft);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rlg-recovery-link:hover {
+  color: var(--rlg-ink-soft);
+}
+
+.rlg-recovery-link:focus-visible {
+  outline: 1px solid var(--rlg-focus-outline);
+  outline-offset: 2px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px var(--rlg-focus-ring);
 }
 
 .rlg-cta:disabled {
@@ -519,10 +798,23 @@
   animation: rlg-spin 0.8s linear infinite;
 }
 
-.rlg-compact-actions {
+.rlg-actions-row {
   display: flex;
+  align-items: stretch;
   gap: 10px;
-  margin-top: 10px;
+}
+
+.rlg-actions-row .rlg-action--regenerate {
+  flex: 0 0 auto;
+  height: 48px;
+  padding: 0 14px;
+}
+
+.rlg-actions-row .rlg-cta--create {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 48px;
+  margin-top: 0;
 }
 
 .rlg-action {
@@ -584,7 +876,8 @@
     filter: brightness(1.07);
   }
 
-  .rlg-action:hover:not(:disabled) {
+  .rlg-action:hover:not(:disabled),
+  .rlg-key-copy:hover:not(:disabled) {
     color: var(--rlg-ink);
     background: var(--rlg-action-hover);
   }
@@ -612,38 +905,130 @@
 }
 
 [data-theme="light"] .rune-login-gate {
-  --rlg-night: #15294c;
-  --rlg-night-soft: #2b507d;
+  --rlg-night: #f7f9fd;
+  --rlg-night-soft: #dce8f5;
+  --rlg-surface: rgba(252, 253, 255, 0.1);
+  --rlg-glass-border: rgba(117, 143, 181, 0.28);
+  --rlg-glass-blur: blur(14px) saturate(106%);
+  --rlg-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --rlg-input: rgba(255, 255, 255, 0.55);
+  --rlg-action: rgba(255, 255, 255, 0.34);
+  --rlg-action-hover: rgba(255, 255, 255, 0.64);
+  --rlg-ink: #183154;
+  --rlg-ink-soft: #33475f;
+  --rlg-ink-faint: #263a52;
+  --rlg-line: rgba(155, 131, 91, 0.3);
+  --rlg-line-strong: rgba(91, 121, 164, 0.3);
+  --rlg-focus-border: #5f8fc9;
+  --rlg-focus-outline: rgba(65, 111, 169, 0.7);
+  --rlg-focus-ring: rgba(82, 137, 199, 0.18);
+  --rlg-shadow:
+    0 24px 64px rgba(67, 91, 126, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.96), transparent 27%),
+    radial-gradient(ellipse at 50% 42%, rgba(177, 207, 239, 0.52), transparent 52%),
+    linear-gradient(155deg, #fbfcff 0%, #e9f0f8 48%, #ceddec 100%);
 }
 
 [data-theme="light"] .rlg-theme-toggle {
-  color: #f5e5bb;
-  background: rgba(16, 37, 72, 0.42);
+  color: #365b89;
+  border-color: rgba(91, 121, 164, 0.32);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 24px rgba(70, 95, 130, 0.14);
 }
 
+[data-theme="light"] .rlg-ambient-glow {
+  background: rgba(182, 211, 242, 0.42);
+  filter: blur(96px);
+}
+
+[data-theme="light"] .rlg-moon-disc {
+  opacity: 0.58;
+  background:
+    radial-gradient(
+      circle at 34% 30%,
+      rgba(255, 255, 255, 0.98),
+      rgba(232, 240, 250, 0.82) 40%,
+      rgba(170, 198, 230, 0.38) 67%,
+      transparent 73%
+    );
+  box-shadow: 0 0 110px rgba(122, 164, 211, 0.24);
+}
+
+[data-theme="light"] .rlg-orbits ellipse {
+  stroke: rgba(139, 111, 70, 0.34);
+}
+
+[data-theme="light"] .rlg-star {
+  color: #6d8fb9;
+  box-shadow: 0 0 13px 4px rgba(125, 165, 211, 0.32);
+}
+
+[data-theme="light"] .rlg-portrait {
+  filter:
+    drop-shadow(0 24px 34px rgba(75, 96, 129, 0.24))
+    drop-shadow(0 0 30px rgba(255, 255, 255, 0.54));
+}
+
+[data-theme="light"] .rlg-portrait::before {
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(192, 218, 243, 0.48) 44%,
+    transparent 74%
+  );
+}
+
+[data-theme="light"] .rlg-portrait::after {
+  background: rgba(120, 161, 212, 0.2);
+}
+
+[data-theme="light"] .rlg-brand-wordmark {
+  filter: saturate(0.78) contrast(1.08) drop-shadow(0 0 10px rgba(78, 118, 172, 0.12));
+}
+
+/* Moonlit glass (dark) — blue-black, translucent, still never fully clear. */
 [data-theme="dark"] .rune-login-gate {
-  --rlg-surface: rgba(14, 29, 55, 0.8);
-  --rlg-input: rgba(255, 255, 255, 0.06);
-  --rlg-action: rgba(255, 255, 255, 0.06);
-  --rlg-action-hover: rgba(255, 255, 255, 0.11);
-  --rlg-ink: #edf4ff;
-  --rlg-ink-soft: #bdcae0;
-  --rlg-ink-faint: #929fb6;
+  --rlg-surface: rgba(11, 24, 48, 0.1);
+  --rlg-glass-border: rgba(190, 211, 244, 0.26);
+  --rlg-glass-blur: blur(14px) saturate(116%);
+  --rlg-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --rlg-input: rgba(8, 18, 32, 0.42);
+  --rlg-action: rgba(255, 255, 255, 0.08);
+  --rlg-action-hover: rgba(255, 255, 255, 0.14);
+  --rlg-ink: #f2f7ff;
+  --rlg-ink-soft: #d8e2f0;
+  --rlg-ink-faint: #d0dbeb;
   --rlg-line: rgba(220, 190, 130, 0.34);
-  --rlg-line-strong: rgba(194, 210, 239, 0.24);
-  --rlg-danger: #d58b92;
-  --rlg-danger-ring: rgba(213, 139, 146, 0.13);
+  --rlg-line-strong: rgba(194, 210, 239, 0.22);
+  --rlg-danger: #d997a6;
+  --rlg-danger-border: rgba(222, 128, 146, 0.72);
+  --rlg-danger-ring: rgba(222, 128, 146, 0.18);
   --rlg-shadow:
-    0 26px 74px rgba(0, 5, 18, 0.34),
-    0 1px 0 rgba(255, 255, 255, 0.16) inset,
-    0 0 30px rgba(179, 207, 255, 0.05) inset;
+    0 26px 74px rgba(0, 6, 20, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+[data-theme="dark"] .rlg-portrait::before {
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(179, 207, 255, 0.34) 0%,
+    rgba(74, 120, 204, 0.22) 44%,
+    transparent 74%
+  );
 }
 
 [data-theme="dark"] .rlg-brand-wordmark {
   filter: brightness(2.25) saturate(0.68) drop-shadow(0 0 12px rgba(121, 168, 255, 0.18));
 }
 
-@media (min-width: 761px) {
+@container rune-login-gate (min-width: 900px) {
+  .rune-login-gate {
+    --rlg-artwork-reserve: 380px;
+    --rlg-artwork-overlap: 180px;
+  }
+
   .rlg-moon-disc {
     top: 18px;
     width: min(48vw, 590px);
@@ -670,22 +1055,27 @@
   }
 
   .rlg-composition {
-    width: min(100%, 760px);
-    min-height: max(100dvh, 760px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    align-items: center;
+    gap: clamp(42px, 5cqi, 78px);
+    width: min(calc(100% - 64px), 1180px);
+    min-height: 100dvh;
     padding-top: max(28px, calc(env(safe-area-inset-top) + 20px));
-    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    padding-bottom: calc(30px + env(safe-area-inset-bottom));
   }
 
   .rlg-portrait {
-    width: min(70vw, 610px);
-    height: clamp(530px, 67dvh, 650px);
+    width: 100%;
+    height: min(840px, calc(100dvh - 56px));
   }
 
   .rlg-panel {
-    margin-top: clamp(-220px, -23dvh, -168px);
+    margin-top: 0;
     padding-right: 24px;
     padding-left: 24px;
   }
+
 }
 
 @media (max-width: 374px) {
@@ -701,100 +1091,7 @@
   }
 
   .rlg-brand-wordmark {
-    width: 164px;
-  }
-}
-
-@media (max-height: 720px) and (max-width: 760px) {
-  .rlg-composition {
-    min-height: 670px;
-    padding-top: max(30px, calc(env(safe-area-inset-top) + 18px));
-  }
-
-  .rlg-portrait {
-    height: 310px;
-  }
-
-  .rlg-panel {
-    margin-top: -54px;
-  }
-}
-
-/* Visual-viewport equivalent for the mobile keyboard: the auth card wins; hero art yields. */
-@media (max-height: 620px) and (max-width: 760px) {
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-composition {
-    min-height: 100dvh;
-    padding-top: max(8px, calc(env(safe-area-inset-top) + 6px));
-    padding-bottom: calc(10px + env(safe-area-inset-bottom));
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-portrait {
-    width: min(70vw, 270px);
-    height: 146px;
-    opacity: 0.48;
-    transform: translateY(-18px);
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-panel {
-    margin-top: -44px;
-    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-brand {
-    min-height: 38px;
-    margin-bottom: 0;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-brand-wordmark {
-    width: 132px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-greeting {
-    margin-bottom: 9px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-greeting h1 {
-    font-size: 19px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-returning-kicker,
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-returning-support {
-    font-size: 11.5px !important;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-field {
-    gap: 4px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-field input,
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-cta {
-    min-height: 46px;
-    height: 46px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-access-visibility {
-    top: 1px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-validation-slot {
-    min-height: 36px;
-    max-height: 36px;
-    padding-top: 3px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-error {
-    font-size: 11.5px;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-moon-disc {
-    top: -82px;
-    width: 300px;
-    opacity: 0.34;
-  }
-
-  .rune-login-gate:has(.rlg-field input:focus) .rlg-orbits {
-    top: 88px;
-    opacity: 0.34;
+    width: 152px;
   }
 }
 
@@ -809,7 +1106,159 @@
   .rlg-field input,
   .rlg-access-visibility,
   .rlg-cta,
-  .rlg-action {
+  .rlg-action,
+  .rlg-key-copy {
     transition-duration: 1ms;
+  }
+}
+
+/* Phase 5C: the local recovery entry is a touch-sized secondary action. */
+.rlg-recovery-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--rune-hit-target, 44px);
+  box-sizing: border-box;
+  padding: 4px 8px;
+}
+
+.rlg-recovery-note {
+  margin: 0;
+  color: var(--rlg-ink-soft);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rlg-protected-state .rlg-note {
+  margin: 0;
+  line-height: 1.65;
+}
+
+/* Recovery context reserves room without shrinking credential controls. */
+@media (max-width: 760px) and (min-height: 601px) {
+  .rune-login-gate[data-rune-mode="returning"],
+  .rune-login-gate[data-rune-mode="returning_invalid"] {
+    --rlg-artwork-reserve: 494px;
+  }
+}
+@media (max-height: 600px) {
+  .rune-login-gate[data-rune-mode="returning"] .rlg-panel,
+  .rune-login-gate[data-rune-mode="returning_invalid"] .rlg-panel {
+    padding-block: 8px;
+  }
+}
+
+@media (max-height: 600px) {
+  .rlg-recovery-link { margin-top: 0; }
+}
+
+/* Login Audio L1: local utility only; no global theme or form geometry changes. */
+.rlg-audio-control{position:fixed;z-index:20;left:max(12px,env(safe-area-inset-left));top:calc(max(14px,calc(env(safe-area-inset-top) + 10px)) + 44px + 8px);bottom:auto;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 24px);pointer-events:none}
+.rlg-audio-control button{pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;flex:none;padding:0;border:0;border-radius:0;background:transparent;color:#f4f8ff;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;cursor:pointer;opacity:.85;transition:opacity .2s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
+.rlg-audio-control button:hover{opacity:1}
+.rlg-audio-control button:active{opacity:1;transform:scale(.92)}
+.rlg-audio-control button:focus{outline:none}
+.rlg-audio-control button:focus-visible{outline:1.5px solid currentColor;outline-offset:3px}
+.rlg-audio-control span:not(:empty){max-width:220px;padding:6px 10px;border-radius:10px;background:#192c3f;color:#edf6ff;font-size:12px;line-height:1.5}
+:root[data-theme="light"] .rlg-audio-control button{color:#f4f8ff;background:transparent;border:0;box-shadow:none}
+
+/* Login-only empty pet entry. Bundled shared assets and preferences remain intact. */
+.rlg-pet-empty{position:fixed;top:max(14px,calc(env(safe-area-inset-top) + 10px));left:max(12px,env(safe-area-inset-left));z-index:25;color:#f4f8ff;font-size:14px}
+.rlg-pet-empty summary{display:grid;place-items:center;list-style:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:transparent;color:#f4f8ff;box-shadow:none;cursor:pointer;box-sizing:border-box;opacity:.85;transition:opacity .2s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
+.rlg-pet-empty summary::-webkit-details-marker,.rlg-pet-empty summary::marker{display:none;content:none}
+.rlg-pet-empty summary:hover{opacity:1}
+.rlg-pet-empty summary:active{opacity:1;transform:scale(.92)}
+.rlg-pet-empty summary:focus{outline:none}
+.rlg-pet-empty summary:focus-visible{outline:1.5px solid currentColor;outline-offset:3px}
+.rlg-pet-empty-panel{margin-top:8px;width:min(280px,calc(100vw - 24px));padding:16px;border:1px solid #a8c6e46b;border-radius:16px;background:#192c43;box-shadow:0 12px 30px #0003;box-sizing:border-box}
+.rlg-pet-empty-panel p{font-size:14px;line-height:1.6;margin:8px 0}
+.rlg-pet-empty-panel button{min-height:44px;padding:6px 16px;border:1px solid #a8c6e4;border-radius:12px;color:inherit;background:transparent;font:inherit;opacity:1;transform:none}
+.rlg-pet-empty-panel button:focus-visible{outline:2px solid #9bcdf4;outline-offset:3px}
+:root[data-theme="light"] .rlg-pet-empty{color:#f4f8ff}
+:root[data-theme="light"] .rlg-pet-empty summary{background:transparent;border:0;color:#f4f8ff;box-shadow:none}
+:root[data-theme="light"] .rlg-pet-empty-panel{background:#ecf4fc;border-color:#819bb5;color:#203952}
+
+/* Shared line-icon treatment: wallpaper is the dark anime art in both themes. */
+.rlg-line-icon{display:block;width:24px;height:24px;filter:drop-shadow(0 0 1px rgba(0,0,0,.35)) drop-shadow(0 1px 3px rgba(0,0,0,.25))}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more){
+  .rlg-line-icon{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.7)) drop-shadow(0 1px 4px rgba(0,0,0,.55))}
+}
+@media (prefers-reduced-motion: reduce){
+  .rlg-audio-control button,.rlg-pet-empty summary{transition:opacity .2s ease;transform:none!important}
+}
+
+/* Curious Glass P1: desktop composition only. Mobile retains the original hero. */
+.rlg-curious-wallpaper{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#071121}
+.rlg-curious-wallpaper img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;user-select:none}
+/* Adaptive wallpaper: dark is the base layer, light crossfades over it. */
+.rlg-curious-wallpaper .rlg-wallpaper-layer{position:absolute;inset:0;transition:opacity 350ms ease}
+.rlg-curious-wallpaper .rlg-wallpaper-layer--dark{opacity:1}
+.rlg-curious-wallpaper .rlg-wallpaper-layer--light{opacity:0}
+[data-theme="light"] .rlg-curious-wallpaper{background:#e9f1fa}
+[data-theme="light"] .rlg-curious-wallpaper .rlg-wallpaper-layer--light{opacity:1}
+[data-theme="dark"] .rlg-curious-wallpaper .rlg-wallpaper-layer--light{opacity:0}
+@media (prefers-reduced-motion: reduce){
+  .rlg-curious-wallpaper .rlg-wallpaper-layer{transition:none}
+}
+.rlg-curious-wallpaper::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,rgba(3,10,24,.12) 65%,rgba(3,10,24,.25));pointer-events:none}
+.rune-login-gate.has-curious-wallpaper::before{display:none}
+.has-curious-wallpaper .rlg-panel{grid-column:2}
+
+/* P2: full-bleed wallpaper at all widths; the panel layout is fixed. */
+@container rune-login-gate (max-width:899px){
+ .rlg-curious-wallpaper{position:fixed}
+ .rlg-curious-wallpaper img{object-position:25% top}
+ .has-curious-wallpaper .rlg-composition{min-height:100dvh;padding-top:max(min(54svh,460px),calc(env(safe-area-inset-top) + 64px));padding-bottom:calc(72px + env(safe-area-inset-bottom));justify-content:flex-start}
+ .has-curious-wallpaper .rlg-panel{margin-top:0;grid-column:auto}
+}
+
+/* P2A: mobile presentation only; audio lifecycle and desktop P1 are unchanged. */
+@container rune-login-gate (max-width:899px){
+ .rlg-curious-wallpaper img{object-position:20% top}
+ .has-curious-wallpaper .rlg-composition{padding-top:max(min(60svh,520px),calc(env(safe-area-inset-top) + 64px));padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+ .rlg-audio-control span:not(:empty){max-width:min(220px,calc(100cqi - 92px));overflow-wrap:anywhere}
+}
+@media(max-height:600px){
+ @container rune-login-gate (max-width:899px){
+  .has-curious-wallpaper .rlg-composition{padding-top:max(118px,calc(env(safe-area-inset-top) + 64px))}
+ }
+}
+
+/* N2: two independent utility buttons; wallpaper and form rules unchanged. */
+.rlg-audio-control{flex-wrap:wrap}
+.rlg-audio-control>span:not(:empty){position:absolute;left:48px;top:0;bottom:auto;width:min(220px,calc(100vw - 80px));max-width:min(220px,calc(100vw - 80px))}
+
+/* Minimal-glass fallbacks — the wallpaper is never the only legibility source. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .rlg-panel {
+    background: rgba(238, 244, 254, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-theme="dark"] .rlg-panel {
+    background: rgba(11, 24, 48, 0.94);
+  }
+  .rlg-field input {
+    background: rgba(255, 255, 255, 0.72);
+  }
+  [data-theme="dark"] .rlg-field input {
+    background: rgba(8, 18, 32, 0.72);
+  }
+}
+
+@media (forced-colors: active) {
+  .rlg-panel {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .rlg-field input {
+    background: Field;
+    border-color: CanvasText;
+    color: FieldText;
   }
 }

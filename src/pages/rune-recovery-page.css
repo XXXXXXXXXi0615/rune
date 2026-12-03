@@ -1,0 +1,337 @@
+/* Rune Recovery surface (/recovery) — standalone screen.
+   Mirrors the Rune Login Gate design tokens; the frozen login stylesheet is NOT
+   imported or modified, so this surface can evolve independently. */
+
+.rune-recovery {
+  --rrp-night: #071121;
+  --rrp-night-soft: #10284a;
+  --rrp-ink: #172b53;
+  --rrp-ink-soft: #52617a;
+  --rrp-ink-faint: #7d899d;
+  --rrp-surface: rgba(252, 250, 247, 0.9);
+  --rrp-input: rgba(255, 255, 255, 0.72);
+  --rrp-action: rgba(222, 231, 246, 0.48);
+  --rrp-action-hover: rgba(222, 231, 246, 0.78);
+  --rrp-line: rgba(178, 153, 111, 0.34);
+  --rrp-line-strong: rgba(85, 103, 139, 0.3);
+  --rrp-focus-border: #9bcdf4;
+  --rrp-focus-outline: rgba(180, 220, 252, 0.68);
+  --rrp-danger: #a44f59;
+  --rrp-disabled-ink: #9aa5b8;
+  --rrp-shadow:
+    0 26px 74px rgba(1, 8, 25, 0.26),
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 0 30px rgba(225, 236, 255, 0.08) inset;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  color: var(--rrp-ink);
+  background:
+    radial-gradient(circle at 50% 18%, rgba(92, 137, 226, 0.2), transparent 36%),
+    linear-gradient(160deg, var(--rrp-night), var(--rrp-night-soft) 56%, #071326);
+  font-family: var(--font-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif);
+}
+
+.rrp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(calc(100vw - 32px), 420px);
+  max-height: calc(100svh - 32px);
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border: 1px solid rgba(232, 213, 174, 0.5);
+  border-radius: 24px;
+  box-sizing: border-box;
+  background: var(--rrp-surface);
+  box-shadow: var(--rrp-shadow);
+  backdrop-filter: blur(26px) saturate(1.08);
+  -webkit-backdrop-filter: blur(26px) saturate(1.08);
+}
+
+/* ── Head ── */
+
+.rrp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rrp-title {
+  margin: 0;
+  color: var(--rrp-ink);
+  font: 600 22px/1.2 var(--font-display, var(--font-ui));
+  letter-spacing: 0.005em;
+}
+
+.rrp-support {
+  margin: 0;
+  color: var(--rrp-ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rrp-limit {
+  margin: 0;
+  color: var(--rrp-ink-faint);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+/* ── Detected identity ── */
+
+.rrp-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--rrp-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.rrp-identity-lead {
+  margin: 0;
+  color: var(--rrp-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.rrp-identity-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rrp-identity-label {
+  color: var(--rrp-ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.rrp-identity-value {
+  color: var(--rrp-ink);
+  font: 600 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+/* ── Access Key block ── */
+
+.rrp-key-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rrp-key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rrp-key-value {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid var(--rrp-line-strong);
+  border-radius: 12px;
+  box-sizing: border-box;
+  background: var(--rrp-input);
+}
+
+.rrp-key-value code {
+  color: var(--rrp-ink);
+  font: 600 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.rrp-key-note {
+  margin: 0;
+  color: var(--rrp-ink-faint);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.rrp-key-note--failed {
+  color: var(--rrp-danger);
+}
+
+.rrp-key-note[hidden] {
+  display: none;
+}
+
+/* ── Controls ── */
+
+.rrp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rrp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--rrp-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.rrp-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--rrp-line-strong);
+  border-radius: 12px;
+  box-sizing: border-box;
+  color: var(--rrp-ink);
+  background: var(--rrp-input);
+  font: 400 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.04em;
+}
+
+.rrp-input:disabled {
+  color: var(--rrp-disabled-ink);
+  opacity: 0.6;
+}
+
+.rrp-acknowledge {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--rrp-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.rrp-acknowledge input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: #3769be;
+}
+
+.rrp-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--rrp-line-strong);
+  border-radius: 12px;
+  color: var(--rrp-ink);
+  background: var(--rrp-action);
+  font: 550 14px/1 var(--font-display, var(--font-ui));
+  cursor: pointer;
+}
+
+.rrp-secondary:hover:not(:disabled) {
+  background: var(--rrp-action-hover);
+}
+
+.rrp-secondary:disabled {
+  color: var(--rrp-disabled-ink);
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.rrp-secondary svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rrp-key-copy {
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.rrp-cta {
+  min-height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  color: #fbfdff;
+  background: linear-gradient(150deg, #2e5fa8, #1b3f7d);
+  box-shadow: 0 10px 26px rgba(30, 74, 150, 0.28);
+  font: 600 15px/1 var(--font-display, var(--font-ui));
+  cursor: pointer;
+}
+
+.rrp-cta:disabled {
+  color: rgba(251, 253, 255, 0.82);
+  background: linear-gradient(150deg, #7f90ad, #6b7b96);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.rrp-validation-slot {
+  min-height: 16px;
+}
+
+.rrp-error {
+  margin: 0;
+  color: var(--rrp-danger);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* ── Focus / a11y ── */
+
+.rrp-secondary:focus-visible,
+.rrp-cta:focus-visible,
+.rrp-input:focus-visible,
+.rrp-acknowledge input:focus-visible {
+  outline: none;
+  border-color: var(--rrp-focus-border);
+  box-shadow:
+    0 0 0 1px var(--rrp-focus-border),
+    0 0 0 3px var(--rrp-focus-outline);
+}
+
+.rrp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rune-recovery,
+  .rrp-panel {
+    animation: none;
+  }
+}
+
+/* Recovery navigation only; credential actions are unchanged. */
+.rrp-back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--rrp-line-strong);border-radius:12px;background:var(--rrp-action);color:var(--rrp-ink);font:inherit;cursor:pointer}
+.rrp-back:focus-visible{outline:2px solid var(--rrp-focus-border);outline-offset:3px}
+.rrp-back:disabled{opacity:.6;cursor:not-allowed}

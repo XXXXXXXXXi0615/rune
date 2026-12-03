@@ -1,5 +1,9 @@
 import { sendChatMessage } from '@/ai/client';
-import { resolveProviderRequestConfig } from '@/ai/providerRuntime';
+import {
+  resolveProviderRequestConfig,
+  resolveProviderRuntimeReadiness,
+  type ProviderRuntimeState,
+} from '@/ai/providerRuntime';
 import type { AIRequestConfig, ChatMessage } from '@/ai/types';
 import type { ProviderConfig } from '@/types';
 
@@ -9,6 +13,22 @@ export interface GuestConversationMessage {
   id: string;
   role: GuestConversationRole;
   content: string;
+}
+
+export class GuestProviderUnavailableError extends Error {
+  readonly reason: ProviderRuntimeState['reason'];
+
+  constructor(reason: ProviderRuntimeState['reason']) {
+    super('Guest provider is unavailable');
+    this.name = 'GuestProviderUnavailableError';
+    this.reason = reason;
+  }
+}
+
+export async function checkGuestProviderReadiness(
+  provider: ProviderConfig | null,
+): Promise<ProviderRuntimeState> {
+  return resolveProviderRuntimeReadiness(provider);
 }
 
 export const GUEST_SYSTEM_INSTRUCTION = [
@@ -51,6 +71,8 @@ export async function requestGuestReply(
   messages: readonly GuestConversationMessage[],
   signal?: AbortSignal,
 ): Promise<string> {
+  const readiness = await checkGuestProviderReadiness(provider);
+  if (!readiness.configured) throw new GuestProviderUnavailableError(readiness.reason);
   const resolved = await resolveProviderRequestConfig(provider, GUEST_SYSTEM_INSTRUCTION);
   const config = lockGuestRequestConfig(resolved);
   const requestMessages = buildGuestConversationMessages(messages, provider.contextMessageLimit);

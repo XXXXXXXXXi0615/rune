@@ -1,0 +1,252 @@
+/* Rune Login Pet — animation-pack driven layer on the frozen login gate.
+   Pack assets + licence: public/assets/login-pet/dsh/ (CC BY-NC-SA 4.0).
+   Fixed layer: the pet keeps its viewport position while the gate scrolls, and
+   is re-placed whenever that would put it over the form or a control. */
+
+.login-pet-layer {
+  --login-pet-safe-top: env(safe-area-inset-top, 0px);
+  --login-pet-safe-right: env(safe-area-inset-right, 0px);
+  --login-pet-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --login-pet-safe-left: env(safe-area-inset-left, 0px);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-pet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.login-pet__media {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.login-pet__video,
+.login-pet__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  background: transparent;
+}
+
+/* Only the clip that can actually render a frame is visible, so a cold fetch
+   never flashes an empty box over the wallpaper. */
+.login-pet__video {
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+.login-pet__video.is-visible { opacity: 1; }
+
+/* The interactive surface is the character silhouette, not the 16:9 frame. */
+.login-pet__hit {
+  position: absolute;
+  inset: 5.5% 27% 6.5% 28%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 44% 44% 34% 34%;
+  outline: none;
+}
+.login-pet.is-drag .login-pet__hit { cursor: grabbing; }
+.login-pet__hit:focus-visible {
+  outline: 2px solid rgba(207, 227, 255, .92);
+  outline-offset: 3px;
+}
+
+/* Reduced motion / codec fallback: a transparent still, never a moving clip. */
+.login-pet.is-reduced.is-react .login-pet__hit,
+.login-pet.is-reduced.is-drag .login-pet__hit {
+  outline: 2px solid rgba(207, 227, 255, .7);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-pet__video {
+    transition: none;
+  }
+}
+
+/* Settings additions inside the existing "登入頁桌寵" entry. */
+.rlg-pet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.rlg-pet-actions button {
+  flex: 1 1 110px;
+  min-height: 40px;
+}
+.rlg-pet-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+.rlg-pet-note {
+  color: rgba(244, 248, 255, .68);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rlg-pet-credit {
+  margin: 6px 0 10px;
+  color: rgba(244, 248, 255, .56);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.rlg-pet-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Paw entry (replaces the old settings panel) ───────────────────────── */
+.rlg-pet-paw {
+  position: fixed;
+  top: max(14px, calc(env(safe-area-inset-top) + 10px));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f4f8ff;
+  cursor: pointer;
+  opacity: .85;
+  transition: opacity .2s ease, transform .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-theme="light"] .rlg-pet-paw { color: var(--text); }
+.rlg-pet-paw:hover { opacity: 1; }
+.rlg-pet-paw:active { opacity: 1; transform: scale(.92); }
+.rlg-pet-paw:focus-visible { outline: 1.5px solid currentColor; outline-offset: 3px; }
+
+/* ── Context menu ──────────────────────────────────────────────────────── */
+.login-pet-menu {
+  /* Local palette: the login gate overrides --text for its own surfaces, so the
+     menu owns explicit light/dark ink instead of inheriting it. */
+  --menu-ink: #f2f7ff;
+  --menu-soft: rgba(242, 247, 255, .8);
+  --menu-meta: rgba(242, 247, 255, .72);
+  --menu-surface: rgba(14, 20, 27, .965);
+  --menu-raised: rgba(32, 42, 52, .98);
+  --menu-hair: rgba(255, 255, 255, .18);
+  position: fixed;
+  z-index: 60;
+  width: 268px;
+  max-height: min(420px, calc(100dvh - 16px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--menu-hair);
+  border-radius: 14px;
+  pointer-events: auto;
+  background: var(--menu-surface);
+  color: var(--menu-ink);
+  box-shadow: 0 18px 46px rgba(6, 10, 18, .28), 0 2px 8px rgba(6, 10, 18, .16);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  font-size: 11.5px;
+}
+.login-pet-menu__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 8px 8px 12px;
+  border-bottom: 1px solid var(--menu-hair);
+}
+.login-pet-menu__head strong { font-size: 11.5px; letter-spacing: .04em; }
+.login-pet-menu__head span {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10.5px; color: var(--menu-soft);
+}
+.login-pet-menu__head button {
+  width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--menu-soft); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.login-pet-menu__head button:hover { background: color-mix(in srgb, var(--menu-ink) 12%, transparent); }
+
+.login-pet-menu__scroll {
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 10px 10px; display: grid; gap: 8px;
+}
+
+.login-pet-menu__cats { display: flex; gap: 4px; flex-wrap: wrap; }
+.login-pet-menu__cats button {
+  appearance: none; border: 1px solid var(--menu-hair); border-radius: 999px;
+  background: transparent; color: var(--menu-soft);
+  font: inherit; font-size: 10px; padding: 3px 8px; min-height: 26px; cursor: pointer;
+}
+.login-pet-menu__cats button[aria-pressed="true"] {
+  color: var(--menu-ink); background: color-mix(in srgb, var(--accent, #c96b5a) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #c96b5a) 48%, transparent);
+}
+
+.login-pet-menu__actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.login-pet-menu__actions button {
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 6px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--menu-ink);
+  font: inherit; font-size: 11px; text-align: left; cursor: pointer; min-height: 34px;
+}
+.login-pet-menu__actions button:hover,
+.login-pet-menu__actions button:focus-visible { background: color-mix(in srgb, var(--menu-ink) 12%, transparent); }
+.login-pet-menu__actions img { width: 34px; height: 20px; object-fit: contain; flex: 0 0 auto; }
+.login-pet-menu__actions span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.login-pet-menu__actions i { font-style: normal; font-size: 9px; color: var(--menu-meta); flex: 0 0 auto; }
+
+.login-pet-menu__section { display: grid; gap: 2px; padding-top: 7px; border-top: 1px solid var(--menu-hair); }
+.login-pet-menu__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 32px; padding: 0 6px; font-size: 11px; color: var(--menu-soft);
+}
+.login-pet-menu__row input { width: 16px; height: 16px; accent-color: var(--accent, #c96b5a); }
+.login-pet-menu__row select {
+  font: inherit; font-size: 10.5px; min-height: 26px; border-radius: 7px;
+  border: 1px solid var(--menu-hair);
+  background: var(--menu-raised); color: var(--menu-ink); padding: 0 6px;
+}
+.login-pet-menu__item {
+  width: 100%; text-align: left; border: 0; border-radius: 8px; background: transparent;
+  color: var(--menu-ink); font: inherit; font-size: 11px; min-height: 34px; padding: 0 6px; cursor: pointer;
+}
+.login-pet-menu__item:hover, .login-pet-menu__item:focus-visible { background: color-mix(in srgb, var(--menu-ink) 12%, transparent); }
+
+.login-pet-menu__info { border-top: 1px solid var(--menu-hair); padding-top: 6px; }
+.login-pet-menu__info-toggle {
+  appearance: none; border: 0; background: transparent; color: var(--menu-soft);
+  font: inherit; font-size: 10.5px; min-height: 30px; padding: 0 6px; cursor: pointer; text-align: left;
+}
+.login-pet-menu__info-body { padding: 0 6px 4px; color: var(--menu-soft); }
+.login-pet-menu__info-body p { margin: 4px 0; font-size: 10px; line-height: 1.5; }
+.login-pet-menu__info-body a { color: var(--accent, #c96b5a); }
+
+html[data-theme="light"] .login-pet-menu {
+  --menu-ink: #12202c;
+  --menu-soft: rgba(18, 32, 44, .82);
+  --menu-meta: rgba(18, 32, 44, .72);
+  --menu-surface: rgba(255, 253, 249, .975);
+  --menu-raised: #f4f1ec;
+  --menu-hair: rgba(18, 32, 44, .18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-pet-menu * { transition: none !important; animation: none !important; }
+}

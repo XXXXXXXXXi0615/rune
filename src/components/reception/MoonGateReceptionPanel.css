@@ -1,0 +1,100 @@
+.reception-panel-dialog {
+  width: min(640px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  container-type: inline-size;
+}
+
+.reception-panel-dialog[open] { display: grid; place-items: center; }
+.reception-panel-dialog::backdrop { background: rgba(2, 8, 20, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+html[data-theme='light'] .reception-panel-dialog::backdrop { background: rgba(39, 57, 82, .48); }
+.reception-panel-dialog .reception-surface { width: 100%; max-height: calc(100dvh - 48px); animation: reception-panel-in 180ms ease-out both; }
+
+@keyframes reception-panel-in {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@container rune-login-gate (max-width: 899px) {
+  .reception-panel-dialog {
+    width: min(100cqi, 100%);
+    max-width: 100cqi;
+    max-height: 88dvh;
+    margin: auto auto 0;
+    align-self: end;
+  }
+  .reception-panel-dialog[open] { place-items: end stretch; }
+  .reception-panel-dialog .reception-surface {
+    width: 100%;
+    max-height: 88dvh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: reception-sheet-in;
+  }
+}
+
+@keyframes reception-sheet-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-height: 620px) {
+  .reception-panel-dialog, .reception-panel-dialog .reception-surface { max-height: 92dvh; }
+  .reception-panel-dialog .reception-surface { overflow-y: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reception-panel-dialog .reception-surface { animation: none; }
+}
+
+/* Desktop login reference. Compact shells keep the existing sheet geometry. */
+@media (min-height: 760px) {
+  @container rune-login-gate (min-width: 900px) {
+    .reception-panel-dialog { width: min(820px, calc(100% - 48px)); }
+
+    .reception-panel-dialog .reception-surface { border-radius: 36px; }
+    .reception-panel-dialog .reception-rune-perch {
+      top: -134px;
+      left: 31px;
+      width: 192px;
+    }
+
+    .reception-panel-dialog .reception-header {
+      min-height: 125px;
+      padding: 22px 28px 19px 235px;
+      border-radius: 35px 35px 0 0;
+    }
+
+    .reception-panel-dialog .reception-heading > p { margin-bottom: 6px; font-size: 13px; }
+    .reception-panel-dialog .reception-title-row { gap: 12px; }
+    .reception-panel-dialog .reception-envelope { width: 33px; height: 27px; }
+    .reception-panel-dialog .reception-header h1 { font-size: 32px; }
+    .reception-panel-dialog .reception-heading > span { margin-top: 5px; font-size: 17px; }
+    .reception-panel-dialog .reception-mode { padding: 9px 14px; font-size: 15px; }
+
+    .reception-panel-dialog [data-phase='owner-setup-required'] .reception-gate {
+      min-height: 385px;
+      gap: 20px;
+      padding: 36px;
+      border-radius: 0 0 35px 35px;
+      font-size: 20px;
+    }
+
+    .reception-panel-dialog [data-phase='owner-setup-required'] .reception-gate h2 { font-size: 27px; }
+    .reception-panel-dialog [data-phase='owner-setup-required'] .reception-security-note { font-size: 15px; }
+    .reception-panel-dialog [data-phase='owner-setup-required'] .reception-gate button {
+      min-height: 59px;
+      border-radius: 17px;
+      font-size: 17px;
+    }
+  }
+}

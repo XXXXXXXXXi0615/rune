@@ -11,6 +11,7 @@ import {
 import {
   GUEST_SYSTEM_INSTRUCTION,
   buildGuestConversationMessages,
+  checkGuestProviderReadiness,
   lockGuestRequestConfig,
 } from './guestConversationAdapter';
 
@@ -123,5 +124,30 @@ describe('provider availability resolver', () => {
       'temperature',
       'topP',
     ]);
+  });
+
+  it('rejects stale persisted credential metadata when the runtime secret is gone', async () => {
+    const readiness = await checkGuestProviderReadiness(guestProvider({
+      apiKey: '',
+      hasCredential: true,
+    }));
+
+    expect(readiness.configured).toBe(false);
+    expect(readiness.reason).toBe('missing-api-key');
+  });
+
+  it('checks enabled, base URL, model, and the actual runtime credential', async () => {
+    const provider = guestProvider();
+    const store = await getCredentialStore();
+    await store.setCredential(provider.credentialId!, 'sk-runtime-ready');
+
+    await expect(checkGuestProviderReadiness({ ...provider, enabled: false }))
+      .resolves.toMatchObject({ configured: false, reason: 'disabled' });
+    await expect(checkGuestProviderReadiness({ ...provider, baseUrl: '' }))
+      .resolves.toMatchObject({ configured: false, reason: 'missing-base-url' });
+    await expect(checkGuestProviderReadiness({ ...provider, model: '' }))
+      .resolves.toMatchObject({ configured: false, reason: 'missing-model' });
+    await expect(checkGuestProviderReadiness(provider))
+      .resolves.toMatchObject({ configured: true, reason: 'ready' });
   });
 });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
+import { completeEntryChallenge } from './helpers/entryChallenge';
 
 const EVIDENCE_DIR = path.resolve('docs/reports/evidence/rune-guest-lounge-phase1');
 const ACCESS_STRING = 'moon1234';
@@ -39,6 +40,11 @@ async function collectRuntimeFailures(page: Page) {
 }
 
 async function seedGuestGate(page: Page, withProvider = true) {
+  await page.route('http://127.0.0.1:47832/events', route => route.fulfill({
+    status: 200,
+    contentType: 'text/event-stream',
+    body: '',
+  }));
   await page.addInitScript(({ accessHash, accessString, seen, withProvider: includeProvider }) => {
     if (sessionStorage.getItem('__runeGuestSeeded')) return;
     sessionStorage.setItem('__runeGuestSeeded', '1');
@@ -302,6 +308,7 @@ test('successful unlock destroys the guest session without migrating it to Chat'
 
   await page.getByTestId('rune-access-input').fill(ACCESS_STRING);
   await page.getByTestId('rune-enter').click();
+  await completeEntryChallenge(page);
   await expect(page.getByTestId('app-shell-ready')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('guest-lounge-trigger')).toHaveCount(0);
   const afterUnlock = await page.evaluate(() => JSON.parse(localStorage.getItem('lunartide_data') ?? '{}').state);
@@ -319,10 +326,11 @@ test('unconfigured provider stays calm and returns focus to Login Gate', async (
   await seedGuestGate(page, false);
   await openGate(page);
   await page.getByTestId('guest-lounge-trigger').click();
-  await expect(page.getByTestId('guest-lounge-unavailable')).toContainText('Rune 現在暫時不能在門外應答。');
+  await expect(page.getByTestId('guest-lounge-unavailable')).toContainText('訪客對話目前暫停。');
+  await expect(page.getByTestId('guest-lounge-unavailable')).toContainText('使用 Access Key 進入 Rune。');
   await expect(page.getByTestId('guest-lounge-input')).toHaveCount(0);
   await expect(page.getByTestId('guest-lounge-send')).toHaveCount(0);
-  await expect(page.getByTestId('guest-lounge-terminal-footer')).toContainText('此刻無法傳送訊息');
+  await expect(page.getByTestId('guest-lounge-terminal-footer')).toHaveCount(0);
   await page.getByRole('button', { name: '返回登入' }).click();
   await expect(page.getByTestId('guest-lounge-panel')).toHaveCount(0);
   await expect(page.getByTestId('rune-access-input')).toBeFocused();
@@ -341,11 +349,12 @@ test('provider failure keeps the ephemeral session and never exposes a raw error
   await page.getByTestId('guest-lounge-trigger').click();
   await page.getByTestId('guest-lounge-input').fill('還在嗎？');
   await page.getByTestId('guest-lounge-send').click();
-  await expect(page.getByTestId('guest-lounge-unavailable')).toContainText('Rune 現在暫時不能在門外應答。');
+  await expect(page.getByTestId('guest-lounge-unavailable')).toContainText('訪客對話目前暫停。');
+  await expect(page.getByTestId('guest-lounge-unavailable')).toContainText('使用 Access Key 進入 Rune。');
   await expect(page.getByTestId('guest-lounge-panel')).not.toContainText('Guest transport returned no text');
-  await expect(page.locator('[data-testid="guest-lounge-message"][data-role="guest"]')).toContainText('還在嗎？');
+  await expect(page.locator('[data-testid="guest-lounge-message"][data-role="guest"]')).toHaveCount(0);
   await expect(page.getByTestId('guest-lounge-input')).toHaveCount(0);
-  await expect(page.getByTestId('guest-lounge-terminal-footer')).toBeVisible();
+  await expect(page.getByTestId('guest-lounge-terminal-footer')).toHaveCount(0);
   expect(failures.consoleErrors).toEqual([]);
   expect(failures.pageErrors).toEqual([]);
   expect(await failures.unhandled()).toEqual([]);

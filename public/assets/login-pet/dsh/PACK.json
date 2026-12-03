@@ -1,0 +1,281 @@
+{
+  "packId": "dsh-pet-login-animation",
+  "version": "assets-mov@2026-11-06",
+  "role": "Login-gate desktop pet animation pack (replaceable, removable)",
+  "character": "大肥鱼／溟月 (DeepSeek community fan character) — NOT a Rune original character",
+  "source": {
+    "repository": "https://github.com/PC2005-cloud/dsh-pet",
+    "commit": "fb38ce620576f5ed3735a99536d2b1a4a9eb313f",
+    "commitDate": "2026-11-17T05:06:02Z",
+    "webmPath": "dsh-pet/assets/webm/",
+    "movRelease": {
+      "tag": "assets-mov",
+      "publishedAt": "2026-11-06T03:44:54Z",
+      "asset": "dsh-pet-mov-assets-mov.zip",
+      "assetBytes": 145841604
+    }
+  },
+  "licence": {
+    "code": "MIT (repository code; not used by this pack)",
+    "assets": "CC BY-NC-SA 4.0",
+    "deed": "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans",
+    "legalcode": "https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode",
+    "terms": [
+      "Attribution",
+      "NonCommercial",
+      "ShareAlike"
+    ],
+    "derivativeAttributionRequirement": "Public derivatives must credit https://github.com/PC2005-cloud/dsh-pet"
+  },
+  "attribution": {
+    "characterPrototype": "溟月 — 上善无形 (https://space.bilibili.com/4456176)",
+    "deepseekVersionDesign": "ZipZipPipe (https://space.bilibili.com/4168597)",
+    "project": "dsh-pet (https://github.com/PC2005-cloud/dsh-pet)"
+  },
+  "ownerDecision": {
+    "date": "2026-11-26",
+    "decision": "B — integrate the DSH animation pack",
+    "stance": "Rune is a private, non-commercial project; Owner accepts CC BY-NC-SA 4.0 including attribution, non-commercial use and ShareAlike on published derivatives.",
+    "commercialUseRule": "If Rune becomes commercial, remove this pack (or obtain a separate licence) before shipping."
+  },
+  "technical": {
+    "container": "VP9-alpha WebM (Chromium/Firefox) + HEVC-alpha MOV (Safari/WebKit)",
+    "dimensions": "640x360",
+    "durationSeconds": 10.042,
+    "transcode": "none — upstream streams are shipped unmodified",
+    "renames": "Chinese upstream filenames mapped to ASCII ids (see files[].upstreamName)",
+    "alphaNote": "VP9 alpha leaves a 1/255 background alpha; posters snap alpha<8 to 0, the video layer is unaffected in practice."
+  },
+  "generatedAt": "2026-11-25T19:43:35.176109Z",
+  "files": [
+    {
+      "file": "LICENSE-CC-BY-NC-SA-4.0.txt",
+      "upstreamName": null,
+      "bytes": 20850,
+      "sha256": "e66c269d4819aaab34b49ef5220c4ddab6756f21bb5180761a4eb8561f2b7bbd",
+      "derivation": "fetched from creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt"
+    },
+    {
+      "file": "mov/code.mov",
+      "upstreamName": "写代码.mov",
+      "bytes": 1028789,
+      "sha256": "5e9cfe272a5915e03a418f4f3c907d71e14c22bc755ade1054e2d8d84ca52882",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "mov/cube.mov",
+      "upstreamName": "原地专心玩魔方.mov",
+      "bytes": 1169272,
+      "sha256": "6736a62ceb57e7f39a98b0e3b7f1592e6605c06d54a5956148a2f81225d8d1fc",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "mov/drag.mov",
+      "upstreamName": "被鼠标拖拽悬空反馈.mov",
+      "bytes": 1218246,
+      "sha256": "4daa8572a09c5cc05f3d4c36ae539575e2d84d282f625227febe4812eb1cfa3d",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "mov/hotpot.mov",
+      "upstreamName": "涮火锅.mov",
+      "bytes": 1229962,
+      "sha256": "c3e0c0f4d2eaf8ab6b9ecaa1a9ec0598ace515a59efe79e2c660c79cb24e5758",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "mov/idle.mov",
+      "upstreamName": "待机呼吸休闲.mov",
+      "bytes": 1174230,
+      "sha256": "55123a6a8666bfa41cf04826c9e2d8387b68a6992aca136c9baa802eee46d029",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "mov/look.mov",
+      "upstreamName": "东张西望.mov",
+      "bytes": 1111341,
+      "sha256": "911ef5a6f2ac74f047cb0e31331d99d9ba4d11230d671574f2c7f840195859d1",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "mov/react.mov",
+      "upstreamName": "被吓一跳.mov",
+      "bytes": 779651,
+      "sha256": "157f39cc0611dd55dd6f4b66ac2d5631b47e31b879d14fafe7b566bc243b9160",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "mov/stretch.mov",
+      "upstreamName": "超大伸懒腰.mov",
+      "bytes": 1060527,
+      "sha256": "e3bc893029686b30c1882fdc3785fe6670953d91cb48e2a57dad85eed765b7d0",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "mov/violin.mov",
+      "upstreamName": "小提琴演奏.mov",
+      "bytes": 1516908,
+      "sha256": "01e42d262e0b4eeecc020c2545d71022f5447aab916191db344166b4d4007dda",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "mov/yawn.mov",
+      "upstreamName": "哈欠连天.mov",
+      "bytes": 1166665,
+      "sha256": "4640a6e5faaed42ce1deff66f5a3741b4a6817bbb985934745de1345d3215bb9",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "poster/code.png",
+      "upstreamName": null,
+      "bytes": 32298,
+      "sha256": "c3d7437def13b0d08d39f8516c64ca6730205b04b82241aa6c3b6a4b538f12ba",
+      "derivation": "frame extracted from 写代码.webm, 320x180, alpha<8 -> 0"
+    },
+    {
+      "file": "poster/cube.png",
+      "upstreamName": null,
+      "bytes": 33621,
+      "sha256": "b05455ec489777d37202e8308d93d875330550f1a6f2b93d40d1f5e7df386862",
+      "derivation": "frame extracted from 原地专心玩魔方.webm, 320x180, alpha<8 -> 0"
+    },
+    {
+      "file": "poster/drag.png",
+      "upstreamName": null,
+      "bytes": 36445,
+      "sha256": "4089f3c92ae693c91bc1ae253dd70c4c991376e8acb37beb11ed16c5d29e259d",
+      "derivation": "frame extracted from drag.webm @ 1.5s, downscaled 640x360 -> 320x180, alpha<8 snapped to 0"
+    },
+    {
+      "file": "poster/hotpot.png",
+      "upstreamName": null,
+      "bytes": 36632,
+      "sha256": "4f2733c2777e1d7c1ca1e82b17e7ba20d591979717451fcee314d4c4dbae1617",
+      "derivation": "frame extracted from 涮火锅.webm, 320x180, alpha<8 -> 0"
+    },
+    {
+      "file": "poster/idle.png",
+      "upstreamName": null,
+      "bytes": 33554,
+      "sha256": "a47bf54ca28ce8c226279cc598e0d167f363a0f887559a0ca010ae464f734219",
+      "derivation": "frame extracted from idle.webm @ 0.5s, downscaled 640x360 -> 320x180, alpha<8 snapped to 0"
+    },
+    {
+      "file": "poster/look.png",
+      "upstreamName": null,
+      "bytes": 32277,
+      "sha256": "0c2442ad89c425d9a95592aad76c1fd0d81817aa6ac50b5659e670dbd9be1240",
+      "derivation": "frame extracted from look.webm @ 2.0s, downscaled 640x360 -> 320x180, alpha<8 snapped to 0"
+    },
+    {
+      "file": "poster/react.png",
+      "upstreamName": null,
+      "bytes": 33384,
+      "sha256": "8bc3de9978619f5b25e4833529fca30c80f4bc87976bbac391032f4ff88df863",
+      "derivation": "frame extracted from react.webm @ 5.6s, downscaled 640x360 -> 320x180, alpha<8 snapped to 0"
+    },
+    {
+      "file": "poster/stretch.png",
+      "upstreamName": null,
+      "bytes": 33422,
+      "sha256": "364ed323d3dcdcb9c8234ee5a33d5f1faf5280a723a016d190b94b55eb57468e",
+      "derivation": "frame extracted from 超大伸懒腰.webm, 320x180, alpha<8 -> 0"
+    },
+    {
+      "file": "poster/violin.png",
+      "upstreamName": null,
+      "bytes": 33735,
+      "sha256": "ef41caf918e2f4dd2e7307c9bd1396cc481c2ff94654cbb2c8ea9d56045081c4",
+      "derivation": "frame extracted from 小提琴演奏.webm, 320x180, alpha<8 -> 0"
+    },
+    {
+      "file": "poster/yawn.png",
+      "upstreamName": null,
+      "bytes": 34330,
+      "sha256": "6cc2bdb5bbc18c4775583f03c31d6817104ac3d6da5114c8425404e13939c889",
+      "derivation": "frame extracted from 哈欠连天.webm, 320x180, alpha<8 -> 0"
+    },
+    {
+      "file": "webm/code.webm",
+      "upstreamName": "写代码.webm",
+      "bytes": 383960,
+      "sha256": "0441287737cdbb993ce90dfa74c67ea4ea3549d8c8ea98946604668464589ed7",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "webm/cube.webm",
+      "upstreamName": "原地专心玩魔方.webm",
+      "bytes": 442948,
+      "sha256": "ad54da175ba86b19a84b73b3169fb418b2df016560bb274283f200aca351e712",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "webm/drag.webm",
+      "upstreamName": "被鼠标拖拽悬空反馈.webm",
+      "bytes": 464764,
+      "sha256": "31373a86026636eecc890db763760309360310eb095cf5575b13c9ca2a6cc80e",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "webm/hotpot.webm",
+      "upstreamName": "涮火锅.webm",
+      "bytes": 466547,
+      "sha256": "f0b345c22cf2841137d215a7b9d50252b8be0ede64887e91fdc9bd09843e3c8f",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "webm/idle.webm",
+      "upstreamName": "待机呼吸休闲.webm",
+      "bytes": 441437,
+      "sha256": "deb965d05a85dacf5ff4a20faa757846f0d11679598c3ec578a5571487660395",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "webm/look.webm",
+      "upstreamName": "东张西望.webm",
+      "bytes": 427005,
+      "sha256": "a20ed02ccc5e72075a3ca83fabb57d9aac5ded699f52d00ec6de72069799fcd5",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "webm/react.webm",
+      "upstreamName": "被吓一跳.webm",
+      "bytes": 282771,
+      "sha256": "537dde496e0f776e775dec1bb7bfe3fbc5eebf89112469a1a910ad0433ccde66",
+      "derivation": "byte-identical copy"
+    },
+    {
+      "file": "webm/stretch.webm",
+      "upstreamName": "超大伸懒腰.webm",
+      "bytes": 396987,
+      "sha256": "0ac66d918cc5efd49be1273c3830de73eae5f9bdcd5fcb968d1b2f9b487705ad",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "webm/violin.webm",
+      "upstreamName": "小提琴演奏.webm",
+      "bytes": 605350,
+      "sha256": "03816be0fcd499b63ed667e8b87c234094e64c59f1cd222455cf6a27ac832d1c",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    },
+    {
+      "file": "webm/yawn.webm",
+      "upstreamName": "哈欠连天.webm",
+      "bytes": 424352,
+      "sha256": "2b23372e1ff2bc2f9078c09740708c960d4ea021f9fc3cca294d9df11e393ec8",
+      "derivation": "byte-identical copy from the DSH assets-mov / main tree (via the isolated prototype)"
+    }
+  ],
+  "galleryBatch": {
+    "version": "menu-1",
+    "clips": [
+      "yawn",
+      "stretch",
+      "cube",
+      "violin",
+      "code",
+      "hotpot"
+    ],
+    "note": "First production menu batch (Owner-selected six)."
+  }
+}
