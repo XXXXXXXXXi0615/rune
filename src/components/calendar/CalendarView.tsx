@@ -28,6 +28,7 @@ interface CellData {
   todoCount: number;
   countdownCount: number;
   eventCount: number;
+  anniversaryCount: number;
 }
 
 function getMonthDays(
@@ -36,6 +37,7 @@ function getMonthDays(
   todoCounts: Map<string, number>,
   countdownCounts: Map<string, number>,
   eventCounts: Map<string, number>,
+  getAnniversaryCount?: (date: string) => number,
 ): CellData[] {
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -55,6 +57,7 @@ function getMonthDays(
       todoCount: todoCounts.get(dateStr) ?? 0,
       countdownCount: countdownCounts.get(dateStr) ?? 0,
       eventCount: eventCounts.get(dateStr) ?? 0,
+      anniversaryCount: getAnniversaryCount?.(dateStr) ?? 0,
     };
   };
 
@@ -109,6 +112,7 @@ export interface CalendarViewProps {
   todoCounts?: Map<string, number>;
   countdownCounts?: Map<string, number>;
   eventCounts?: Map<string, number>;
+  getAnniversaryCount?: (date: string) => number;
   resolvePeriodMetadata?: (date: string) => CalendarPeriodMetadata;
   /** Read-only holiday projection input (null region → no marks, no inference). */
   holidayRegion?: HolidayRegion | null;
@@ -123,6 +127,7 @@ export function CalendarView({
   todoCounts,
   countdownCounts,
   eventCounts,
+  getAnniversaryCount,
   resolvePeriodMetadata,
   holidayRegion = null,
 }: CalendarViewProps) {
@@ -160,7 +165,7 @@ export function CalendarView({
   useEffect(() => cancelLongPress, []);
 
   const lang = getLanguage();
-  const cells = getMonthDays(year, month, todoCounts ?? new Map(), countdownCounts ?? new Map(), eventCounts ?? new Map());
+  const cells = getMonthDays(year, month, todoCounts ?? new Map(), countdownCounts ?? new Map(), eventCounts ?? new Map(), getAnniversaryCount);
   const weekdays = getWeekdays(lang);
   const selectedIndex = Math.max(0, cells.findIndex((cell) => cell.date === selectedDate));
   const visibleCells = viewMode === 'week' ? cells.slice(Math.floor(selectedIndex / 7) * 7, Math.floor(selectedIndex / 7) * 7 + 7) : cells;
@@ -205,7 +210,7 @@ export function CalendarView({
           const moodClass = moodScore > 1 ? 'mood-warm' : moodScore > 0 ? 'mood-balanced' : moodScore < 0 ? 'mood-calm' : '';
           const hasTodo = cell.todoCount > 0;
           const hasCountdown = cell.countdownCount > 0;
-          const hasEvent = cell.eventCount > 0;
+          const hasEvent = cell.eventCount > 0 || cell.anniversaryCount > 0;
           const period = resolvePeriodMetadata?.(cell.date);
           const periodLabels = period?.accessibleLabels ?? [];
           const holidays = holidayDateMap.get(cell.date) ?? [];
@@ -252,7 +257,8 @@ export function CalendarView({
                 onOpenDayContext?.(cell.date, event.currentTarget);
               }}
               aria-pressed={isSelected}
-              aria-label={[cell.date, ...holidays.map(holidayOccurrenceLabel), ...periodLabels].join('，')}
+              aria-label={[cell.date, ...(cell.anniversaryCount > 0 ? [`紀念日 ${cell.anniversaryCount} 項`] : []), ...holidays.map(holidayOccurrenceLabel), ...periodLabels].join('，')}
+              data-anniversary-count={cell.anniversaryCount || undefined}
               data-date={cell.date}
               data-period-kind={period?.actualPeriodDay ? 'actual' : period?.predictedPeriodDay ? 'predicted' : period?.isOvulationDay ? 'ovulation' : period?.isFertileWindow ? 'fertile' : undefined}
             >

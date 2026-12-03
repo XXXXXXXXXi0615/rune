@@ -41,12 +41,12 @@ export type NextHoliday = Readonly<{ occurrence: HolidayOccurrence; daysUntil: n
  * same-day festival is intentionally not merged into its legal day-off record.
  */
 export function getNextHoliday(
-  todayDateKey: string,
+  referenceDateKey: string,
   region: HolidayRegion,
   occurrences: readonly HolidayOccurrence[],
 ): NextHoliday | null {
   const candidate = occurrences
-    .filter((occurrence) => occurrence.region === region && occurrence.isDayOff && occurrence.dateKey >= todayDateKey)
+    .filter((occurrence) => occurrence.region === region && occurrence.kind === 'public_holiday' && occurrence.isDayOff && !occurrence.isWorkdayOverride && occurrence.dateKey >= referenceDateKey)
     .toSorted(compareOccurrences)[0];
-  return candidate ? { occurrence: candidate, daysUntil: calendarDayDistance(todayDateKey, candidate.dateKey) } : null;
+  return candidate ? { occurrence: candidate, daysUntil: calendarDayDistance(referenceDateKey, candidate.dateKey) } : null;
 }

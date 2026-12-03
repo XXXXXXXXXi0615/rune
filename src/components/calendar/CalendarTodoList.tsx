@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { Quest } from '@/store/useQuestStore';
@@ -11,7 +12,12 @@ function sortByCompletion(quests: readonly Quest[]): string[] {
     .map((quest) => quest.id);
 }
 
-export function CalendarTodoList({ quests }: { quests: readonly Quest[] }) {
+/**
+ * The Day Inspector's Todo projection. It stays a distinct canonical section:
+ * `heading` gives it a visible group label so its own empty state reads as a
+ * labelled second group instead of a second orphan "nothing here" paragraph.
+ */
+export function CalendarTodoList({ quests, heading }: { quests: readonly Quest[]; heading?: string }) {
   const toggleQuestCompletion = useQuestStore((state) => state.toggleQuestCompletion);
   const reduceMotion = Boolean(useReducedMotion());
   const [visualOrder, setVisualOrder] = useState<string[]>(() => sortByCompletion(quests));
@@ -57,9 +63,10 @@ export function CalendarTodoList({ quests }: { quests: readonly Quest[] }) {
   const orderedQuests = visualOrder.map((id) => questsById.get(id)).filter((quest): quest is Quest => Boolean(quest));
 
   return (
-    <section className="calendar-todo-list" aria-label="當日待辦" data-testid="calendar-todo-list">
+    <section className="calendar-todo-list" aria-label={t('calendar.dailyTodos', 'zh-TW')} data-testid="calendar-todo-list">
+      {heading ? <h3 className="calendar-todo-heading">{heading}</h3> : null}
       {orderedQuests.length === 0 ? (
-        <p className="calendar-todo-empty">今天沒有待辦。</p>
+        <p className="calendar-todo-empty">這一天沒有待辦。</p>
       ) : (
         <div className="calendar-todo-rows">
           {orderedQuests.map((quest) => {

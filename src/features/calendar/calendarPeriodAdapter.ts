@@ -1,6 +1,7 @@
 import { getCycleDateProjection, type CyclePhase } from '@/features/period/getCycleSnapshot';
 import { getCyclePhaseLabel } from '@/features/period/periodLabels';
-import type { PeriodRecord } from '@/utils/periodStorage';
+import { periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
+import { localDateKey } from '@/utils/date';
 
 export interface CalendarPeriodMetadata {
   date: string;
@@ -19,8 +20,8 @@ export interface CalendarPeriodMetadata {
   accessibleLabels: string[];
 }
 
-function recordCoversDate(record: PeriodRecord, date: string): boolean {
-  return record.startDate <= date && record.endDate >= date;
+function recordCoversDate(record: PeriodRecord, date: string, today: string = localDateKey()): boolean {
+  return periodCoversDate(record, date, today);
 }
 
 export function resolveCalendarPeriodMetadata(date: string, records: readonly PeriodRecord[]): CalendarPeriodMetadata {

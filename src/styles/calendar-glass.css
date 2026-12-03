@@ -1,0 +1,178 @@
+/* Calendar-only migration. Existing date/event/store owners stay in CalendarPage. */
+body:has(#calendar-view) {
+  --lg-motion-press:70ms;
+  --lg-motion-release:360ms;
+  --lg-motion-select:320ms;
+  --lg-motion-color:200ms;
+  --lg-motion-fade:150ms;
+  --lg-motion-stagger:12ms;
+  --lg-motion-hover-delay:600ms;
+  --lg-ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --lg-ease-out:cubic-bezier(.22,1,.36,1);
+}
+body:has(#calendar-view) {
+  --lg-blur:28px;
+  --lg-sat:1.7;
+  --lg-radius:28px;
+  --lg-tint-a:color-mix(in srgb,var(--bg) 58%,transparent);
+  --lg-tint-b:color-mix(in srgb,var(--bg) 30%,transparent);
+  --lg-rim-light:color-mix(in srgb,var(--on-primary) 95%,transparent);
+  --lg-rim-shade:color-mix(in srgb,var(--accent) 30%,transparent);
+  --lg-text:var(--text);
+  --lg-text-dim:var(--text-2);
+  --lg-accent:var(--accent);
+  --lg-base:color-mix(in srgb,var(--bg) 64%,transparent);
+  --lg-highlight:color-mix(in srgb,var(--on-primary) 50%,transparent);
+  --lg-shadow:inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--border),0 12px 28px -14px color-mix(in srgb,var(--text) 20%,transparent);
+}
+[data-theme='dark'] body:has(#calendar-view) {
+  --lg-tint-a:color-mix(in srgb,var(--text) 14%,transparent);
+  --lg-tint-b:color-mix(in srgb,var(--text) 5%,transparent);
+  --lg-rim-light:color-mix(in srgb,var(--text) 42%,transparent);
+  --lg-rim-shade:color-mix(in srgb,var(--text) 6%,transparent);
+  --lg-highlight:color-mix(in srgb,var(--text) 12%,transparent);
+  --lg-base:color-mix(in srgb,var(--bg) 94%,transparent);
+  --lg-shadow:inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--border-hi),0 12px 28px -14px color-mix(in srgb,var(--text) 20%,transparent);
+}
+/* The filter supplies a stacking context; avoid WebKit's isolation interaction. */
+body:has(#calendar-view) .lg-surface {
+  --lg-surface-paint:linear-gradient(145deg,var(--lg-tint-a),var(--lg-tint-b) 55%,var(--lg-tint-a)),var(--lg-base);
+  position:relative; isolation:auto; border:0; border-radius:var(--lg-radius); color:var(--lg-text);
+  background:var(--lg-surface-paint);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)); backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
+  box-shadow:var(--lg-shadow);
+}
+body:has(#calendar-view) .lg-surface::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
+  background:linear-gradient(135deg,var(--lg-rim-light),transparent 38%,transparent 62%,var(--lg-rim-shade));
+  -webkit-mask:linear-gradient(var(--text) 0 0) content-box,linear-gradient(var(--text) 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+}
+body:has(#calendar-view) .lg-surface::after {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+  background:radial-gradient(120% 70% at var(--mx,18%) var(--my,-6%),var(--lg-highlight),transparent 58%);
+}
+#calendar-view .ct-toolbar::before { display:none; }
+#calendar-view .ct-toolbar .ct-month-entry,#calendar-view .ct-toolbar .ct-top-actions button,#calendar-view .ct-month>header>button:not(.ct-important) {
+  border:0; border-radius:50%; background:linear-gradient(145deg,var(--glass-bg-strong),var(--glass-bg-soft)); box-shadow:inset 0 1px 0 var(--glass-edge),var(--glass-shadow-soft);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+#calendar-view .ct-toolbar .ct-top-actions button { width:44px; height:44px; }
+#calendar-view .lg-seg { position:relative; border-radius:999px; background:var(--lg-tint-b); box-shadow:inset 0 1px 2px var(--border); }
+#calendar-view .lg-seg>.rune-segmented { position:relative; border:0; background:transparent; box-shadow:none; padding:4px; gap:0; }
+#calendar-view .lg-seg .rune-segmented__item { position:relative; z-index:1; min-width:44px; height:44px; padding:0 10px; border:0; background:transparent; box-shadow:none; color:var(--lg-text-dim); font-size:15px; font-weight:500; }
+#calendar-view .lg-seg .rune-segmented__item[aria-selected='true'] { background:transparent; color:var(--lg-text); }
+#calendar-view .lg-seg__thumb { position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/3); transform:translateX(calc(var(--i)*100%)); border-radius:999px; background:linear-gradient(145deg,var(--glass-bg-strong),var(--glass-bg-soft)); box-shadow:inset 0 1px 0 var(--lg-rim-light),var(--glass-shadow-soft); }
+#calendar-view .ct-month-grid small,#calendar-view .ct-month-grid>span { color:var(--lg-text-dim); }
+#calendar-view .ct-month-grid .is-today .ct-date-number { background:var(--lg-text); color:var(--bg); border-color:var(--lg-text); }
+#calendar-view .ct-month-grid .is-selected .ct-date-number { border-color:var(--lg-accent); }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  body:has(#calendar-view) .lg-surface { background:var(--bg); }
+}
+@media (prefers-reduced-transparency:reduce) {
+  body:has(#calendar-view) .lg-surface,#calendar-view .lg-seg { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--bg); }
+}
+#calendar-view, #calendar-view * { text-shadow:none !important; }
+#calendar-view[data-range='month'] { gap:8px; }
+#calendar-view .ct-month-overview { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 2px 16px; scrollbar-width:thin; }
+#calendar-view .ct-month { flex:none; height:430px; box-sizing:border-box; padding:14px 10px; overflow:visible; }
+#calendar-view .ct-month>header { flex:0 0 44px; height:44px; display:flex; gap:4px; }
+#calendar-view .ct-month h1 { flex:1; text-align:center; white-space:nowrap; font-size:20px; font-weight:600; line-height:1.2; }
+#calendar-view .ct-month>header>button:not(.ct-important) { width:40px; min-width:40px; height:40px; min-height:40px; padding:0; }
+#calendar-view .ct-important { font-size:10px !important; white-space:nowrap; padding:4px 6px; }
+#calendar-view .ct-month-grid { flex:none; margin-top:8px; grid-template-rows:26px repeat(6,54px); gap:0; }
+#calendar-view .ct-month-grid>span { height:26px; padding:0; display:grid; place-items:center; font-size:12px; font-weight:500; }
+#calendar-view .ct-month-grid button { position:relative; height:54px; min-height:54px; padding:0; gap:1px; justify-content:center; }
+#calendar-view .ct-month-grid .ct-date-number { width:34px; height:34px; font-size:17px; font-weight:600; line-height:1; }
+#calendar-view .ct-month-grid small { font-size:10px; line-height:1; font-weight:500; }
+#calendar-view .ct-month-grid .ct-event-dots { position:absolute; bottom:2px; left:0; right:0; }
+#calendar-view .ct-month-agenda { margin-top:12px; padding:12px 14px; --lg-radius:20px; }
+#calendar-view .ct-month-agenda>header { display:flex; align-items:center; justify-content:space-between; padding:0; gap:8px; }
+#calendar-view .ct-month-agenda h2 { margin:0; font-size:15px; font-weight:600; }
+#calendar-view .ct-month-agenda p { margin:6px 0; font-size:13px; color:var(--text-2); }
+#calendar-view .ct-month-agenda-event {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 5px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--lg-tint-a), var(--lg-tint-b)), var(--lg-base);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  text-align: start;
+}
+.ct-month-agenda-event-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 3px 8px;
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--agenda-category);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--agenda-category) 13%, var(--bg));
+}
+.ct-month-agenda-event strong { overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
+.ct-month-agenda-event time { grid-column: 1; font-size: 12px; color: var(--text-2); }
+.ct-month-agenda-category {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--agenda-category) 23%, var(--bg));
+  color: var(--text);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+
+/* Page-local blur budget: the header and its nested theme button use tint only.
+   The three real filters are month surface, segmented control, existing Dock. */
+body:has(#calendar-view) .system-top-bar,
+body:has(#calendar-view) .home-theme-toggle {
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+
+/* Restore precise-pointer feedback; direct manipulation stays on one grid. */
+#calendar-view .ct-month-swipe { touch-action:pan-y; overflow:hidden; flex:none; margin-top:8px; border-radius:12px; }
+#calendar-view .ct-month-swipe .ct-month-grid { margin-top:0; animation:lg-month-in var(--lg-motion-release) var(--lg-ease-out); }
+#calendar-view button { transition:transform var(--lg-motion-release) var(--lg-ease-spring),background-color var(--lg-motion-color),color var(--lg-motion-color); -webkit-tap-highlight-color:transparent; }
+#calendar-view button:active:not(:disabled) { transform:scale(.92); transition-duration:var(--lg-motion-press); }
+#calendar-view .ct-month-grid button { overflow:hidden; animation:lg-cell-in var(--lg-motion-color) both; animation-delay:calc(var(--cell-index)*var(--lg-motion-stagger)); }
+#calendar-view .ct-month-grid button:active { transform:none; }
+#calendar-view .ct-month-grid .ct-date-number { position:relative; animation:none; transition:transform var(--lg-motion-release) var(--lg-ease-spring),background-color var(--lg-motion-color); }
+#calendar-view .ct-month-grid button:active .ct-date-number { transform:scale(.86); transition-duration:var(--lg-motion-press); }
+#calendar-view .ct-month-grid .is-selected .ct-date-number::after,#calendar-view .ct-week-days .is-selected .ct-date-number::after { content:''; position:absolute; inset:-1px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--lg-accent); animation:lg-select var(--lg-motion-select) var(--lg-ease-spring); }
+#calendar-view .ct-touch-highlight { position:absolute; width:40px; height:40px; border-radius:50%; background:radial-gradient(circle,var(--lg-rim-light),transparent 70%); pointer-events:none; opacity:0; }
+#calendar-view .lg-seg__thumb { transition:transform var(--lg-motion-release) var(--lg-ease-spring); }
+#calendar-view .ct-month-grid .is-today .ct-date-number { background:color-mix(in srgb,var(--lg-accent) 72%,var(--lg-text)); color:var(--bg); border-color:transparent; }
+@media (hover:hover) and (pointer:fine) {
+  #calendar-view .ct-month-grid button:hover { background:color-mix(in srgb,var(--lg-accent) 10%,transparent); }
+}
+@keyframes lg-month-in { from { opacity:0; transform:translateX(calc(var(--month-direction)*28px)); } to { opacity:1; transform:translateX(0); } }
+@keyframes lg-cell-in { from { opacity:0; } to { opacity:1; } }
+@keyframes lg-select { 0% { transform:scale(.7); } 60% { transform:scale(1.12); } 100% { transform:scale(1); } }
+@media (prefers-reduced-motion:reduce) {
+  #calendar-view *,#calendar-view *::before,#calendar-view *::after { transition:opacity var(--lg-motion-fade) linear !important; animation:none !important; }
+  #calendar-view .ct-month-swipe .ct-month-grid { animation:lg-cell-in var(--lg-motion-fade) linear !important; }
+  #calendar-view button:active:not(:disabled),#calendar-view .ct-month-grid button:active .ct-date-number { transform:none; }
+  #calendar-view button:active:not(:disabled) { opacity:.7; }
+  #calendar-view .lg-seg__thumb { transition:opacity var(--lg-motion-fade) linear !important; }
+}
+
+.ct-month-hint-slot { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ct-month-hint-slot {
+    display: block;
+    min-height: 18px;
+    margin: 4px 0 -4px;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+  }
+}
+.ct-hover-hint { position:fixed; z-index:160; max-width:252px; transform:translateX(-50%); padding:6px 10px; border-radius:10px; background:var(--text); color:var(--bg); font:11px/1.5 var(--font-body); pointer-events:none; animation:ct-fade var(--lg-motion-fade) linear; }
+@media (hover:none) { .ct-hover-hint { display:none; } }
+#calendar-view .ct-month-overview { margin: -10px -8px 0; padding:10px 10px 16px; }
+#calendar-view .ct-month>header>button:not(.ct-important)::after { content:''; position:absolute; inset:-2px; border-radius:50%; }
+#calendar-view .ct-month>header>button:not(.ct-important) { position:relative; }
+
+#calendar-view .ct-week-days .ct-date-number { position:relative; animation:none; }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { holidayCountdownCopy, selectUpcomingHoliday } from './HolidayCountdownSection';
+import { holidayCountdownCopy, selectUpcomingHoliday, isSameHolidaySpan } from './HolidayCountdownSection';
 import { useAppStore } from '@/store/useAppStore';
 
 /**
@@ -20,15 +20,28 @@ describe('Upcoming holiday countdown', () => {
     expect(next?.daysUntil).toBe(3);
   });
 
-  it('covers D-3 / D-1 / D0 and the general copy rule', () => {
-    expect(selectUpcomingHoliday('CN', '2026-09-22')?.daysUntil).toBe(3);
-    expect(holidayCountdownCopy(3)).toBe('還有 3 天');
-    expect(selectUpcomingHoliday('CN', '2026-09-24')?.daysUntil).toBe(1);
-    expect(holidayCountdownCopy(1)).toBe('明天');
-    expect(selectUpcomingHoliday('CN', '2026-09-25')?.daysUntil).toBe(0);
-    expect(holidayCountdownCopy(0)).toBe('今天');
-    expect(holidayCountdownCopy(24)).toBe('還有 24 天');
-    expect(holidayCountdownCopy(2)).toBe('還有 2 天');
+  it('labels today only by canonical date equality', () => {
+    expect(holidayCountdownCopy(0, '2026-10-01', '2026-10-06')).toBe('所選日期');
+    expect(holidayCountdownCopy(5, '2026-10-06', '2026-10-06')).toBe('今天');
+    expect(holidayCountdownCopy(3, '2026-09-25', '2026-10-06')).toBe('所選日期後 3 天');
+  });
+
+  it.each(['2026-10-01', '2026-10-04', '2026-10-07'])('recognizes current holiday at %s', (date) => {
+    const next = selectUpcomingHoliday('CN', date)!;
+    expect(next.occurrence.dateKey).toBe(date);
+    expect(isSameHolidaySpan('CN', date, next)).toBe(true);
+  });
+
+  it.each(['2026-10-08', '2026-10-12', '2026-12-31', '2027-01-01'])('never returns an expired holiday at %s', (date) => {
+    expect(selectUpcomingHoliday('CN', date)).toBeNull();
+  });
+
+  it('queries across a month boundary', () => {
+    expect(selectUpcomingHoliday('CN', '2026-09-30')?.occurrence.dateKey).toBe('2026-10-01');
+  });
+
+  it('queries reviewed next-year data across a year boundary', () => {
+    expect(selectUpcomingHoliday('CN', '2025-12-31')?.occurrence.dateKey).toBe('2026-01-01');
   });
 
   it('excludes makeup workdays from the main countdown', () => {

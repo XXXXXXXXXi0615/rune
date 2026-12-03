@@ -33,7 +33,7 @@ function ItemList({ entries }: { entries: LifeLedgerEntry[] }) {
   const items = useMemo(() => recentItems(entries), [entries]);
   return <ol className="compact-life-list" aria-label="最近物品">
     {items.map((entry) => <li key={entry.id}>
-      <Link to={`/objects/${entry.source.legacyId.replace(/^object-memory:/, '') || entry.id}`}>
+      <Link to={`/everyday-archive?category=items&item=${encodeURIComponent(entry.id)}`}>
         <strong>{entry.title}</strong>
         <span>{ITEM_STATE_LABEL[entry.item!.lifecycleState] ?? entry.item!.lifecycleState} · {entry.item!.usageDays ?? 0} 天</span>
       </Link>
@@ -97,7 +97,7 @@ export function LifeWorkspace({ date }: { date?: string } = {}) {
 
       <footer className="compact-life-actions">
         <button type="button" className="is-primary" ref={addButton} onClick={() => setEditorOpen(true)}>＋ 加入物品</button>
-        {items.length > 0 && <Link to="/objects/archive">查看全部檔案</Link>}
+        {items.length > 0 && <Link to="/everyday-archive?category=items">查看全部收藏</Link>}
       </footer>
     </section>
 

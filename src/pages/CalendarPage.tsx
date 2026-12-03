@@ -1,846 +1,277 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { BackButton } from '@/components/layout/BackButton';
-import { MobileShellOverlay } from '@/components/layout/MobileShellOverlay';
-import { Card } from '@/components/ui/Card';
-import { CalendarView } from '@/components/calendar/CalendarView';
+import { CalendarHoverHint } from '@/components/calendar/CalendarHoverHint';
+import { animateCalendarAgenda, calendarMotionMs, calendarSelectionHaptic, useCalendarHighlight } from '@/components/calendar/useCalendarGlassMotion';
+import { t, getLanguage } from '@/i18n';
+import { CalendarAllDay } from '@/components/calendar/CalendarAllDay';
+import { anniversaryOccursOnDate } from '@/components/calendar/anniversaryPanelModel';
+import { useCalendarHistory } from '@/features/calendar/useCalendarHistory';
+import { createPortal } from 'react-dom';
+import { CalendarDateMenu, type CalendarDateAction, type CalendarDateAnchor } from '@/components/calendar/CalendarDateMenu';
+import { CalendarDisplaySettings } from '@/components/calendar/CalendarDisplaySettings';
+import { CalendarPanel } from '@/components/calendar/CalendarPanel';
+import { CycleDayMarks } from '@/components/calendar/CycleStudioPanel';
+import { CalendarLifeHub } from '@/components/calendar/CalendarLifeHub';
 import { CalendarTodoList } from '@/components/calendar/CalendarTodoList';
-import { CalendarCreateSheet } from '@/components/calendar/CalendarCreateSheet';
-import { useAppStore } from '@/store/useAppStore';
-import { getQuestDateKey, useQuestStore } from '@/store/useQuestStore';
-import { getLanguage } from '@/i18n';
-import { approximateLunarDate, formatDateStr } from '@/calendar/core';
-import { AppSwitch } from '@/components/ui/AppPrimitives';
-import { PickerField } from '@/components/ui/PickerField';
-import { DateWheelPicker } from '@/components/ui/DateWheelPicker';
-import { TimeWheelPicker } from '@/components/ui/TimeWheelPicker';
-import { splitDate } from '@/components/ui/pickerUtils';
-import type { CalendarEvent } from '@/types';
-import { localDateKey, parseLocalDateKey } from '@/utils/date';
-
-import { CountdownSection } from '@/components/countdown/CountdownSection';
-import { CountdownEditorSheet } from '@/components/countdown/CountdownEditorSheet';
-import type { CountdownEvent } from '@/features/countdown/countdownEngine';
-import { useCountdownStore, selectCountdownEvents, selectHydrationState } from '@/features/countdown/useCountdownStore';
-import { selectCountdownEventsForDate } from '@/features/countdown/countdownSelectors';
-import { CalendarDayCanvas } from '@/components/calendar/CalendarDayCanvas';
-import { CanvasQuickFloat } from '@/components/calendar/CanvasQuickFloat';
 import { HolidayDayIdentity } from '@/components/calendar/HolidayDayIdentity';
-import { HolidayCountdownSection } from '@/components/calendar/HolidayCountdownSection';
-import { BodyWorkspace } from '@/components/health/BodyWorkspace';
-import { LifeWorkspace } from '@/components/calendar/LifeWorkspace';
-import { resolveCalendarPeriodMetadata } from '@/features/calendar/calendarPeriodAdapter';
-import { loadPeriodRecords } from '@/utils/periodStorage';
 import { PeriodRecordSheet } from '@/components/period/PeriodRecordSheet';
-import { AppIcon, type AppIconName } from '@/components/icons/AppIcon';
-
-type CalendarSheet = 'entry' | 'countdown' | null;
-type CalendarUtility = 'schedule' | 'canvas' | 'body' | 'life';
-type InspectorPresentation = 'docked' | 'sheet' | 'floating';
-
-/**
- * Calendar workspace presentation is measured from the workspace container
- * itself — never from the browser viewport:
- *  - stage >= 960px  → docked Day Inspector (two-pane CalendarWorkspace)
- *  - otherwise, if the app frame is phone-width (mirrors AppShell's
- *    FRAME_NARROW_THRESHOLD) → Day Inspector presented in a bottom sheet
- *  - otherwise (wide frame, narrow stage) → legacy floating panel fallback
- */
-const WIDE_WORKSPACE_MIN_WIDTH = 960;
-const FRAME_NARROW_MAX_WIDTH = 520;
-
-const CALENDAR_UTILITIES: Array<{ id: CalendarUtility; label: string; icon: AppIconName }> = [
-  { id: 'schedule', label: '日程', icon: 'calendar' },
-  { id: 'canvas', label: '畫布', icon: 'palette' },
-  { id: 'body', label: '身體', icon: 'chartActivity' },
-  { id: 'life', label: '生活', icon: 'timeline' },
-];
-
-function parseUtility(value: string | null): CalendarUtility | null {
-  if (value === 'schedule' || value === 'body' || value === 'life') return value;
-  if (value === 'canvas') return value;
-  // 'countdowns'/'timekeeper' 為舊時光 tab 參數 — 現在落在日程工作區
-  if (value === 'countdowns' || value === 'timekeeper') return 'schedule';
-  // 'settlement' 為已退役的結算面板（Phase C2）— 不再復原任何 surface
-  return null;
-}
-
-const CALENDAR_CATEGORY_LABEL: Record<NonNullable<CalendarEvent['category']>, string> = {
-  general: '一般', countdown: '倒數', anniversary: '紀念日', birthday: '生日',
-  project: '專案', personal: '個人', renewal: '續訂', memory: '記憶', system: '系統',
-};
-
-function parseLocalDate(date: string): Date {
-  return parseLocalDateKey(date);
-}
-
-function formatDateLabel(date: string): string {
-  const d = parseLocalDate(date);
-  if (Number.isNaN(d.getTime())) return date;
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
-}
-
-function formatSelectedDate(date: string): { dateLabel: string; weekdayLabel: string } {
-  const lang = getLanguage();
-  const locale = lang === 'en' ? 'en-US' : 'zh-TW';
-  const d = parseLocalDate(date);
-  return {
-    dateLabel: d.toLocaleDateString(locale, { month: 'long', day: 'numeric' }),
-    weekdayLabel: d.toLocaleDateString(locale, { weekday: 'long' }),
-  };
-}
-
-
-
-function getEventsByDate(events: CalendarEvent[], date: string): CalendarEvent[] {
-  return events.filter((event) => !event.deletedAt && event.date === date);
-}
-
-function mapCounts<T>(items: T[], getDate: (item: T) => string | undefined, shouldCount?: (item: T) => boolean): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const item of items) {
-    if (shouldCount && !shouldCount(item)) continue;
-    const date = getDate(item);
-    if (!date) continue;
-    counts.set(date, (counts.get(date) ?? 0) + 1);
-  }
-  return counts;
-}
-
-function Icon({ name }: { name: 'event' | 'period' }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      {name === 'event' && <><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></>}
-      {name === 'period' && <><path d="M12 3c3.2 4.1 5.2 6.9 5.2 10A5.2 5.2 0 0 1 6.8 13C6.8 9.9 8.8 7.1 12 3Z" /><path d="M9.2 14.2c.7 1.2 1.7 1.8 3 1.8" /></>}
-    </svg>
-  );
-}
-
-function DayActionWindow({
-  date,
-  onClose,
-  onAddEntry,
-  onRecordPeriod,
-  scheduleCount,
-  periodSummary,
-  todoCount,
-}: {
-  date: string;
-  onClose: () => void;
-  onAddEntry: () => void;
-  onRecordPeriod: () => void;
-  scheduleCount: number;
-  periodSummary: string | null;
-  todoCount: number;
-}) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return (
-    <MobileShellOverlay onClose={onClose} variant="dialog">
-      <div className="day-action-window" role="dialog" aria-modal="true" aria-label="選擇日期操作" data-date={date}>
-        <div className="day-action-window-head">
-          <div>
-            <strong>{formatDateLabel(date)}</strong>
-            <p className="day-action-subtitle">{formatSelectedDate(date).weekdayLabel}</p>
-          </div>
-        </div>
-        <div className="day-action-window-body">
-          {(scheduleCount > 0 || periodSummary || todoCount > 0) && <section className="day-context-summary" aria-label="當日摘要">
-            <span>當日摘要</span>
-            {scheduleCount > 0 && <p>已有日程 <strong>{scheduleCount}</strong> 筆</p>}
-            {periodSummary && <p>生理周期 <strong>{periodSummary}</strong></p>}
-            {todoCount > 0 && <p>當日待辦 <strong>{todoCount}</strong> 筆</p>}
-          </section>}
-          <span className="day-context-actions-label">動作</span>
-          <button type="button" className="day-action-item" onClick={onAddEntry}>
-            <span><Icon name="event" /></span>
-            <span><strong>新增日程</strong><small>一般、倒數、紀念日、生日、專案或個人</small></span>
-          </button>
-          <button type="button" className="day-action-item" onClick={onRecordPeriod}>
-            <span><Icon name="period" /></span>
-            <span><strong>記錄生理周期</strong><small>日期、經量與心情</small></span>
-          </button>
-        </div>
-      </div>
-    </MobileShellOverlay>
-  );
-}
-
-function CalendarEventSheet({
-  defaultDate,
-  event,
-  onClose,
-  onSave,
-  onDelete,
-}: {
-  defaultDate: string;
-  event: CalendarEvent | null;
-  onClose: () => void;
-  onSave: (payload: Omit<CalendarEvent, 'id'>) => void;
-  onDelete: () => void;
-}) {
-  const [title, setTitle] = useState(event?.title || '');
-  const [date, setDate] = useState(event?.date || defaultDate);
-  const [endDate, setEndDate] = useState(event?.endDate || '');
-  const [startTime, setStartTime] = useState(event?.startTime || '');
-  const [note, setNote] = useState(event?.note || event?.description || '');
-  const [isAllDay, setIsAllDay] = useState(event?.isAllDay ?? true);
-  const [category, setCategory] = useState<NonNullable<CalendarEvent['category']>>(event?.category || (event?.eventType as CalendarEvent['category']) || 'general');
-  const [submitted, setSubmitted] = useState(false);
-  const [datePickerTarget, setDatePickerTarget] = useState<'date' | 'endDate' | null>(null);
-  const [timePickerOpen, setTimePickerOpen] = useState(false);
-  const [triggerRect, setTriggerRect] = useState<DOMRect | undefined>();
-  const dateFieldRef = useRef<HTMLButtonElement>(null);
-  const endDateFieldRef = useRef<HTMLButtonElement>(null);
-  const timeFieldRef = useRef<HTMLButtonElement>(null);
-
-  const dirty = (title !== (event?.title || ''))
-    || (date !== (event?.date || defaultDate))
-    || (endDate !== (event?.endDate || ''))
-    || (startTime !== (event?.startTime || ''))
-    || (note !== (event?.note || event?.description || ''))
-    || (isAllDay !== (event?.isAllDay ?? true))
-    || (category !== (event?.category || event?.eventType || 'general'));
-
-  const submit = () => {
-    setSubmitted(true);
-    if (!title.trim()) return;
-    onSave({
-      type: event?.type || 'event',
-      date,
-      endDate: endDate || undefined,
-      title: title.trim(),
-      completed: event?.completed || false,
-      description: note.trim(),
-      note: note.trim() || undefined,
-      isAllDay,
-      startTime: startTime || undefined,
-      category,
-      eventType: category,
-      repeat: event?.repeat || 'none',
-      pinned: event?.pinned || false,
-      reminderEnabled: event?.reminderEnabled || false,
-    });
-  };
-
-  const openDatePicker = (target: 'date' | 'endDate') => {
-    const trigger = target === 'date' ? dateFieldRef.current : endDateFieldRef.current;
-    setTriggerRect(trigger?.getBoundingClientRect());
-    setDatePickerTarget(target);
-  };
-
-  const openTimePicker = () => {
-    setTriggerRect(timeFieldRef.current?.getBoundingClientRect());
-    setTimePickerOpen(true);
-  };
-
-  const displayDate = (value: string) => {
-    if (!value) return '';
-    const { year, month, day } = splitDate(value);
-    return `${year} 年 ${month} 月 ${day} 日`;
-  };
-
-  return (
-    <CalendarCreateSheet
-      isOpen
-      onClose={onClose}
-      onConfirm={submit}
-      typeLabel="Calendar Entry"
-      title={event ? '更新日程' : '新增日程'}
-      confirmLabel={event ? '更新' : '建立'}
-      confirmDisabled={submitted && !title.trim()}
-      dirty={dirty}
-      deleteButton={event ? <button type="button" className="cal-create-danger-btn" onClick={onDelete}>刪除</button> : undefined}
-    >
-      <div className="cal-field">
-        <label htmlFor="calendar-entry-title">標題</label>
-        <input id="calendar-entry-title" value={title} onChange={(e) => { setTitle(e.target.value); setSubmitted(false); }} placeholder="例如：和朋友吃飯" autoFocus />
-        {submitted && !title.trim() && <small style={{ color: 'var(--danger)', fontSize: 11 }}>請輸入日程標題</small>}
-      </div>
-      <div className="cal-field-row">
-        <PickerField
-          label="日期"
-          value={displayDate(date)}
-          onOpen={() => openDatePicker('date')}
-          expanded={datePickerTarget === 'date'}
-          buttonRef={dateFieldRef}
-        />
-        <PickerField
-          label="結束日期（選填）"
-          value={displayDate(endDate)}
-          placeholder="未設定"
-          onOpen={() => openDatePicker('endDate')}
-          expanded={datePickerTarget === 'endDate'}
-          buttonRef={endDateFieldRef}
-        />
-        <DateWheelPicker
-          isOpen={datePickerTarget !== null}
-          value={datePickerTarget === 'endDate' ? (endDate || date) : date}
-          title={datePickerTarget === 'endDate' ? '選擇結束日期' : '選擇日期'}
-          triggerRect={triggerRect}
-          allowClear={datePickerTarget === 'endDate'}
-          onConfirm={(nextDate) => {
-            if (datePickerTarget === 'endDate') setEndDate(nextDate);
-            else setDate(nextDate);
-            setSubmitted(false);
-            setDatePickerTarget(null);
-          }}
-          onCancel={() => setDatePickerTarget(null)}
-        />
-      </div>
-      <div className="cal-field-row">
-        <div className="cal-field"><label htmlFor="calendar-entry-category">類型</label><select id="calendar-entry-category" value={category} onChange={(event) => setCategory(event.target.value as NonNullable<CalendarEvent['category']>)}>{Object.entries(CALENDAR_CATEGORY_LABEL).filter(([key]) => !['renewal', 'memory', 'system'].includes(key)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        <PickerField
-          label="時間"
-          value={startTime || '全天'}
-          placeholder="選擇時間"
-          onOpen={openTimePicker}
-          disabled={isAllDay}
-          expanded={timePickerOpen}
-          buttonRef={timeFieldRef}
-        >
-          <TimeWheelPicker
-            isOpen={timePickerOpen}
-            value={startTime}
-            triggerRect={triggerRect}
-            onConfirm={(t) => { setStartTime(t); setSubmitted(false); setTimePickerOpen(false); }}
-            onCancel={() => setTimePickerOpen(false)}
-          />
-        </PickerField>
-      </div>
-      <div className="cal-toggle-row">
-        <span>全天</span>
-        <AppSwitch checked={isAllDay} onChange={(v) => { setIsAllDay(v); setSubmitted(false); }} />
-      </div>
-      <div className="cal-field">
-        <label htmlFor="calendar-entry-note">備註</label>
-        <textarea id="calendar-entry-note" value={note} onChange={(e) => { setNote(e.target.value); setSubmitted(false); }} rows={3} placeholder="這件事需要記下什麼？" />
-      </div>
-    </CalendarCreateSheet>
-  );
-}
-
-function CalendarUtilityRail({ activeUtility, triggerRefs, onSelect }: {
-  activeUtility: CalendarUtility | null;
-  triggerRefs: MutableRefObject<Partial<Record<CalendarUtility, HTMLButtonElement | null>>>;
-  onSelect: (utility: CalendarUtility) => void;
-}) {
-  return <nav className="calendar-utility-rail" aria-label="日曆工具">
-    {CALENDAR_UTILITIES.map((utility) => <button
-      key={utility.id}
-      ref={(node) => { triggerRefs.current[utility.id] = node; }}
-      type="button"
-      className={activeUtility === utility.id ? 'is-active' : ''}
-      aria-label={utility.label}
-      title={utility.label}
-      aria-expanded={activeUtility === utility.id}
-      aria-controls="calendar-utility-panel"
-      onClick={() => onSelect(utility.id)}
-    ><AppIcon name={utility.icon} size={20} /><span>{utility.label}</span></button>)}
-  </nav>;
-}
-
-export interface InspectorDateContext {
-  dateKey: string;
-  primary: string;
-  weekday: string;
-  iso: string;
-  lunar: string | null;
-}
-
-function CalendarUtilityPanel({ utility, variant = 'floating', dateContext, reduceMotion, closeRef, onClose, children }: {
-  utility: CalendarUtility;
-  variant?: 'floating' | 'docked' | 'sheet';
-  dateContext: InspectorDateContext;
-  reduceMotion: boolean;
-  closeRef: RefObject<HTMLButtonElement | null>;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const label = CALENDAR_UTILITIES.find((item) => item.id === utility)?.label ?? utility;
-  const sheet = variant === 'sheet';
-  const dismissable = variant !== 'docked';
-  return <motion.aside
-    id="calendar-utility-panel"
-    className="calendar-utility-panel"
-    data-testid="calendar-utility-panel"
-    data-presentation={variant}
-    role="dialog"
-    aria-modal={sheet ? 'true' : 'false'}
-    aria-labelledby="calendar-utility-title"
-    data-utility={utility}
-    data-pet-safe-region="interactive"
-    initial={reduceMotion ? { opacity: 0 } : sheet ? { opacity: 0, y: 30 } : { opacity: 0, clipPath: 'inset(0 0 0 100% round 24px)' }}
-    animate={reduceMotion ? { opacity: 1 } : sheet ? { opacity: 1, y: 0 } : { opacity: 1, clipPath: 'inset(0 0 0 0 round 24px)' }}
-    exit={reduceMotion ? { opacity: 0 } : sheet ? { opacity: 0, y: 22 } : { opacity: 0, clipPath: 'inset(0 0 0 100% round 24px)' }}
-    transition={{ duration: reduceMotion ? 0.1 : 0.22 }}
-  >
-    <header className="calendar-inspector-head">
-      <div className="calendar-inspector-context">
-        <div className="calendar-inspector-primary">
-          <strong className="calendar-inspector-date">{dateContext.primary}</strong>
-          <h2 id="calendar-utility-title" className="calendar-inspector-mode">{label}</h2>
-        </div>
-        <p className="calendar-inspector-meta">
-          {dateContext.weekday} · {dateContext.iso}{dateContext.lunar ? ` · 農曆 ${dateContext.lunar}` : ''}
-        </p>
-        {/* Phase 3B-4.1 — selected-day holiday identity lives with the date header. */}
-        <HolidayDayIdentity dateKey={dateContext.dateKey} />
-      </div>
-      {dismissable && <button ref={closeRef} type="button" aria-label={`關閉${label}面板`} onClick={onClose}>×</button>}
-    </header>
-    <div className="calendar-utility-panel__body">
-      <AnimatePresence initial={false} mode="sync">
-        <motion.div key={utility} data-calendar-utility={utility} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0.1 : 0.18 }}>{children}</motion.div>
-      </AnimatePresence>
-    </div>
-  </motion.aside>;
-}
-
-/**
- * Day Inspector — the Calendar workspace's right pane, evolved from the
- * Phase 3A utility rail + shared panel (single panel instance, single owner).
- * It never stores a date: every mode receives the canonical
- * `CalendarPage.selectedDate` through the panel content and the slots.
- */
-function DayInspector({ presentation, utility, dateContext, reduceMotion, triggerRefs, closeRef, onSelect, onClose, children }: {
-  presentation: InspectorPresentation;
-  utility: CalendarUtility | null;
-  dateContext: InspectorDateContext;
-  reduceMotion: boolean;
-  triggerRefs: MutableRefObject<Partial<Record<CalendarUtility, HTMLButtonElement | null>>>;
-  closeRef: RefObject<HTMLButtonElement | null>;
-  onSelect: (utility: CalendarUtility) => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  // Phase C1/C2: the Canvas mode's desktop presentation is the Quick Float (a
-  // compact side panel beside the rail) — the only Canvas presentation; phone
-  // frames keep the existing sheet.
-  const canvasMode = utility === 'canvas' && presentation !== 'sheet';
-  return <div
-    className={`calendar-utility-layout${utility ? ' is-open' : ''}`}
-    data-testid="calendar-utility-layout"
-    data-presentation={presentation}
-  >
-    <CalendarUtilityRail activeUtility={utility} triggerRefs={triggerRefs} onSelect={onSelect} />
-    {utility && (canvasMode
-      ? <CanvasQuickFloat dateKey={dateContext.dateKey} dateLabel={dateContext.primary} onClose={onClose} />
-      : presentation === 'sheet'
-        ? <MobileShellOverlay variant="sheet" onClose={onClose} className="calendar-inspector-sheet">
-          <CalendarUtilityPanel utility={utility} variant="sheet" dateContext={dateContext} reduceMotion={reduceMotion} closeRef={closeRef} onClose={onClose}>{children}</CalendarUtilityPanel>
-        </MobileShellOverlay>
-        : <AnimatePresence initial={false}>
-          <CalendarUtilityPanel utility={utility} variant={presentation === 'docked' ? 'docked' : 'floating'} dateContext={dateContext} reduceMotion={reduceMotion} closeRef={closeRef} onClose={onClose}>{children}</CalendarUtilityPanel>
-        </AnimatePresence>)}
-  </div>;
-}
-
+import { CountdownEditorSheet } from '@/components/countdown/CountdownEditorSheet';
+import { loadPeriodRecords, periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
+import { buildCycleStudio } from '@/features/calendar/cycleStudioModel';
+import { selectAnniversaryProjection } from '@/features/anniversary/anniversarySelectors';
+import { useCountdownStore, selectCountdownEvents } from '@/features/countdown/useCountdownStore';
+import type { CountdownEvent } from '@/features/countdown/countdownEngine';
+import { CALENDAR_CATEGORIES } from '@/features/calendar/timelineModel';
+import { LUNAR_DAYS_ZH, dayGanzhi, fiveElementOf, dayStem, solarTermInstant, SOLAR_TERM_NAMES } from '@/calendar/core';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import { useAppStore } from '@/store/useAppStore';
+import { useQuestStore } from '@/store/useQuestStore';
+import { isLocalDateKey, localDateKey } from '@/utils/date';
+import { CalendarEventEditor } from '@/components/calendar/CalendarEventEditor';
+import { CalendarTimeline, useCalendarMinute } from '@/components/calendar/CalendarTimeline';
+import { RuneSegmentedControl } from '@/components/ui/rune';
+import { AppIcon } from '@/components/icons/AppIcon';
+import { addDays, atMinute, normalizeTimelineEvent, dayStart, isToday, occurrences, compatibleEvent, weekDates, type CalendarEvent } from '@/features/calendar/timelineModel';
+import '@/styles/calendar-timeline.css';
+import '@/styles/calendar-glass.css';
+import '@/styles/calendar-dialogs.css';
+type Range='day'|'week'|'month';
+function lunar(date:string,full=false){try{const format=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',full?{year:'numeric',month:'long',day:'numeric'}:{day:'numeric'});return format.formatToParts(new Date(`${date}T12:00:00`)).map(p=>p.type==='day'?LUNAR_DAYS_ZH[Number(p.value)-1]||p.value:p.value).join('').replace(/^\d{4}/,'').replace(/日$/,'');}catch{return '';}}
+function loadPreferences(){try{return JSON.parse(localStorage.getItem('lunartide-calendar-display-v1')||'{}');}catch{return {};}}
+function weekNumber(date:string){const d=dayStart(date);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const first=new Date(d.getFullYear(),0,4);return 1+Math.round((+d-+first)/86400000/7);}
 export function CalendarPage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const quests = useQuestStore((s) => s.quests);
-  const customEvents = useAppStore((s) => s.customEvents || []);
-  // Read-only holiday projection input (canonical store field; never written here).
-  const holidayRegion = useAppStore((s) => s.holidayRegion);
-  const memoryEntries = useAppStore((s) => s.memoryEntries);
-  const diaryEntries = useAppStore((s) => s.diaryEntries);
-  const music = useAppStore((s) => s.music);
-  const addCalendarEvent = useAppStore((s) => s.addCalendarEvent);
-  const updateCalendarEvent = useAppStore((s) => s.updateCalendarEvent);
-  const deleteCalendarEvent = useAppStore((s) => s.deleteCalendarEvent);
+ const location=useLocation(),navigate=useNavigate();const params=new URLSearchParams(location.search);const now=useCalendarMinute();
+ const [wide,setWide]=useState(false);useEffect(()=>{const node=document.getElementById('calendar-view');if(!node)return;const observer=new ResizeObserver(()=>setWide(node.clientWidth>=600));observer.observe(node);return()=>observer.disconnect();},[]);
+ const date=isLocalDateKey(params.get('date')||'')?params.get('date')!:localDateKey(now);const range=(['day','week','month'].includes(params.get('range')||'')?params.get('range'):(isLocalDateKey(params.get('date')||'')?'day':'month')) as Range;
+ const events=useAppStore(s=>s.customEvents);const [draft,setDraft]=useState<CalendarEvent|null>(null);
+ const [dateMenu,setDateMenu]=useState<CalendarDateAnchor|null>(null);const hold=useRef<{timer?:ReturnType<typeof setTimeout>;x:number;y:number;fired:boolean}|null>(null);const [panel,setPanel]=useState<'important'|'search'|'categories'|'life'|'cycle'|null>(()=>['life','anniversary'].includes(params.get('view')||'')?'life':null);const [query,setQuery]=useState('');
+ const reduce=useReducedMotion();const monthCard=useRef<HTMLDivElement>(null);const monthGrid=useRef<HTMLDivElement>(null);const monthGesture=useRef<{x:number;y:number;id:number;axis?:'x'|'y';dx:number}|null>(null);const monthDragged=useRef(false);
+ useCalendarHighlight(monthCard,range==='month',!!reduce);
+const [direction,setDirection]=useState(0);const swipe=useRef<{x:number;y:number;axis?:'x'|'y'}|null>(null);const swiped=useRef(false);
+ useEffect(()=>{const view=new URLSearchParams(location.search).get('view');if(view==='life'||view==='anniversary'){setLifeTab(view==='life'?'objects':'anniversary');setPanel('life');}},[location.search]);
+ const [preferences,setPreferences]=useState(()=>loadPreferences());
+ const weekStart:0|1=preferences.weekStart===0?0:1;const hidden=useMemo<string[]>(()=>Array.isArray(preferences.hidden)?preferences.hidden:[],[preferences.hidden]);
+ const savePreference=(patch:Record<string,unknown>)=>setPreferences((old:Record<string,unknown>)=>{const next={...old,...patch};localStorage.setItem('lunartide-calendar-display-v1',JSON.stringify(next));return next;});
+ const [records,setRecords]=useState(loadPeriodRecords);
+ const [periodEditor,setPeriodEditor]=useState<{ date: string; record: PeriodRecord | null }>();
+ const cycleTrigger = useRef<HTMLButtonElement>(null);
+ const openCycle = (trigger: HTMLButtonElement) => {
+  trigger.focus({ preventScroll: true });
+  if (panel === 'cycle') setPanel(null);
+  navigate(`/period?date=${encodeURIComponent(date)}`);
+ };
+ useEffect(() => {
+  const refresh = () => setRecords(loadPeriodRecords());
+  const syncPref = () => setPreferences(loadPreferences());
+  window.addEventListener('period-records-updated', refresh);
+  window.addEventListener('cycle-predictions-updated', syncPref);
+  return () => {
+   window.removeEventListener('period-records-updated', refresh);
+   window.removeEventListener('cycle-predictions-updated', syncPref);
+  };
+ }, []);
+ const [countdownEditor,setCountdownEditor]=useState<CountdownEvent|null|undefined>(undefined);const [lifeTab,setLifeTab]=useState(params.get('view')==='anniversary'?'anniversary':params.get('view')==='life'?'objects':'period');
+ const quests=useQuestStore(s=>s.quests);const countdownEvents=useCountdownStore(selectCountdownEvents);const legacyCountdowns=useAppStore(s=>s.countdowns);const anniversaries=useAppStore(s=>s.anniversaries);const profile=useAppStore(s=>s.profile);const partner=useAppStore(s=>s.partner);const localIdentity=useAppStore(s=>s.auth.localIdentity);
+ const projections=useMemo(()=>selectAnniversaryProjection({asOfDate:localDateKey(now),countdownEvents,calendarEntries:events,legacyCountdownItems:legacyCountdowns,legacyAnniversaries:anniversaries,identityDirectory:[...(localIdentity?.profileId?[{role:'user' as const,identityId:localIdentity.profileId,status:'active' as const}]:[]),...(partner.id?[{role:'agent' as const,identityId:partner.id,status:'active' as const}]:[])]}),[events,countdownEvents,legacyCountdowns,anniversaries,localIdentity?.profileId,partner.id,now]);
+ const identities=useMemo(()=>({user:{id:localIdentity?.profileId||'',name:profile.displayName||'使用者',initial:(profile.displayName||'我')[0],color:'user',avatar:profile.avatarImage},agent:{id:partner.id||'',name:partner.name||'Rune',initial:partner.avatarInitial||'R',color:partner.avatarColor||'char',avatar:partner.avatarImage}}),[localIdentity?.profileId,profile,partner]);
+ const today = localDateKey(now);
+ const cycle = useMemo(() => buildCycleStudio(records, today), [records, today]);
+ const showCyclePredictions = preferences.cyclePredictions !== false;
+ const dayQuests=useMemo(()=>quests.filter(q=>!['archived','abandoned'].includes(q.status)&&q.dueAt&&localDateKey(new Date(q.dueAt))===date),[quests,date]);
+ const untimedQuests=dayQuests.filter(q=>q.dueAt&&new Date(q.dueAt).getHours()===23&&new Date(q.dueAt).getMinutes()===59);
+ const timedQuests=dayQuests.filter(q=>!untimedQuests.includes(q));
+ const solarTerms=useMemo(()=>{try{return SOLAR_TERM_NAMES.filter((_,i)=>localDateKey(solarTermInstant(Number(date.slice(0,4)),i))===date);}catch{return [];}},[date]);
+ const openLife=(tab:string)=>{setLifeTab(tab);setPanel('life');};
+ const week=useMemo(()=>weekDates(date,weekStart),[date,weekStart]);
+ const history=useCalendarHistory(!draft&&!panel&&!dateMenu&&periodEditor===undefined&&countdownEditor===undefined);
+ const [month,setMonth]=useState(date.slice(0,7));useEffect(()=>setMonth(date.slice(0,7)),[date]);
+ const monthCells=useMemo(()=>{const first=dayStart(`${month}-01`);const start=dayStart(weekDates(localDateKey(first),weekStart)[0]);return Array.from({length:42},(_,i)=>localDateKey(addDays(start,i)));},[month,weekStart]);
+ const cycleMarks = useMemo(() => new Map([...new Set([date, ...week, ...monthCells])].map(day => [day, cycle.marks(day, showCyclePredictions)])), [cycle, date, monthCells, showCyclePredictions, week]);
+ const selectedCycleMarks = cycleMarks.get(date) ?? [];
+ const timelineDates=range==='week'?week:[date];
+ const from=range==='month'?monthCells[0]:timelineDates[0],to=range==='month'?localDateKey(addDays(dayStart(monthCells[41]),1)):localDateKey(addDays(dayStart(timelineDates[timelineDates.length-1]),1));
+ const allItems=useMemo(()=>occurrences(events,+dayStart(from),+dayStart(to)),[events,from,to]);const items=useMemo(()=>allItems.filter(o=>!hidden.includes(o.event.calendarId)),[allItems,hidden]);
+ const weekItems=useMemo(()=>occurrences(events,+dayStart(week[0]),+addDays(dayStart(week[6]),1)),[events,week]);
+ const change=(next:string,nextRange:Range=range)=>{if(next!==date||nextRange!==range)calendarSelectionHaptic();const p=new URLSearchParams(location.search);p.set('date',next);p.set('view','schedule');p.set('range',nextRange);navigate({pathname:'/calendar',search:p.toString()});};
+ const create=(start:number,end:number,allDay=false)=>setDraft({id:'',title:'',start,end,allDay,isAllDay:allDay,date:localDateKey(new Date(start)),type:'event',description:'',completed:false,calendarId:'default',reminders:[]});
+ const flipWeek=(delta:number)=>{setDirection(delta);change(localDateKey(addDays(dayStart(date),delta*7)));};
+ const monthShift=(delta:number)=>{calendarSelectionHaptic();setDirection(delta);const d=dayStart(`${month}-01`);d.setMonth(d.getMonth()+delta);setMonth(localDateKey(d).slice(0,7));};
+ const selectedItems=useMemo(()=>occurrences(events,+dayStart(date),+addDays(dayStart(date),1)).filter(o=>!hidden.includes(o.event.calendarId)).sort((a,b)=>a.start-b.start),[events,date,hidden]);
+ const endMonthGesture=(cancelled=false)=>{
+  const gesture=monthGesture.current;monthGesture.current=null;if(!gesture)return;
+  const grid=monthGrid.current;if(grid){grid.style.transform='';if(gesture.axis==='x'&&!reduce)grid.animate([{transform:`translateX(${gesture.dx}px)`},{transform:'translateX(0)'}],{duration:calendarMotionMs('release'),easing:getComputedStyle(grid).getPropertyValue('--lg-ease-spring').trim()});}
+  if(!cancelled&&gesture.axis==='x'&&Math.abs(gesture.dx)>48)monthShift(gesture.dx<0?1:-1);
+ };
+ const monthSwipe={
+  onPointerDownCapture:(e:React.PointerEvent<HTMLDivElement>)=>{if(!e.isPrimary||e.button!==0)return;monthDragged.current=false;monthGesture.current={x:e.clientX,y:e.clientY,id:e.pointerId,dx:0};},
+  onPointerMoveCapture:(e:React.PointerEvent<HTMLDivElement>)=>{const g=monthGesture.current;if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10)g.axis=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y';if(g.axis){monthDragged.current=true;clearTimeout(hold.current?.timer);hold.current=null;}if(g.axis==='x'){if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId);g.dx=Math.max(-180,Math.min(180,dx));if(monthGrid.current&&!reduce){monthGrid.current.getAnimations().forEach(a=>a.cancel());monthGrid.current.style.transform=`translateX(${g.dx}px)`;}}},
+  onPointerUpCapture:(e:React.PointerEvent<HTMLDivElement>)=>{if(monthGesture.current?.id===e.pointerId)endMonthGesture();},
+  onPointerCancel:()=>endMonthGesture(true),
+  onLostPointerCapture:()=>{if(monthGesture.current)endMonthGesture(true);},
+  onClickCapture:(e:React.MouseEvent<HTMLDivElement>)=>{if(monthDragged.current){e.preventDefault();e.stopPropagation();monthDragged.current=false;}},
+ };
+ const selected=dayStart(date);const important=projections.flatMap(p=>monthCells.filter(d=>d.slice(0,7)===month&&anniversaryOccursOnDate(p,d)).map(d=>({key:`${p.projectionId}:${d}`,start:+dayStart(d),end:+addDays(dayStart(d),1),event:{title:p.title,id:p.eventId,allDay:true,location:''}})));
+ useEffect(()=>()=>{clearTimeout(hold.current?.timer);},[]);
+ const openDateMenu = (date: string, button: HTMLButtonElement, point?: { x: number; y: number }) => {
+  clearTimeout(hold.current?.timer);
+  const rect = button.getBoundingClientRect();
+  button.focus({ preventScroll: true });
+  calendarSelectionHaptic();
+  setDateMenu({ date, button, x: point?.x ?? rect.left + rect.width / 2, y: point?.y ?? rect.top + rect.height / 2 });
+ };
+ const datePress=(d:string)=>({
+  'aria-label':d,'aria-haspopup':'menu' as const,'aria-description':[...(cycleMarks.get(d) ?? []).map(mark => mark.label), t('calendar.dateActionsHint')].join('，'),'data-date-hint':getLanguage()==='en'?'Right-click for date actions':'右鍵開啟日期操作',
+  onContextMenu:(e:React.MouseEvent<HTMLButtonElement>)=>{e.preventDefault();openDateMenu(d,e.currentTarget,{x:e.clientX,y:e.clientY});},
+  onKeyDown:(e:React.KeyboardEvent<HTMLButtonElement>)=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openDateMenu(d,e.currentTarget);}},
+  onPointerDown:(e:React.PointerEvent<HTMLButtonElement>)=>{clearTimeout(hold.current?.timer);hold.current=null;if(e.pointerType==='mouse')return;const node=e.currentTarget;const state={x:e.clientX,y:e.clientY,fired:false,timer:undefined as ReturnType<typeof setTimeout>|undefined};hold.current=state;state.timer=setTimeout(()=>{state.fired=true;openDateMenu(d,node,state);},500);},
+  onPointerMove:(e:React.PointerEvent<HTMLButtonElement>)=>{const h=hold.current;if(h&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>8){clearTimeout(h.timer);hold.current=null;}},
+  onPointerUp:()=>clearTimeout(hold.current?.timer),
+  onPointerCancel:()=>{clearTimeout(hold.current?.timer);hold.current=null;},
+  onClickCapture:(e:React.MouseEvent<HTMLButtonElement>)=>{if(hold.current?.fired){e.preventDefault();e.stopPropagation();hold.current=null;}},
+ });
+ const openLifeEntry = (entry: 'period' | 'anniversary' | 'objects', target: string) => {
+  if (target !== date) change(target);
+  if (entry === 'period') {
+   setPeriodEditor({ date: target, record: records.find(record => periodCoversDate(record, target, today)) ?? null });
+  } else {
+   openLife(entry);
+  }
+ };
+ const dateAction = (action: CalendarDateAction) => {
+  if (!dateMenu) return;
+  const target = dateMenu.date;
+  setDateMenu(null);
+  if (action === 'day') {
+   change(target, 'day');
+  } else if (action === 'event' || action === 'allDay') {
+   if (target !== date) change(target);
+   if (action === 'allDay') create(+dayStart(target), +addDays(dayStart(target), 1), true);
+   else create(atMinute(target, 540), atMinute(target, 600));
+  } else {
+   openLifeEntry(action, target);
+  }
+ };
+ const dateLabel = (day: string, separator = ' · ') => {
+  const value = dayStart(day);
+  return [
+   value.toLocaleDateString(getLanguage(), { month: 'long', day: 'numeric' }),
+   value.toLocaleDateString(getLanguage(), { weekday: 'short' }),
+   lunar(day),
+  ].filter(Boolean).join(separator);
+ };
+ const searchItems = useMemo(() => {
+  if (panel !== 'search') return [];
+  const active = events.filter(event => !event.deletedAt).map(normalizeTimelineEvent);
+  const term = query.trim().toLocaleLowerCase();
+  if (term) return active.filter(event => (event.title + ' ' + (event.location ?? '')).toLocaleLowerCase().includes(term))
+   .map(event => ({ event, start: event.start, key: event.id })).sort((a, b) => a.start - b.start);
+  const upcoming = active.filter(event => !hidden.includes(event.calendarId));
+  const recurring = upcoming.filter(event => event.repeat && event.repeat !== 'none');
+  const firstByEvent = new Map<string, ReturnType<typeof occurrences>[number]>();
+  for (const occurrence of occurrences(recurring, +now, +addDays(now, 366)).sort((a, b) => a.start - b.start)) {
+   if (!firstByEvent.has(occurrence.event.id)) firstByEvent.set(occurrence.event.id, occurrence);
+  }
+  return [...firstByEvent.values(), ...upcoming.filter(event => (!event.repeat || event.repeat === 'none') && event.end > +now)
+   .map(event => ({ event, start: event.start, key: event.id }))].sort((a, b) => a.start - b.start);
+ }, [events, hidden, now, panel, query]);
+ const panelTitle = panel === 'important' ? t('calendar.mobile.18')
+  : panel === 'search' ? t('calendar.mobile.7')
+  : panel === 'life' ? t('calendar.mobile.4') : '日曆設定';
+ return <LayoutGroup id="calendar"><section id="calendar-view" className="calendar-timeline-page" data-range={range} aria-label={t('calendar.mobile.3')}>
+ <header className="ct-toolbar"><div className="ct-month-group"><button className="ct-capsule ct-month-entry" aria-label={t('calendar.mobile.16')} onClick={()=>change(date,'month')}><AppIcon name="calendar" size={20}/></button>{!isToday(date,now)&&<button className="ct-today" onClick={()=>change(localDateKey(now),'day')}>{t('calendar.mobile.5')}</button>}</div>
+ <div className="ct-range-group">{wide&&<div className="ct-nav"><button aria-label={t('calendar.mobile.14')} onClick={()=>flipWeek(-1)}>‹</button><button aria-label={t('calendar.mobile.15')} onClick={()=>flipWeek(1)}>›</button></div>}<div className="ct-segment-shell lg-seg" style={{'--i':['day','week','month'].indexOf(range)} as CSSProperties}><span className="lg-seg__thumb" aria-hidden="true"/><RuneSegmentedControl label={t('calendar.mobile.17')} value={range} onChange={v=>change(date,v as Range)} items={[{value:'day',label:t('calendar.mobile.0')},{value:'week',label:t('calendar.mobile.1')},{value:'month',label:t('calendar.mobile.2')}]}/></div></div>
+ <div className="ct-top-actions">
+ <button type="button" aria-label="日曆設定" onClick={event => {
+  event.currentTarget.focus({ preventScroll: true });
+  setPanel('categories');
+ }}><AppIcon name="settings" size={19}/></button>
+ <button aria-label={t('calendar.mobile.7')} onClick={event => {
+  event.currentTarget.focus({ preventScroll: true });
+  setPanel('search');
+ }}><AppIcon name="search" size={20}/></button></div></header>
+ <div className="cycle-toolbar">
+  <button ref={cycleTrigger} type="button" className="cycle-entry" onClick={event => openCycle(event.currentTarget)}>
+   <AppIcon name="calendarHeart" size={18} />Selene
+  </button>
+ </div>
+ {range==='month'?<div className="ct-month-overview">
+ <div ref={monthCard} className="ct-month lg-surface"><header><button aria-label="上個月" onClick={()=>monthShift(-1)}>‹</button><h1>{month.replace('-',t('calendar.mobile.42'))}月</h1>{important.length>0&&<button className="ct-important" onClick={()=>setPanel('important')}>重要日期 {important.length}</button>}<button aria-label="下個月" onClick={()=>monthShift(1)}>›</button></header>
+ <div className="ct-month-swipe" {...monthSwipe}><div key={month} ref={monthGrid} className="ct-month-grid" style={{'--month-direction':direction} as CSSProperties}>{week.map(d=><span key={d}>{dayStart(d).toLocaleDateString(getLanguage(),{weekday:'narrow'})}</span>)}{monthCells.map((d,index)=><motion.button tabIndex={0} layoutId={reduce?undefined:`calendar-surface-${d}`} transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}} style={{'--cell-index':index} as CSSProperties} key={d} {...datePress(d)} aria-pressed={d===date} data-date={d} className={`${d.slice(0,7)!==month?'is-outside':''} ${isToday(d,now)?'is-today':''} ${d===date?'is-selected':''}`} onClick={()=>change(d,'day')}><span className="ct-touch-highlight" aria-hidden="true"/><motion.span layoutId={reduce?undefined:`calendar-date-${d}`} className="ct-date-number" transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}}>{dayStart(d).getDate()}</motion.span><small>{preferences.secondary==='none'?'':preferences.secondary==='ganzhi'?`${dayGanzhi(d)} ${fiveElementOf(dayStem(d))}`:lunar(d)}</small><CycleDayMarks marks={cycleMarks.get(d) ?? []}/><span className="ct-event-dots">{items.filter(o=>o.start<+addDays(dayStart(d),1)&&o.end>+dayStart(d)).slice(0,3).map(o=><i key={o.key}/>)}</span></motion.button>)}</div></div></div>
+ <CalendarHoverHint key={month} month={month} range={range}/>
+ <section ref={animateCalendarAgenda} hidden={date.slice(0,7)!==month} className="ct-month-agenda lg-surface" aria-label="所選日期的日程"><header><h2>{dateLabel(date)}</h2><button onClick={()=>create(atMinute(date,540),atMinute(date,600))}>＋ 新增</button></header>
+ {selectedItems.map(o => {
+  const category = CALENDAR_CATEGORIES.find(item => item.id === o.event.calendarId) ?? CALENDAR_CATEGORIES[0];
+  const time = o.event.allDay
+   ? t('calendar.mobile.30')
+   : new Date(o.start).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit', hour12: false });
+  return <button type="button" className="ct-month-agenda-event" key={o.key}
+   style={{ '--agenda-category': `var(${category.colorToken})` } as CSSProperties}
+   onClick={() => setDraft(o.event)}>
+   <span className="ct-month-agenda-event-body">
+    <strong>{o.event.title}</strong>
+    <span className="ct-month-agenda-category">{category.name}</span>
+    <time>{time}</time>
+   </span>
+  </button>;
+ })}
+ {!selectedItems.length&&<p>這一天沒有日程</p>}
+ </section>
+ </div>:<>
+ <div className={`ct-week-navigation ${range==='week'?'is-week':''}`}><div className="ct-week-strip" style={{touchAction:'pan-y'}} onPointerDownCapture={e=>{swiped.current=false;swipe.current={x:e.clientX,y:e.clientY};}} onPointerMoveCapture={e=>{const s=swipe.current;if(!s)return;const x=Math.abs(e.clientX-s.x),y=Math.abs(e.clientY-s.y);if(!s.axis&&Math.max(x,y)>10)s.axis=x>y*1.4?'x':'y';if(s.axis==='x'&&e.currentTarget.hasPointerCapture(e.pointerId)===false)e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUpCapture={e=>{const s=swipe.current;swipe.current=null;if(s&&s.axis==='x'&&Math.abs(e.clientX-s.x)>48){swiped.current=true;e.preventDefault();flipWeek(e.clientX<s.x?1:-1);}}} onPointerCancel={()=>{swipe.current=null;}} onClickCapture={e=>{if(swiped.current){e.preventDefault();e.stopPropagation();swiped.current=false;}}}>
+ <AnimatePresence mode="wait" initial={false}><motion.div className="ct-week-days" key={week[0]} initial={{opacity:0,x:reduce?0:direction*18}} animate={{opacity:1,x:0}} exit={{opacity:0,x:reduce?0:-direction*18}} transition={reduce?{duration:.15}:{type:'spring',stiffness:400,damping:35}} drag={reduce?false:'x'} dragDirectionLock dragConstraints={{left:0,right:0}} dragElastic={.18}>{week.map(d=><button tabIndex={0} key={d} {...datePress(d)} aria-pressed={d===date} className={`${isToday(d,now)?'is-today':''} ${d===date?'is-selected':''}`} onClick={()=>change(d,range==='week'?'day':range)}><span className="ct-weekday">{dayStart(d).toLocaleDateString(getLanguage(),{weekday:'narrow'})}</span><motion.span layoutId={reduce?undefined:`calendar-date-${d}`} className="ct-date-number" transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}}>{dayStart(d).getDate()}</motion.span><small>{lunar(d)}</small><CycleDayMarks marks={cycleMarks.get(d) ?? []}/><span className="ct-event-dots">{weekItems.some(o=>o.start<+addDays(dayStart(d),1)&&o.end>+dayStart(d))&&<i/>}</span></button>)}</motion.div></AnimatePresence></div></div>
+ <div className="ct-day-heading"><span>第 {weekNumber(date)} 週</span><div><h1>{selected.toLocaleDateString(getLanguage(),{year:'numeric',month:'long',day:'numeric',weekday:'long'})}</h1><small>{lunar(date,true)}{preferences.ganzhi?` · ${dayGanzhi(date)}`:''}</small></div></div>
+ <CalendarAllDay>
+ <div className="ct-all-day-chips">{items.filter(o=>o.event.allDay&&!['anniversary','birthday'].includes(o.event.category||'')).map(o=><button tabIndex={0} key={o.key} onClick={()=>setDraft(o.event)}>{o.event.title}</button>)}
+ {projections.filter(p=>p.calculability!=='invalid'&&p.nextOccurrenceDate===date).map(p=><button tabIndex={0} key={p.projectionId} onClick={()=>openLife('anniversary')}>{p.title} · {p.daysUntilNext===0?'就是今天':`${p.daysUntilNext} 天後`}</button>)}
+ {selectedCycleMarks.map(mark => <button type="button" className="ct-period-chip" key={mark.label}
+  data-cycle-source={mark.actual ? 'actual' : 'estimate'} onClick={event => openCycle(event.currentTarget)}>
+  <CycleDayMarks marks={[mark]} />{mark.label}
+ </button>)}
+ {solarTerms.map(term=><span className="ct-solar-chip" key={term}>{term}</span>)}<HolidayDayIdentity dateKey={date}/>
 
-  // Tab-specific selectors — use stable selectors from countdownSelectors
-  const countdownEvents = useCountdownStore(selectCountdownEvents);
-  const countdownHydrated = useCountdownStore(selectHydrationState);
+ </div>{untimedQuests.length>0&&<CalendarTodoList quests={untimedQuests} heading={t('calendar.mobile.71')}/>}</CalendarAllDay>
+ <motion.div layoutId={reduce?undefined:`calendar-surface-${date}`} className="ct-timeline-stage" key={timelineDates.join()} initial={{opacity:0}} animate={{opacity:1}} transition={{duration:calendarMotionMs(reduce?'fade':'release')/1000,ease:reduce?'linear':[.34,1.56,.64,1]}}><CalendarTimeline dates={timelineDates} selectedDate={date} items={items} quests={range==='week'?quests.filter(q=>q.dueAt&&!['archived','abandoned'].includes(q.status)&&!(new Date(q.dueAt).getHours()===23&&new Date(q.dueAt).getMinutes()===59)):timedQuests} onEdit={setDraft} onChange={history.save} onDelete={history.remove} ghost={draft} onCreate={create}/></motion.div></>}
 
-  const todayStr = formatDateStr(new Date());
-  const params = new URLSearchParams(location.search);
-  const [activeUtility, setActiveUtilityState] = useState<CalendarUtility | null>(() => parseUtility(params.get('view') || params.get('tab')));
-  const [selectedDate, setSelectedDate] = useState(params.get('date') || todayStr);
-  // C4 — the countdowns bound to the selected calendar day. Pure occurrence
-  // query from the canonical selector; the global list is not narrowed here.
-  const dayCountdowns = selectCountdownEventsForDate(countdownEvents, selectedDate);
-  const [activeSheet, setActiveSheet] = useState<CalendarSheet>(null);
-  const [editingCalendarEvent, setEditingCalendarEvent] = useState<CalendarEvent | null>(null);
-  const [editingCountdown, setEditingCountdown] = useState<CountdownEvent | null | 'new'>(null);
-  const [dayActionOpen, setDayActionOpen] = useState(false);
-  const [periodRecords, setPeriodRecords] = useState(() => loadPeriodRecords());
-  const [periodEditorOpen, setPeriodEditorOpen] = useState(false);
-  const [inspectorPresentation, setInspectorPresentation] = useState<InspectorPresentation>('floating');
-  const workspaceRef = useRef<HTMLDivElement | null>(null);
-  // Docked workspaces keep one Day Inspector pane mounted (日程 by default);
-  // phone frames keep the closed state — the rail is the trigger and the panel
-  // presents in a sheet. Same single panel instance in every presentation.
-  const inspectorUtility = activeUtility ?? (inspectorPresentation === 'docked' ? 'schedule' : null);
-  const reduceMotion = Boolean(useReducedMotion());
-  const utilityTriggerRefs = useRef<Partial<Record<CalendarUtility, HTMLButtonElement | null>>>({});
-  const utilityCloseRef = useRef<HTMLButtonElement | null>(null);
-  const returnUtilityFocusRef = useRef<CalendarUtility | null>(null);
-  const dayContextTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const resolvePeriodMetadata = useCallback(
-    (date: string) => resolveCalendarPeriodMetadata(date, periodRecords),
-    [periodRecords],
-  );
-
-  useEffect(() => {
-    // Any PeriodRecordSheet mount (composer / cycle workspace) dispatches this event —
-    // keep the Calendar-side records cache in sync so edit-mode metadata is fresh.
-    const onPeriodRecordsUpdated = () => setPeriodRecords(loadPeriodRecords());
-    window.addEventListener('period-records-updated', onPeriodRecordsUpdated);
-    return () => window.removeEventListener('period-records-updated', onPeriodRecordsUpdated);
-  }, []);
-
-  // Workspace presentation is measured from the calendar workspace container
-  // itself (not the browser viewport): the same stage width decides whether the
-  // Day Inspector can dock beside the month pane. The observer attaches to the
-  // frame (#app — fixed height, width-only signal) so the callback cannot feed
-  // back through the stage's own content height; the stage width is read fresh
-  // inside the callback.
-  useEffect(() => {
-    const node = workspaceRef.current;
-    if (!node) return;
-    let frame = 0;
-    const apply = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const width = node.getBoundingClientRect().width;
-        const frameWidth = document.getElementById('app')?.getBoundingClientRect().width ?? width;
-        setInspectorPresentation(width >= WIDE_WORKSPACE_MIN_WIDTH
-          ? 'docked'
-          : frameWidth <= FRAME_NARROW_MAX_WIDTH ? 'sheet' : 'floating');
-      });
-    };
-    apply();
-    const frameNode = document.getElementById('app');
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
-    if (frameNode && observer) observer.observe(frameNode);
-    else if (observer) observer.observe(node);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    const search = new URLSearchParams(location.search);
-    setActiveUtilityState(parseUtility(search.get('view') || search.get('tab')));
-    const queryDate = search.get('date');
-    if (queryDate) setSelectedDate(queryDate);
-    if (search.get('action') === 'period') setPeriodEditorOpen(true);
-  }, [location.search]);
-
-  const setUtility = useCallback((utility: CalendarUtility | null, returnFocus = false) => {
-    const previous = activeUtility;
-    if (returnFocus && previous) returnUtilityFocusRef.current = previous;
-    setActiveUtilityState(utility);
-    const next = new URLSearchParams(location.search);
-    next.set('date', selectedDate);
-    next.delete('tab');
-    if (utility) next.set('view', utility);
-    else { next.delete('view'); next.delete('sub'); }
-    navigate(`/calendar?${next.toString()}`, { replace: true });
-  }, [activeUtility, location.search, navigate, selectedDate]);
-
-  const selectUtility = useCallback((utility: CalendarUtility) => {
-    // Docked Day Inspector is persistent: rail clicks switch modes, never close it.
-    if (inspectorPresentation === 'docked') {
-      if (activeUtility !== utility) setUtility(utility, false);
-      return;
-    }
-    setUtility(activeUtility === utility ? null : utility, activeUtility === utility);
-  }, [activeUtility, inspectorPresentation, setUtility]);
-
-  const setUtilityRef = useRef(setUtility);
-  useEffect(() => { setUtilityRef.current = setUtility; }, [setUtility]);
-
-  const inspectorPresentationRef = useRef(inspectorPresentation);
-  useEffect(() => { inspectorPresentationRef.current = inspectorPresentation; }, [inspectorPresentation]);
-
-  useEffect(() => {
-    if (!activeUtility) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      // A docked inspector is a persistent workspace pane — nothing to dismiss.
-      if (inspectorPresentationRef.current === 'docked') return;
-      // Inners first: while a nested modal surface (composer / dialog) is open it
-      // absorbs Escape; the inspector closes on the following Escape. The full
-      // canvas workspace keeps its own close control and does not consume this.
-      if (document.querySelector('[role="dialog"][aria-modal="true"]:not(#calendar-utility-panel):not(.calendar-canvas-workspace)')) return;
-      setUtilityRef.current(null, true);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeUtility]);
-
-  // Focus the inspector close control when a dismissable presentation opens;
-  // the docked pane is a tab-like switcher and keeps focus on the rail.
-  useEffect(() => {
-    if (!inspectorUtility || inspectorPresentation === 'docked') return;
-    window.requestAnimationFrame(() => utilityCloseRef.current?.focus());
-  }, [inspectorUtility, inspectorPresentation]);
-
-  useEffect(() => {
-    if (activeUtility || !returnUtilityFocusRef.current) return;
-    const utility = returnUtilityFocusRef.current;
-    returnUtilityFocusRef.current = null;
-    const frame = window.requestAnimationFrame(() => utilityTriggerRefs.current[utility]?.focus());
-    return () => window.cancelAnimationFrame(frame);
-  }, [activeUtility]);
-
-  const selectDate = useCallback((date: string) => {
-    setSelectedDate(date);
-    const next = new URLSearchParams(location.search);
-    next.set('date', date);
-    navigate(`/calendar?${next.toString()}`, { replace: true });
-  }, [location.search, navigate]);
-
-  const todoCounts = useMemo(
-    () => mapCounts(quests, getQuestDateKey, (quest) => quest.status !== 'completed' && quest.status !== 'archived'),
-    [quests],
-  );
-  const calendarEventCounts = useMemo(
-    () => mapCounts(customEvents, (event) => event.date),
-    [customEvents],
-  );
-
-  const moodScores = useMemo(() => {
-    const scores = new Map<string, number>();
-    const moodMap: Record<string, string> = { joy: 'joy', calm: 'calm', tired: 'tired', anxious: 'anxious', blank: 'blank' };
-    const entries = new Map<string, string[]>();
-    for (const mem of memoryEntries) {
-      const date = localDateKey(new Date(mem.createdAt));
-      const tag = mem.anxietyLevel >= 7 ? 'meltdown' : mem.anxietyLevel >= 5 ? 'angry' : mem.anxietyLevel >= 3 ? 'joy' : 'tired';
-      const arr = entries.get(date) || [];
-      if (!arr.includes(tag)) arr.push(tag);
-      entries.set(date, arr);
-    }
-    for (const diary of diaryEntries) {
-      const tag = moodMap[diary.mood || 'blank'] || 'blank';
-      const arr = entries.get(diary.date) || [];
-      if (!arr.includes(tag)) arr.push(tag);
-      entries.set(diary.date, arr);
-    }
-    for (const track of music.tracks) {
-      const date = localDateKey(new Date(track.createdAt));
-      const arr = entries.get(date) || [];
-      if (!arr.includes('music')) arr.push('music');
-      entries.set(date, arr);
-    }
-    for (const [date, tags] of entries) {
-      let score = 0;
-      for (const tag of tags) {
-        if (tag === 'joy' || tag === 'music') score += 1;
-        else if (tag === 'calm') score += 0.5;
-        else if (tag === 'tired' || tag === 'blank') score -= 0.5;
-        else if (tag === 'anxious' || tag === 'angry') score -= 1;
-        else if (tag === 'meltdown') score -= 1.5;
-      }
-      scores.set(date, score);
-    }
-    return scores;
-  }, [memoryEntries, diaryEntries, music.tracks]);
-
-  const dayQuests = useMemo(() => quests.filter((quest) => getQuestDateKey(quest) === selectedDate && quest.status !== 'archived'), [quests, selectedDate]);
-  const dayEvents = useMemo(() => getEventsByDate(customEvents, selectedDate), [customEvents, selectedDate]);
-
-  const { weekdayLabel } = formatSelectedDate(selectedDate);
-  // Day Inspector header context — derived once from the canonical selectedDate
-  // with the calendar-core adapters (formatSelectedDate + approximateLunarDate);
-  // the inspector never keeps its own date state.
-  const inspectorDateContext = useMemo<InspectorDateContext>(() => ({
-    dateKey: selectedDate,
-    primary: formatDateLabel(selectedDate),
-    weekday: weekdayLabel,
-    iso: selectedDate.replaceAll('-', '.'),
-    lunar: approximateLunarDate(selectedDate)?.label ?? null,
-  }), [selectedDate, weekdayLabel]);
-  const selectedPeriod = useMemo(() => resolvePeriodMetadata(selectedDate), [resolvePeriodMetadata, selectedDate]);
-  const selectedPeriodRecord = useMemo(() => periodRecords.find((record) => record.id === selectedPeriod.recordId) ?? null, [periodRecords, selectedPeriod.recordId]);
-
-  const openSheet = useCallback((sheet: Exclude<CalendarSheet, null>) => {
-    setDayActionOpen(false);
-    setEditingCalendarEvent(null);
-    setActiveSheet(sheet);
-  }, []);
-
-  const closeSheet = useCallback(() => {
-    setActiveSheet(null);
-    setEditingCalendarEvent(null);
-    if (location.search.includes('action=')) navigate('/calendar', { replace: true });
-    window.requestAnimationFrame(() => dayContextTriggerRef.current?.focus());
-  }, [location.search, navigate]);
-
-  const closeInspector = useCallback(() => setUtility(null, true), [setUtility]);
-
-  const saveCalendarEvent = useCallback((payload: Omit<CalendarEvent, 'id'>) => {
-    if (editingCalendarEvent) updateCalendarEvent(editingCalendarEvent.id, payload);
-    else addCalendarEvent(payload);
-    closeSheet();
-  }, [editingCalendarEvent, updateCalendarEvent, addCalendarEvent, closeSheet]);
-
-  const deleteCurrentCalendarEvent = useCallback(() => {
-    if (editingCalendarEvent) deleteCalendarEvent(editingCalendarEvent.id);
-    closeSheet();
-  }, [editingCalendarEvent, deleteCalendarEvent, closeSheet]);
-
-  const closeDayContext = useCallback(() => {
-    setDayActionOpen(false);
-    window.requestAnimationFrame(() => dayContextTriggerRef.current?.focus());
-  }, []);
-
-  const openDayContext = useCallback((date: string, trigger: HTMLButtonElement) => {
-    dayContextTriggerRef.current = trigger;
-    selectDate(date);
-    setDayActionOpen(true);
-  }, [selectDate]);
-
-  return (
-    <section id="calendar-view" className="view timehub-view" data-clawd-anchor="calendar">
-      <header className="timehub-header">
-        <BackButton to="/" />
-        <div className="timehub-title-block">
-          <h1>日曆</h1>
-        </div>
-      </header>
-
-      <div className="calendar-main-stage" data-testid="calendar-main-stage" data-calendar-workspace={inspectorPresentation} ref={workspaceRef}>
-      <Card className="timehub-calendar-card">
-        <CalendarView
-          selectedDate={selectedDate}
-          todayStr={todayStr}
-          onSelectDate={selectDate}
-          onOpenDayContext={openDayContext}
-          moodScores={moodScores}
-          todoCounts={todoCounts}
-          eventCounts={calendarEventCounts}
-          resolvePeriodMetadata={resolvePeriodMetadata}
-          holidayRegion={holidayRegion}
-        />
-      </Card>
-
-      <PeriodRecordSheet open={periodEditorOpen} date={selectedDate} record={selectedPeriodRecord} onClose={() => { setPeriodEditorOpen(false); if (location.search.includes('action=')) navigate(`/calendar?date=${selectedDate}`, { replace: true }); window.requestAnimationFrame(() => dayContextTriggerRef.current?.focus()); }} onChanged={setPeriodRecords}/>
-
-      <DayInspector
-        presentation={inspectorPresentation}
-        utility={inspectorUtility}
-        dateContext={inspectorDateContext}
-        reduceMotion={reduceMotion}
-        triggerRefs={utilityTriggerRefs}
-        closeRef={utilityCloseRef}
-        onSelect={selectUtility}
-        onClose={closeInspector}
-      >
-      {inspectorUtility === 'schedule' && (
-        <div className="timehub-board" id="calendar-workspace-schedule" role="tabpanel" aria-label="日程">
-          <div className="timehub-board-head">
-            <div>
-              <h2>當日日程</h2>
-              <p>{dayEvents.length} 筆日程</p>
-            </div>
-            <button type="button" className="timehub-primary-btn" onClick={() => openSheet('entry')}>新增日程</button>
-          </div>
-          {dayEvents.length === 0
-            ? <p className="timehub-empty-line">這一天還沒有日程。</p>
-            : dayEvents.map((event) => <EventHubCard key={event.id} event={event} onOpen={() => { setEditingCalendarEvent(event); setActiveSheet('entry'); }} />)}
-          <CalendarTodoList key={selectedDate} quests={dayQuests} />
-          <HolidayCountdownSection selectedDate={selectedDate} />
-          {/* C4 — the Day Inspector projects the countdowns bound to the SELECTED
-              date, not the global dashboard. With nothing bound to this day the
-              whole section is hidden (no large empty state). The global list
-              stays on Home and /calendar/countdowns. */}
-          {countdownHydrated === 'ready' && dayCountdowns.length > 0 && (
-            <>
-              <div className="countdown-section-header">
-                <div className="countdown-section-header-left">
-                  <h2>重要日</h2>
-                  <p>生日、紀念日與重要時刻</p>
-                </div>
-                <div className="countdown-section-header-right">
-                  <span className="countdown-section-count">{`${dayCountdowns.length} 個事件`}</span>
-                  <button type="button" className="timehub-primary-btn" onClick={() => setEditingCountdown('new')}>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                    新建
-                  </button>
-                </div>
-              </div>
-              <CountdownSection
-                scopeDate={selectedDate}
-                onCreate={() => setEditingCountdown('new')}
-                onEdit={(event) => setEditingCountdown(event)}
-                showCreateButton={false}
-              />
-            </>
-          )}
-        </div>
-      )}
-
-      {inspectorUtility === 'canvas' && <CalendarDayCanvas dateKey={selectedDate} />}
-
-      {inspectorUtility === 'body' && (
-        <div className="timehub-board" id="calendar-workspace-body" role="tabpanel" aria-label="身體">
-          <BodyWorkspace selectedDate={selectedDate} />
-        </div>
-      )}
-
-      {inspectorUtility === 'life' && (
-        <div className="life-tools-stage" id="calendar-workspace-life" role="tabpanel" aria-label="生活">
-          <LifeWorkspace />
-        </div>
-      )}
-      </DayInspector>
-      </div>
-
-      {editingCountdown !== null && (
-        <CountdownEditorSheet
-          event={editingCountdown === 'new' ? null : editingCountdown}
-          defaultDate={selectedDate}
-          onClose={() => setEditingCountdown(null)}
-        />
-      )}
-
-      {dayActionOpen && (
-        <DayActionWindow
-          date={selectedDate}
-          onClose={closeDayContext}
-          scheduleCount={dayEvents.length}
-          todoCount={dayQuests.length}
-          periodSummary={selectedPeriod.actualPeriodDay ? `第 ${selectedPeriod.actualPeriodDay} 天` : selectedPeriodRecord ? '已有紀錄' : null}
-          onAddEntry={() => openSheet('entry')}
-          onRecordPeriod={() => { setDayActionOpen(false); setPeriodEditorOpen(true); }}
-        />
-      )}
-
-      {activeSheet === 'entry' && (
-        <CalendarEventSheet
-          defaultDate={selectedDate}
-          event={editingCalendarEvent}
-          onClose={closeSheet}
-          onSave={saveCalendarEvent}
-          onDelete={deleteCurrentCalendarEvent}
-        />
-      )}
-
-    </section>
-  );
-}
-
-function EventHubCard({ event, onOpen }: { event: CalendarEvent; onOpen: () => void }) {
-  return (
-    <article className="timehub-item timehub-event-card">
-      <button type="button" className="timehub-item-main" onClick={onOpen}>
-        <span className="timehub-item-kicker">日程 · {CALENDAR_CATEGORY_LABEL[event.category || 'general']} <em className={`calendar-author-mark is-${event.author || 'user'}`}>{(event.author || 'user').toUpperCase()}</em></span>
-        <strong>{event.title || '未命名日程'}</strong>
-        <small>{event.date}{event.startTime ? ` · ${event.startTime}` : event.isAllDay ? ' · 全天' : ''}</small>
-        {(event.note || event.description) && <span className="timehub-event-note">{event.note || event.description}</span>}
-      </button>
-    </article>
-  );
+ {dateMenu && <CalendarDateMenu anchor={dateMenu} title={dateLabel(dateMenu.date)}
+  onClose={() => setDateMenu(null)} onAction={dateAction} />}
+ {panel && panel !== 'cycle' && <CalendarPanel title={panelTitle} onClose={() => setPanel(null)}
+  kind={panel === 'categories' ? 'settings' : panel === 'search' ? 'search' : undefined}>
+  <div className="ct-panel-content">
+   {panel === 'categories' && <CalendarDisplaySettings hidden={hidden} weekStart={weekStart}
+    secondary={preferences.secondary || 'lunar'} ganzhi={!!preferences.ganzhi} onChange={savePreference} />}
+   {panel === 'life' && <CalendarLifeHub key={lifeTab} initial={lifeTab} date={date} records={records}
+    projections={projections} identities={identities} onPeriod={r => { setPanel(null); setPeriodEditor({ date, record: r || null }); }}
+    onCountdown={e => { setPanel(null); setCountdownEditor(e); }} />}
+   {panel === 'search' && (
+    <>
+     <input type="search" aria-label={t('calendar.mobile.29')} value={query} onChange={e => setQuery(e.target.value)} placeholder={t('calendar.mobile.29')} />
+     <h3 className="lg-section-title">{query.trim() ? '搜尋結果' : '即將到來的日程'}</h3>
+    </>
+   )}
+   {(panel === 'important' || panel === 'search') && <div className="ct-agenda">
+    {(panel === 'important' ? important : searchItems).map(item => (
+     <button type="button" key={item.key} onClick={() => {
+      change(localDateKey(new Date(item.start)), 'day');
+      if (panel === 'important') openLife('anniversary');
+      else { setPanel(null); setDraft(item.event as CalendarEvent); }
+     }}>
+      <time>{new Date(item.start).toLocaleDateString(getLanguage())} · {item.event.allDay ? t('calendar.mobile.30')
+       : new Date(item.start).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit', hour12: false })}</time>
+      <strong>{item.event.title}</strong>
+     </button>
+    ))}
+    {panel === 'search' && !searchItems.length && <p>{query.trim() ? '找不到符合的日程' : '暫無即將到來的日程'}</p>}
+   </div>}
+  </div>
+ </CalendarPanel>}
+ {history.notice && !draft && !panel && !dateMenu && periodEditor === undefined && countdownEditor === undefined && createPortal(
+  <div className="ct-history-toast lg-surface">
+   <span role="status">{history.notice.verb}「{history.notice.title}」</span>
+   <button type="button" onClick={history[history.notice.action]}>{history.notice.action === 'undo' ? '復原' : '重做'}</button>
+  </div>, document.body)}
+ {periodEditor&&<PeriodRecordSheet open date={periodEditor.date} record={periodEditor.record} onClose={()=>setPeriodEditor(undefined)} onChanged={setRecords}/>}
+ {countdownEditor!==undefined&&<CountdownEditorSheet event={countdownEditor} defaultDate={date} onClose={()=>setCountdownEditor(undefined)}/>}
+ {draft&&<CalendarEventEditor event={draft} onDelete={history.remove} onClose={()=>setDraft(null)} onSave={(value,kind)=>{const e=compatibleEvent(value);if(kind==='task')useQuestStore.getState().createQuest({title:e.title,dueAt:new Date(e.allDay?atMinute(e.date,1439):e.start).toISOString(),note:e.notes,reminderAt:e.reminders.length?new Date((e.allDay?atMinute(e.date,1439):e.start)-e.reminders[0]*60000).toISOString():undefined,recurrence:e.repeat==='daily'||e.repeat==='weekly'||e.repeat==='monthly'?{frequency:e.repeat,interval:1}:undefined,source:'manual'});else history.save(e);setDraft(null);}}/>}
+ {range!=='month'&&<CalendarHoverHint key={range} month={month} range={range}/>}
+ </section></LayoutGroup>;
 }

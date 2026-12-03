@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAppStore } from '@/store/useAppStore';
-import { executeCalendarTool, markCalendarChangesSeen, toggleCalendarNoteLike, undoCalendarDelete } from './calendarToolAdapter';
+import { executeCalendarSee, executeCalendarTool, markCalendarChangesSeen, toggleCalendarNoteLike, undoCalendarDelete } from './calendarToolAdapter';
 
 const allowed = { read: true, create: true, update: true, delete: true, comment: true };
 
@@ -73,3 +73,13 @@ describe('CalendarToolAdapter', () => {
     expect(useAppStore.getState().customEvents[0].deletedAt).toBeUndefined();
   });
 });
+
+ it('calendar see produces canonical text only and obeys read denial', async () => {
+   useAppStore.setState({ calendarPermissions: { ...allowed, read: false }, calendarDaySnapshots: [{ dateKey: '2026-10-08', assetId: 'legacy', contentRevision: 1, renderedRevision: 1, renderedAt: 1, width: 1000, height: 1400, mimeType: 'image/png' }] });
+   const before = useAppStore.getState().calendarDaySnapshots;
+   const denied = await executeCalendarSee({ action: 'see', date: '2026-10-08' });
+   expect(denied.result).toMatchObject({ ok: false, code: 'permission_denied' });
+   expect(denied.content).toHaveLength(1);
+   expect(denied.content[0].type).toBe('text');
+   expect(useAppStore.getState().calendarDaySnapshots).toEqual(before);
+ });

@@ -1,8 +1,6 @@
 import { useAppStore } from '@/store/useAppStore';
 import type { CalendarAuthor, CalendarChangeCursor, CalendarEvent, CalendarNote, CalendarPermissions } from '@/types';
 import { localDateKey } from '@/utils/date';
-import { ensureCalendarDaySnapshot, markCalendarDayDirty } from './calendarDayScene';
-import { getAsset } from '@/store/assets';
 import type { ContentPart } from '@/ai/types';
 
 export type CalendarToolAction = 'list' | 'see' | 'create' | 'update' | 'delete' | 'comment';
@@ -84,7 +82,6 @@ export function executeCalendarTool(input: CalendarToolInput): CalendarToolResul
     const now = new Date().toISOString();
     const event: CalendarEvent = { id: crypto.randomUUID(), type: 'event', date: localDateKey(start), title: input.title.trim(), completed: false, description: input.description || '', isAllDay: input.precision === 'day' || input.startsAt.length === 10, startTime: input.startsAt.length > 10 ? input.startsAt.slice(11, 16) : undefined, endTime: input.endsAt?.slice(11, 16), author: 'lunaris', precision: input.precision || 'hour', eventType: input.eventType, questId: input.questId, revision: 1, createdAt: now, updatedAt: now };
     useAppStore.setState((current) => ({ customEvents: [event, ...(current.customEvents || [])] }));
-    markCalendarDayDirty(event.date);
     return { ok: true, event, revision: recordChange('event', event.id, 'lunaris') };
   }
 
@@ -98,7 +95,6 @@ export function executeCalendarTool(input: CalendarToolInput): CalendarToolResul
     const now = new Date().toISOString();
     const note: CalendarNote = { id: crypto.randomUUID(), dateKey, eventId: input.eventId, author: 'lunaris', content, createdAt: now, updatedAt: now };
     useAppStore.setState((current) => ({ calendarNotes: [note, ...(current.calendarNotes || [])] }));
-    markCalendarDayDirty(note.dateKey);
     return { ok: true, note, revision: recordChange('note', note.id, 'lunaris') };
   }
 
@@ -112,7 +108,6 @@ export function executeCalendarTool(input: CalendarToolInput): CalendarToolResul
     const now = new Date().toISOString();
     const nextNote: CalendarNote = input.action === 'delete' ? { ...note, deletedAt: now, updatedAt: now } : { ...note, content: input.content!.trim(), updatedAt: now };
     useAppStore.setState((current) => ({ calendarNotes: (current.calendarNotes || []).map((item) => item.id === note.id ? nextNote : item) }));
-    markCalendarDayDirty(note.dateKey);
     return { ok: true, note: nextNote, revision: recordChange('note', note.id, 'lunaris') };
   }
 
@@ -126,7 +121,6 @@ export function executeCalendarTool(input: CalendarToolInput): CalendarToolResul
     ? { ...target, deletedAt: now, updatedAt: now, revision: (target.revision || 1) + 1 }
     : { ...target, ...(input.title ? { title: input.title.trim() } : {}), ...(input.description !== undefined ? { description: input.description } : {}), updatedAt: now, revision: (target.revision || 1) + 1 };
   useAppStore.setState((current) => ({ customEvents: current.customEvents.map((event) => event.id === target.id ? nextEvent : event) }));
-  markCalendarDayDirty(target.date);
   return { ok: true, event: nextEvent, revision: recordChange('event', target.id, 'lunaris') };
 }
 
@@ -134,21 +128,11 @@ export function markCalendarChangesSeen(upToRevision = revision()): void {
   useAppStore.setState({ lastSeenCalendarRevision: upToRevision });
 }
 
-export async function executeCalendarSeeWithSnapshot(input: CalendarToolInput): Promise<{ result: CalendarToolResult; content: ContentPart[] }> {
+/** Calendar see reads canonical records; retired canvas images are never rendered. */
+export async function executeCalendarSee(input: CalendarToolInput): Promise<{ result: CalendarToolResult; content: ContentPart[] }> {
   const dateKey = input.date || localDateKey(new Date());
   const result = executeCalendarTool({ ...input, action: 'see', date: dateKey });
-  const ensured = await ensureCalendarDaySnapshot(dateKey);
-  const snapshot = ensured.snapshot;
-  const summary = JSON.stringify({ ...result, snapshot: { status: ensured.status, renderedAt: snapshot?.renderedAt, renderedRevision: snapshot?.renderedRevision, contentRevision: snapshot?.contentRevision, width: snapshot?.width, height: snapshot?.height } });
-  const content: ContentPart[] = [{ type: 'text', text: summary }];
-  if (snapshot) {
-    const blob = await getAsset(snapshot.assetId);
-    if (blob) {
-      const data = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(blob); });
-      content.push({ type: 'image_url', image_url: { url: data } });
-    }
-  }
-  return { result, content };
+  return { result, content: [{ type: 'text', text: JSON.stringify(result) }] };
 }
 
 export function undoCalendarDelete(eventId: string): boolean {
