@@ -122,7 +122,7 @@ describe('buildStreakReaction — 7-day streak reaction resolver', () => {
   }
 
   it('ready state before check-in uses continuing / milestone lines', () => {
-    expect(buildStreakReaction({ streak: 6, isDoneToday: false, hasHistory: true })).toBe('連續 6 天了。今天報備就滿一週。');
+    expect(buildStreakReaction({ streak: 6, isDoneToday: false, hasHistory: true })).toBe('連續 6 天了。今天簽到就滿一週。');
     expect(buildStreakReaction({ streak: 7, isDoneToday: false, hasHistory: true })).toBe('連續 7 天了。別斷在今天。');
     expect(buildStreakReaction({ streak: 4, isDoneToday: false, hasHistory: true })).toBe('連續 4 天。保持住。');
     expect(buildStreakReaction({ streak: 2, isDoneToday: false, hasHistory: true })).toBe('連續 2 天。今天也別斷。');

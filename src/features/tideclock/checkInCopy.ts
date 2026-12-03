@@ -130,7 +130,7 @@ export function buildStreakReaction(ctx: StreakReactionContext): string {
     return '至少今天沒忘。';
   }
   if (streak >= 7) return `連續 ${streak} 天了。別斷在今天。`;
-  if (streak >= 6) return `連續 ${streak} 天了。今天報備就滿一週。`;
+  if (streak >= 6) return `連續 ${streak} 天了。今天簽到就滿一週。`;
   if (streak >= 4) return `連續 ${streak} 天。保持住。`;
   if (streak >= 1) return `連續 ${streak} 天。今天也別斷。`;
   return hasHistory ? '上次斷了。今天重新算。' : '還沒有紀錄。從今天開始算。';

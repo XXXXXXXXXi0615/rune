@@ -1089,3 +1089,10 @@
   .focus-room-suggestion { align-self: flex-start; }
   .focus-room-start-footer .tb-cta { min-width: 118px; padding-inline: 12px; }
 }
+
+/* Step 5 · 倒數 / 正計時 mode toggle */
+.focus-room-mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; margin-bottom: 8px; border: 1px solid var(--tb-border); border-radius: 14px; background: var(--tb-surface-2); }
+.focus-room-mode-toggle button { min-height: 44px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--tb-text-2); font: 650 13px/1 var(--f-ui); cursor: pointer; }
+.focus-room-mode-toggle button.is-active { border-color: var(--tb-border); background: var(--tb-surface-3); color: var(--tb-text); font-weight: 750; }
+.focus-room-mode-toggle button:focus-visible { outline: 2px solid var(--tb-accent); outline-offset: 1px; }
+.focus-room-countup-note { color: var(--tb-text-2); font: 500 12px/1.4 var(--f-ui); text-align: center; }

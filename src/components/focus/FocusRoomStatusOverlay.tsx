@@ -1,10 +1,6 @@
 import type { RoomStatus } from '@/components/focus/FocusRoomPanel';
-
-function fmtTime(totalSeconds: number): string {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+import type { FocusTimerMode } from '@/components/focus/types';
+import { focusDisplaySeconds, formatFocusClock, isCountupCapped } from '@/features/focus/focusTimerDisplay';
 
 interface FocusRoomStatusOverlayProps {
   status: RoomStatus;
@@ -13,6 +9,7 @@ interface FocusRoomStatusOverlayProps {
   currentRound: number;
   totalRounds: number;
   elapsed: number;
+  timerMode?: FocusTimerMode;
 }
 
 const STATUS_ICONS: Record<RoomStatus, string> = {
@@ -32,17 +29,22 @@ export function FocusRoomStatusOverlay({
   currentRound,
   totalRounds,
   elapsed,
+  timerMode = 'countdown',
 }: FocusRoomStatusOverlayProps) {
+  const clock = formatFocusClock(focusDisplaySeconds({ timerMode, remainingSeconds: remaining, elapsedFocusSeconds: elapsed }));
+  const capped = isCountupCapped({ timerMode, elapsedFocusSeconds: elapsed });
   return (
-    <div className="focus-room-overlay" data-room-status={status}>
+    <div className="focus-room-overlay" data-room-status={status} data-timer-mode={timerMode}>
       <div className="focus-room-overlay-inner">
         <span className="focus-room-overlay-icon">{STATUS_ICONS[status]}</span>
         {task && <span className="focus-room-overlay-task">{task}</span>}
         {(status === 'running' || status === 'break' || status === 'paused') && (
-          <span className="focus-room-overlay-timer">
-            {fmtTime(remaining)}{' '}
+          <span className="focus-room-overlay-timer" data-testid="focus-room-overlay-timer">
+            {clock}{' '}
             <small>
-              第 {currentRound}/{totalRounds} 輪
+              {timerMode === 'countup'
+                ? (capped ? '已達 4 小時上限' : '正計時')
+                : `第 ${currentRound}/${totalRounds} 輪`}
             </small>
           </span>
         )}

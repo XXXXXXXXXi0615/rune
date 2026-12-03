@@ -103,8 +103,8 @@ export function streakSlotLabel(slot: StreakTrackSlot): string {
   const base = `Day ${slot.index}，${
     slot.state === 'completed' ? '已完成'
       : slot.state === 'today-completed' ? '今日已完成'
-        : slot.state === 'today-available' ? '今天可以報備'
+        : slot.state === 'today-available' ? '今天可以簽到'
           : '尚未解鎖'
   }`;
-  return slot.isRewardDay ? `${base}，連續報備獎勵` : base;
+  return slot.isRewardDay ? `${base}，連續簽到獎勵` : base;
 }

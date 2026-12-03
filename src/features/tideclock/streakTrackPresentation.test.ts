@@ -106,7 +106,7 @@ describe('streakSlotLabel', () => {
   it('exposes per-state labels and the day-7 reward suffix', () => {
     const track = deriveStreakTrack([row('2026-09-10')], NOW, 1, []);
     expect(streakSlotLabel(track.slots[0])).toBe('Day 1，已完成');
-    expect(streakSlotLabel(track.slots[1])).toBe('Day 2，今天可以報備');
-    expect(streakSlotLabel(track.slots[6])).toBe('Day 7，尚未解鎖，連續報備獎勵');
+    expect(streakSlotLabel(track.slots[1])).toBe('Day 2，今天可以簽到');
+    expect(streakSlotLabel(track.slots[6])).toBe('Day 7，尚未解鎖，連續簽到獎勵');
   });
 });

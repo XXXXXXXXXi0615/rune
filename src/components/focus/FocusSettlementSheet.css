@@ -1,1 +1,66 @@
-.focus-settlement-backdrop{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:20px;background:rgba(17,14,12,.42);backdrop-filter:blur(10px)}.focus-settlement-sheet{width:min(560px,100%);max-height:min(760px,calc(100dvh - 40px));overflow:auto;padding:24px;border:1px solid color-mix(in srgb,var(--border) 70%,rgba(255,255,255,.2));border-radius:26px;background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 28px 80px rgba(20,14,10,.28);color:var(--text);animation:focusSettlementIn .24s ease-out}.focus-settlement-handle{display:none}.focus-settlement-sheet header>span,.focus-settlement-unlocks>span{font-size:10px;letter-spacing:.14em;color:var(--text-3)}.focus-settlement-sheet h2{margin:7px 0 5px;font:500 28px/1.15 var(--font-display)}.focus-settlement-sheet header p{margin:0;color:var(--text-2);font-size:13px}.focus-settlement-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0}.focus-settlement-metrics>div{padding:13px;border-radius:15px;background:color-mix(in srgb,var(--surface-2) 70%,transparent)}.focus-settlement-metrics span,.focus-settlement-milestone span{display:block;font-size:10px;color:var(--text-3)}.focus-settlement-metrics strong{display:block;margin-top:5px;font-size:18px}.focus-settlement-milestone{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:14px;border:1px solid var(--border);border-radius:16px}.focus-settlement-milestone strong{display:block;margin-top:3px}.focus-settlement-progress{grid-column:1/-1;height:6px;overflow:hidden;border-radius:99px;background:var(--border)}.focus-settlement-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent)}.focus-settlement-unlocks{display:grid;gap:8px;margin-top:16px}.focus-settlement-unlocks article{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--border));border-radius:15px;background:color-mix(in srgb,var(--accent) 7%,transparent)}.focus-settlement-unlocks i{font-style:normal;font-size:25px;color:var(--accent)}.focus-settlement-unlocks strong,.focus-settlement-unlocks small{display:block}.focus-settlement-unlocks small{margin-top:2px;color:var(--text-3)}.focus-settlement-sheet footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.focus-settlement-sheet footer button{min-height:42px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2);color:var(--text);font-weight:650;cursor:pointer}.focus-settlement-sheet footer .focus-settlement-primary{grid-column:1/-1;border-color:transparent;background:var(--accent);color:#fff}@keyframes focusSettlementIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}@media(max-width:600px){.focus-settlement-backdrop{align-items:end;padding:0}.focus-settlement-sheet{max-height:86dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}.focus-settlement-handle{display:block;width:38px;height:4px;margin:0 auto 14px;border-radius:99px;background:var(--border)}.focus-settlement-sheet h2{font-size:24px}.focus-settlement-metrics{gap:7px}.focus-settlement-metrics>div{padding:11px}.focus-settlement-sheet footer{grid-template-columns:1fr}.focus-settlement-sheet footer .focus-settlement-primary{grid-column:auto}}@media(prefers-reduced-motion:reduce){.focus-settlement-sheet{animation:none}}
+/* Step 5 · summary-first settlement card (~185px collapsed, 360px wide). */
+.focus-settlement-backdrop { position: fixed; inset: 0; z-index: 10020; display: grid; place-items: center; padding: 12px; background: rgba(17, 14, 12, .42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.focus-settlement-sheet {
+  --focus-settlement-gap: 8px;
+  box-sizing: border-box;
+  display: flex; flex-direction: column; gap: var(--focus-settlement-gap);
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 24px));
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, rgba(255, 255, 255, .2));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 20px 60px rgba(20, 14, 10, .26);
+  color: var(--text);
+  animation: focusSettlementIn .22s ease-out;
+}
+.focus-settlement-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; min-width: 0; min-height: 24px; padding: 0; }
+.focus-settlement-head h2 { grid-column: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 17px/24px var(--font-display, inherit); }
+.focus-settlement-kicker { grid-column: 2; font-size: 10px; letter-spacing: .14em; color: var(--text-3); white-space: nowrap; }
+/* Always-visible count-up policy; 13 glyphs at 11px fit one line at 320px (~296-28px content). */
+.focus-settlement-policy { grid-column: 1 / -1; margin: 0; color: var(--text-2); font-size: 11px; line-height: 16px; white-space: nowrap; }
+/* Stacked label/value tiles so 本次/今日 stay fully readable at 320 without growing past ~44px. */
+.focus-settlement-keyrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; min-height: 44px; }
+.focus-settlement-key { display: grid; gap: 1px; min-width: 0; }
+.focus-settlement-key span { font-size: 10px; line-height: 12px; color: var(--text-3); }
+.focus-settlement-key strong { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 18px; }
+.focus-settlement-key:first-child strong { font-size: 16px; line-height: 20px; }
+.focus-settlement-toggle { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 56px; min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.focus-settlement-toggle svg { transition: transform .18s ease; }
+.focus-settlement-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.focus-settlement-toggle:focus-visible, .focus-settlement-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.focus-settlement-progress-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; font-size: 11px; color: var(--text-3); }
+.focus-settlement-progress-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-settlement-progress { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 99px; background: var(--border); }
+.focus-settlement-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.focus-settlement-details { display: grid; gap: 8px; padding-top: 2px; }
+.focus-settlement-details[hidden] { display: none; }
+.focus-settlement-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.focus-settlement-metrics > div { min-width: 0; padding: 8px 6px; border-radius: 12px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.focus-settlement-metrics dt { font-size: 10px; line-height: 12px; color: var(--text-3); }
+.focus-settlement-metrics dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.focus-settlement-unlocks { display: grid; gap: 6px; }
+.focus-settlement-unlocks > span { font-size: 10px; letter-spacing: .14em; color: var(--text-3); }
+.focus-settlement-unlocks article { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); border-radius: 12px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.focus-settlement-unlocks i { font-style: normal; font-size: 20px; color: var(--accent); }
+.focus-settlement-unlocks strong, .focus-settlement-unlocks small { display: block; }
+.focus-settlement-unlocks small { margin-top: 2px; color: var(--text-3); }
+.focus-settlement-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 0 0 auto; }
+.focus-settlement-actions button { min-width: 0; height: 44px; min-height: 44px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.focus-settlement-actions .focus-settlement-primary { border-color: transparent; background: var(--accent); color: #fff; }
+@keyframes focusSettlementIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (max-width: 360px) {
+  .focus-settlement-sheet { padding: 12px 10px; }
+}
+@media (max-width: 600px) {
+  .focus-settlement-backdrop { align-items: end; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-settlement-sheet { animation: none; }
+  .focus-settlement-toggle svg { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .focus-settlement-backdrop { background: rgba(17, 14, 12, .62); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .focus-settlement-sheet { background: var(--surface); }
+}
