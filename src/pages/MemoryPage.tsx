@@ -7,7 +7,7 @@ import { MemoryParticleHeatmap } from '@/components/home/MemoryParticleHeatmap';
 import { MoodIcon } from '@/components/memory/MoodIcon';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
-import { loadPeriodRecords, type PeriodRecord } from '@/utils/periodStorage';
+import { loadPeriodRecords, periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
 import { compressImageFile } from '@/utils/imageCompression';
 import { t } from '@/i18n';
 import type { MemoryEntry, DiaryEntry, TodoItem, HealthRecord } from '@/types';
@@ -393,8 +393,9 @@ export function MemoryPage() {
     const dateSleep = healthRecords.filter(
       r => r.type === 'sleep' && r.date === selectedDate
     );
+    const todayKey = new Date().toLocaleDateString('sv-SE');
     const datePeriod = periodRecords.filter(
-      r => selectedDate >= r.startDate && selectedDate <= r.endDate
+      r => periodCoversDate(r, selectedDate, todayKey)
     );
     return { diary: dateDiary, todos: dateTodos, sleep: dateSleep, period: datePeriod };
   }, [selectedDate, diaryEntries, todos, healthRecords, periodRecords]);
@@ -564,11 +565,11 @@ export function MemoryPage() {
                 {/* Period */}
                 <div className="calendar-detail-section">
                   <div className="calendar-detail-section-title">
-                    生理期
+                    Selene
                     {dateDetail.period.length > 0 && <span className="calendar-detail-badge">{dateDetail.period.length}</span>}
                   </div>
                   {dateDetail.period.length === 0 ? (
-                    <div className="calendar-detail-empty">尚無生理期記錄</div>
+                    <div className="calendar-detail-empty">尚無 Selene 記錄</div>
                   ) : dateDetail.period.map(rec => (
                     <div key={rec.id} className="calendar-detail-item">
                       <span className="calendar-detail-item-title">

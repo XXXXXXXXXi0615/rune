@@ -281,6 +281,86 @@ describe('LifeLedgerMutationService', () => {
     });
   });
 
+  /* ── Financial soft delete / restore / purge ── */
+  describe('financial trash lifecycle', () => {
+    async function createExpense(commandId = 'fin:trash:1') {
+      return service.execute({
+        type: 'CreateFinancialEntry', commandId,
+        payload: { title: '月光咖啡', occurredAt: '2026-11-19T12:00:00Z', monetary: { amountMinor: -13500, currency: 'TWD', accountId: 'cash', categoryId: '餐飲', origin: 'manual' } },
+      });
+    }
+
+    it('restores a soft-deleted expense and clears deletedAt', async () => {
+      const created = await createExpense();
+      await service.execute({ type: 'DeleteFinancialEntry', commandId: 'fin:trash:del', entityId: created.entityId, expectedRevision: 1 });
+      const restored = await service.execute({ type: 'RestoreFinancialEntry', commandId: 'fin:trash:restore', entityId: created.entityId, expectedRevision: 2 });
+      expect(restored.status).toBe('committed');
+      const entry = await repo.getById('entries', created.entityId);
+      expect(entry!.deletedAt).toBeUndefined();
+      expect(entry).not.toHaveProperty('deletedAt');
+      expect(entry!.revision).toBe(3);
+    });
+
+    it('rejects restoring a live entry and a second restore', async () => {
+      const created = await createExpense('fin:trash:2');
+      const live = await service.execute({ type: 'RestoreFinancialEntry', commandId: 'fin:trash:live', entityId: created.entityId, expectedRevision: 1 });
+      expect(live.status).toBe('rejected');
+      expect(live.errorCode).toBe('ENTITY_NOT_DELETED');
+
+      await service.execute({ type: 'DeleteFinancialEntry', commandId: 'fin:trash:del2', entityId: created.entityId, expectedRevision: 1 });
+      const first = await service.execute({ type: 'RestoreFinancialEntry', commandId: 'fin:trash:r1', entityId: created.entityId, expectedRevision: 2 });
+      expect(first.status).toBe('committed');
+      const second = await service.execute({ type: 'RestoreFinancialEntry', commandId: 'fin:trash:r2', entityId: created.entityId, expectedRevision: 3 });
+      expect(second.status).toBe('rejected');
+      expect(second.errorCode).toBe('ENTITY_NOT_DELETED');
+    });
+
+    it('rejects restore with a stale revision and leaves the entry deleted', async () => {
+      const created = await createExpense('fin:trash:3');
+      await service.execute({ type: 'DeleteFinancialEntry', commandId: 'fin:trash:del3', entityId: created.entityId, expectedRevision: 1 });
+      const stale = await service.execute({ type: 'RestoreFinancialEntry', commandId: 'fin:trash:stale', entityId: created.entityId, expectedRevision: 1 });
+      expect(stale.status).toBe('conflict');
+      expect(stale.errorCode).toBe('REVISION_CONFLICT');
+      expect((await repo.getById('entries', created.entityId))!.deletedAt).toBeDefined();
+    });
+
+    it('refuses to purge a live record, then purges a deleted one', async () => {
+      const created = await createExpense('fin:trash:4');
+      const livePurge = await service.execute({ type: 'PurgeFinancialEntry', commandId: 'fin:trash:purge-live', entityId: created.entityId, expectedRevision: 1 });
+      expect(livePurge.status).toBe('rejected');
+      expect(livePurge.errorCode).toBe('ENTITY_NOT_DELETED');
+
+      await service.execute({ type: 'DeleteFinancialEntry', commandId: 'fin:trash:del4', entityId: created.entityId, expectedRevision: 1 });
+      const purged = await service.execute({ type: 'PurgeFinancialEntry', commandId: 'fin:trash:purge', entityId: created.entityId, expectedRevision: 2 });
+      expect(purged.status).toBe('committed');
+      expect(await repo.getById('entries', created.entityId)).toBeUndefined();
+    });
+
+    it('never lets a normal financial edit touch a deleted record', async () => {
+      const created = await createExpense('fin:trash:edit');
+      await service.execute({ type: 'DeleteFinancialEntry', commandId: 'fin:trash:edit-del', entityId: created.entityId, expectedRevision: 1 });
+      const update = await service.execute({
+        type: 'UpdateFinancialEntry', commandId: 'fin:trash:edit-update', entityId: created.entityId, expectedRevision: 2,
+        payload: { title: '不該被改' },
+      });
+      expect(update.status).toBe('rejected');
+      expect(update.errorCode).toBe('ENTITY_DELETED');
+      expect((await repo.getById('entries', created.entityId))!.title).toBe('月光咖啡');
+    });
+
+    it('rejects purging a non-financial entry even when soft-deleted', async () => {
+      const foodCreate = await service.execute({
+        type: 'CreateFoodEntry', commandId: 'food:trash:1',
+        payload: { title: '早餐', occurredAt: '2026-11-19T08:00:00Z', food: { mealType: 'breakfast', status: 'eaten' } },
+      });
+      await service.execute({ type: 'DeleteFoodEntry', commandId: 'food:trash:del', entityId: foodCreate.entityId, expectedRevision: 1 });
+      const purge = await service.execute({ type: 'PurgeFinancialEntry', commandId: 'food:trash:purge', entityId: foodCreate.entityId, expectedRevision: 2 });
+      expect(purge.status).toBe('rejected');
+      expect(purge.errorCode).toBe('ENTITY_NOT_FINANCIAL');
+      expect(await repo.getById('entries', foodCreate.entityId)).toBeDefined();
+    });
+  });
+
   /* ── Create CookingLog ── */
   describe('create cooking log', () => {
     it('creates cooking log with independent provenance', async () => {
@@ -362,8 +442,24 @@ describe('LifeLedgerMutationService', () => {
       });
       const entry = await repo.getById('entries', result.entityId);
       expect(entry!.source.owner).toBe('life-ledger');
-      expect(entry!.source.legacyId).toBe('');
+      // native records must carry a UNIQUE legacy identity, otherwise the
+      // unique `source_identity` index rejects the second native write
+      expect(entry!.source.legacyId).toBe(`native:${result.entityId}`);
       expect(entry!.source.migrationVersion).toBe(0);
+    });
+
+    it('two native writes get distinct source identities', async () => {
+      const first = await service.execute({
+        type: 'CreateFoodEntry', commandId: 'prov:2',
+        payload: { title: '測試一', occurredAt: '2026-08-26', food: { mealType: 'lunch', status: 'eaten' } },
+      });
+      const second = await service.execute({
+        type: 'CreateFoodEntry', commandId: 'prov:3',
+        payload: { title: '測試二', occurredAt: '2026-08-26', food: { mealType: 'dinner', status: 'eaten' } },
+      });
+      const a = await repo.getById('entries', first.entityId);
+      const b = await repo.getById('entries', second.entityId);
+      expect(a!.source.legacyId).not.toBe(b!.source.legacyId);
     });
 
     it('migrated entries retain original provenance', async () => {

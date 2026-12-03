@@ -144,6 +144,28 @@ function source(owner: 'diet' | 'object-memory' | 'money-transaction', legacyId:
   return { owner, legacyId, migrationVersion } as const;
 }
 
+/**
+ * Every shape an ObjectMemory mirror can take for a canonical item.
+ *
+ * `syncCanonicalItemsToStore()` copies `source.legacyId` into the mirror id
+ * (after stripping only the `object-memory:` prefix), so comparing only
+ * `entry.id` leaves native mirrors (`native:…`) and migrated mirrors
+ * (`<legacy uuid>`) looking like fresh legacy records. Re-importing them would
+ * overwrite the canonical entry with the stale mirror on the next boot.
+ */
+function canonicalItemMirrorKeys(entry: LifeLedgerEntry): string[] {
+  const keys = new Set<string>([entry.id]);
+  const legacyId = entry.source.legacyId;
+  if (!legacyId) return [...keys];
+  keys.add(legacyId);
+  keys.add(legacyId.replace(/^object-memory:/, ''));
+  keys.add(legacyId.replace(/^native:/, ''));
+  if (entry.source.owner === 'object-memory' && legacyId.startsWith('item:')) {
+    keys.add(legacyId.slice('item:'.length));
+  }
+  return [...keys];
+}
+
 async function mealEntry(meal: LegacyMealEntry, gateway: LifeLedgerAssetGateway): Promise<LifeLedgerEntry> {
   const asset = await migrateAsset(meal.imageAssetId ?? meal.photo, gateway, Boolean(meal.imageAssetId));
   return {
@@ -267,19 +289,36 @@ export async function runLifeLedgerShadowMigration(options: {
   const unresolvedCookingLogCount = cookingLogs.length - migratableCookingLogs.length;
   const objects = objectState.objects ?? [];
 
-  /* Skip mirrors of canonical items. `canonicalEntryToObjectMemory` copies the
-     canonical entry id into the ObjectMemory mirror, so a mirror object whose id
-     already exists as a canonical item id was written by `resyncItemsStoreAfterWrite`
-     and is not a legacy source record. Legacy ObjectMemory ids come from `genId()`
-     (UUID or `obj-<ts>-<rand>`) and can never collide with a canonical id, which is
-     `item:item:ui:<ts>:<rand>` for native items or
-     `life-ledger:v1:object-memory:item:<legacyId>` for migrated ones. */
-  const existingItemIds = new Set(
+  /* Skip mirrors of canonical items. The mirror id is copied from
+     `source.legacyId`, not from `entry.id`, so match every legacy-id shape
+     (canonical id, `item:<legacy>`, `native:<id>`, and the bare legacy id).
+     Anything else is a genuine legacy ObjectMemory record that still needs the
+     one-way import. */
+  const canonicalItemKeys = new Set(
     (await repository.getAll('entries'))
       .filter((entry) => entry.type === 'item')
-      .map((entry) => entry.id),
+      .flatMap(canonicalItemMirrorKeys),
   );
-  const legacyObjects = objects.filter((item) => !existingItemIds.has(item.id));
+  const legacyObjects = objects.filter((item) => !canonicalItemKeys.has(item.id));
+
+  /* Skip mirrors of canonical finance entries. `canonicalEntryToMoneyTx` copies
+     the canonical entry id (or its legacy id) into the transaction mirror, so a
+     transaction whose id already exists as a canonical entry id — or already
+     matches an entry's `source.legacyId` — was written by
+     `resyncFinanceStoreAfterWrite` and is not a legacy source record. Importing it
+     again would double the same spend. */
+  const nativeMirrorKeys = new Set<string>();
+  for (const entry of await repository.getAll('entries')) {
+    // records migrated from this very dataset keep owner `money-transaction`;
+    // only native writes (owner `life-ledger`) can be duplicated by a re-import
+    if (entry.source.owner !== 'life-ledger') continue;
+    nativeMirrorKeys.add(entry.id);
+    if (entry.source.legacyId) {
+      nativeMirrorKeys.add(entry.source.legacyId);
+      if (entry.source.legacyId.startsWith('native:')) nativeMirrorKeys.add(entry.source.legacyId.slice('native:'.length));
+    }
+  }
+  const legacyTransactions = transactions.filter((transaction) => !nativeMirrorKeys.has(transaction.id));
 
   const sourceMeta = [
     { key: LEGACY_APP_STORAGE_KEY, schemaVersion: persistedVersion(options.snapshot.appRaw), recordCount: meals.length + recipes.length + receipts.length + transactions.length + cookingLogs.length, checksum: await checksum({ meals, recipes, receipts, transactions, cookingLogs }) },
@@ -292,7 +331,7 @@ export async function runLifeLedgerShadowMigration(options: {
 
   const foodEntries = await Promise.all(meals.map((meal) => mealEntry(meal, assets)));
   const itemEntries = await Promise.all(legacyObjects.map((item) => itemEntry(item, assets)));
-  const financialEntries = transactions.map(financialEntry);
+  const financialEntries = legacyTransactions.map(financialEntry);
   const recipeRecords = await Promise.all(recipes.map((recipe) => recipeEntry(recipe, assets)));
   const lifecycleRecords = legacyObjects.flatMap(lifecycleEntries);
   const receiptRecords = receipts.map(receiptEntry);
@@ -329,7 +368,7 @@ export async function runLifeLedgerShadowMigration(options: {
   if (migratedAssets.some((asset) => asset?.status === 'failed')) errors.push('asset_migration_failed');
 
   const verification: LifeLedgerVerificationReport = {
-    sourceCounts: { meals: meals.length, objects: objects.length, moneyTransactions: transactions.length, recipes: recipes.length, dietReceipts: receipts.length, cookingLogs: cookingLogs.length, ledgerEntriesIgnored: app.ledgerEntries?.length ?? 0 },
+    sourceCounts: { meals: meals.length, objects: objects.length, moneyTransactions: legacyTransactions.length, recipes: recipes.length, dietReceipts: receipts.length, cookingLogs: cookingLogs.length, ledgerEntriesIgnored: app.ledgerEntries?.length ?? 0 },
     targetCounts: { food: foodEntries.length, item: itemEntries.length, financial: financialEntries.length, recipes: recipeRecords.length, dietReceipts: receiptRecords.length, lifecycleEvents: lifecycleRecords.length, cookingLogs: cookingRecords.length },
     nutritionTotals: sumNutrition(meals), monetaryTotals: sumMoney(transactions),
     lifecycleOrderPreserved: !errors.includes('lifecycle_order_mismatch'),

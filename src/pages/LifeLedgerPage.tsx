@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAssetBlobUrl } from '@/hooks/useAssetBlobUrl';
-import type { LifeLedgerEntry, LifeLedgerSource } from '@/features/lifeLedger/domain';
+import type { LifeLedgerEntry, LifeLedgerEntryType, LifeLedgerSource } from '@/features/lifeLedger/domain';
 import { formatMinorAmount, loadLifeLedgerReadModel, type LifeLedgerReadModel } from '@/features/lifeLedger/readModel';
 import './LifeLedgerPage.css';
 
@@ -9,7 +9,7 @@ type Section = 'overview' | 'records' | 'items' | 'diet';
 type DietView = 'food' | 'cooking' | 'recipes' | 'receipts';
 
 const sectionLabels: Record<Section, string> = { overview: '總覽', records: '記錄', items: '物品', diet: '飲食' };
-const typeLabels = { food: '飲食', item: '物品', expense: '支出', income: '收入' } as const;
+const typeLabels: Record<LifeLedgerEntryType, string> = { food: '飲食', item: '物品', expense: '支出', income: '收入', 'purchase-order': '購物訂單' };
 const mealLabels = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '點心' } as const;
 
 function Provenance({ id, source, assetStatus }: { id: string; source: LifeLedgerSource; assetStatus?: string }) {
@@ -79,7 +79,7 @@ export function LifeLedgerPage() {
       <header className="ll-header"><div><span>生活賬本</span><h1>生活帳本</h1><p>物品 · 飲食 · 花銷 · 生活記錄</p></div>{import.meta.env.DEV && <small>Life Ledger v2<br />Migration {model.migrationHealth?.status ?? 'not run'}</small>}</header>
       <nav className="ll-tabs" aria-label="生活帳本區段">{(Object.keys(sectionLabels) as Section[]).map((key) => <button key={key} className={section === key ? 'is-active' : ''} aria-current={section === key ? 'page' : undefined} onClick={() => setSection(key)}>{sectionLabels[key]}</button>)}</nav>
 
-      {section === 'overview' && <section aria-labelledby="ll-overview-title"><h2 id="ll-overview-title">資料總覽</h2><div className="ll-counts">{counts.map(([label, count]) => <article key={label}><strong>{count}</strong><span>{label}</span></article>)}</div><div className="ll-bridge-group"><h3>快速操作</h3><div className="ll-bridge-row"><WriteBridge label="加入物品" route="/objects" returnTo="/life-ledger?section=items" /><WriteBridge label="記錄支出" route="/ledger" returnTo="/life-ledger?section=records" /></div></div></section>}
+      {section === 'overview' && <section aria-labelledby="ll-overview-title"><h2 id="ll-overview-title">資料總覽</h2><div className="ll-counts">{counts.map(([label, count]) => <article key={label}><strong>{count}</strong><span>{label}</span></article>)}</div><div className="ll-bridge-group"><h3>快速操作</h3><div className="ll-bridge-row"><WriteBridge label="加入物品" route="/everyday-archive?category=items" returnTo="/life-ledger?section=items" /><WriteBridge label="記錄支出" route="/ledger" returnTo="/life-ledger?section=records" /></div></div></section>}
       {section === 'records' && <section aria-labelledby="ll-records-title"><h2 id="ll-records-title">全部記錄</h2>{model.entries.length ? <div className="ll-list">{model.entries.map((entry) => <EntryCard key={entry.id} entry={entry} />)}</div> : <Empty>還沒有記錄</Empty>}</section>}
       {section === 'items' && <section aria-labelledby="ll-items-title"><h2 id="ll-items-title">物品與生命週期</h2>{model.itemEntries.length ? <div className="ll-list">{model.itemEntries.map((entry) => <article className="ll-card" key={entry.id}><EntryCard entry={entry} /><ol className="ll-lifecycle">{lifecycleByItem.get(entry.id)?.map((event) => <li key={event.id} data-sequence={event.sequence}><span>{event.from ? `${event.from} → ` : ''}{event.to}</span><DateText value={event.createdAt} /><p>{event.reason}{event.note ? ` · ${event.note}` : ''}</p><Provenance id={event.id} source={event.source} /></li>)}</ol></article>)}</div> : <Empty>還沒有物品紀錄</Empty>}</section>}
       {section === 'diet' && <section aria-labelledby="ll-diet-title"><h2 id="ll-diet-title">飲食核對</h2><nav className="ll-subtabs" aria-label="飲食資料類型">{(['food', 'cooking', 'recipes', 'receipts'] as DietView[]).map((key) => <button key={key} className={dietView === key ? 'is-active' : ''} onClick={() => setDietView(key)}>{{ food: '飲食', cooking: '料理', recipes: '食譜', receipts: '收據' }[key]}</button>)}</nav>

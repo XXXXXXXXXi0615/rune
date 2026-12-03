@@ -17,7 +17,12 @@ import {
   type LifeLedgerItemLifecycleEvent,
   type LifeLedgerSource,
 } from './domain';
-import type { LifeLedgerRepository, LifeLedgerStoreName, LifeLedgerTransactionContext } from './repository';
+import {
+  purchaseOrderTitle,
+  validatePurchaseOrder,
+  type PurchaseOrderAggregate,
+} from './purchaseOrder';
+import type { LifeLedgerRepository } from './repository';
 
 /* ══════════════════════════════════════
    Mutation Result
@@ -249,6 +254,28 @@ export interface DeleteFinancialEntry extends CommandBase {
   expectedRevision: number;
 }
 
+/**
+ * Restores a soft-deleted financial entry. Deliberately separate from
+ * UpdateFinancialEntry: updateEntry rejects any entry that carries deletedAt,
+ * so restoring through an update can never succeed.
+ */
+export interface RestoreFinancialEntry extends CommandBase {
+  type: 'RestoreFinancialEntry';
+  entityId: string;
+  expectedRevision: number;
+}
+
+/**
+ * Permanent removal, only allowed for an already soft-deleted financial entry.
+ * The trash UI must confirm before calling this; the mutation itself guards the
+ * lifecycle so a live record can never be purged by mistake.
+ */
+export interface PurgeFinancialEntry extends CommandBase {
+  type: 'PurgeFinancialEntry';
+  entityId: string;
+  expectedRevision: number;
+}
+
 /* ══════════════════════════════════════
    Recipe Commands
    ══════════════════════════════════════ */
@@ -310,6 +337,40 @@ export interface DeleteDietReceipt extends CommandBase {
 }
 
 /* ══════════════════════════════════════
+   Purchase Order Commands (Everyday Archive B1)
+   ══════════════════════════════════════ */
+
+export interface CreatePurchaseOrder extends CommandBase {
+  type: 'CreatePurchaseOrder';
+  payload: {
+    /** defaults to platform · first product name */
+    title?: string;
+    notes?: string;
+    tags?: string[];
+    order: PurchaseOrderAggregate;
+  };
+}
+
+export interface UpdatePurchaseOrder extends CommandBase {
+  type: 'UpdatePurchaseOrder';
+  entityId: string;
+  expectedRevision: number;
+  payload: {
+    title?: string;
+    notes?: string;
+    tags?: string[];
+    /** full aggregate replacement; row ids inside are preserved by the editor */
+    order: PurchaseOrderAggregate;
+  };
+}
+
+export interface DeletePurchaseOrder extends CommandBase {
+  type: 'DeletePurchaseOrder';
+  entityId: string;
+  expectedRevision: number;
+}
+
+/* ══════════════════════════════════════
    Union Command Type
    ══════════════════════════════════════ */
 
@@ -318,8 +379,10 @@ export type LifeLedgerCommand =
   | CreateCookingLog | UpdateCookingLog | DeleteCookingLog
   | CreateItemEntry | UpdateItemEntry | DeleteItemEntry | AppendItemLifecycleEvent
   | CreateFinancialEntry | UpdateFinancialEntry | DeleteFinancialEntry
+  | RestoreFinancialEntry | PurgeFinancialEntry
   | CreateRecipe | UpdateRecipe | DeleteRecipe
-  | CreateDietReceipt | DeleteDietReceipt;
+  | CreateDietReceipt | DeleteDietReceipt
+  | CreatePurchaseOrder | UpdatePurchaseOrder | DeletePurchaseOrder;
 
 /* ══════════════════════════════════════
    Validation
@@ -408,6 +471,17 @@ function validateCreateReceipt(cmd: CreateDietReceipt): string | null {
   return null;
 }
 
+export function purchaseOrderValidationCode(order: PurchaseOrderAggregate): string | null {
+  const issues = validatePurchaseOrder(order);
+  return issues.length > 0 ? issues[0].code : null;
+}
+
+function validateCreatePurchaseOrder(cmd: CreatePurchaseOrder): string | null {
+  if (!cmd.commandId) return 'MISSING_COMMAND_ID';
+  if (!cmd.payload.order) return 'MISSING_ORDER';
+  return purchaseOrderValidationCode(cmd.payload.order);
+}
+
 function validateCommand(cmd: LifeLedgerCommand): string | null {
   switch (cmd.type) {
     case 'CreateFoodEntry': return validateCreateFood(cmd);
@@ -423,11 +497,19 @@ function validateCommand(cmd: LifeLedgerCommand): string | null {
     case 'CreateFinancialEntry': return validateCreateFinancial(cmd);
     case 'UpdateFinancialEntry': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_UPDATE_COMMAND';
     case 'DeleteFinancialEntry': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_DELETE_COMMAND';
+    case 'RestoreFinancialEntry': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_RESTORE_COMMAND';
+    case 'PurgeFinancialEntry': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_PURGE_COMMAND';
     case 'CreateRecipe': return validateCreateRecipe(cmd);
     case 'UpdateRecipe': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_UPDATE_COMMAND';
     case 'DeleteRecipe': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_DELETE_COMMAND';
     case 'CreateDietReceipt': return validateCreateReceipt(cmd);
     case 'DeleteDietReceipt': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_DELETE_COMMAND';
+    case 'CreatePurchaseOrder': return validateCreatePurchaseOrder(cmd);
+    case 'UpdatePurchaseOrder': {
+      if (!cmd.commandId || !cmd.entityId || cmd.expectedRevision < 1 || !cmd.payload.order) return 'INVALID_UPDATE_COMMAND';
+      return purchaseOrderValidationCode(cmd.payload.order);
+    }
+    case 'DeletePurchaseOrder': return cmd.commandId && cmd.entityId && cmd.expectedRevision >= 1 ? null : 'INVALID_DELETE_COMMAND';
   }
 }
 
@@ -435,8 +517,22 @@ function validateCommand(cmd: LifeLedgerCommand): string | null {
    Provenance Helper
    ══════════════════════════════════════ */
 
-function nativeSource(): LifeLedgerSource {
-  return { owner: LIFE_LEDGER_NATIVE_SOURCE_OWNER, legacyId: '', migrationVersion: 0 };
+/**
+ * Native provenance.
+ *
+ * The `entries` / `cooking_logs` / `recipes` / `diet_receipts` stores carry a
+ * UNIQUE index on ['source.owner', 'source.legacyId']. Leaving legacyId empty
+ * for every native write makes the second native record fail with a
+ * ConstraintError (verified against a real IndexedDB), so native records now
+ * carry their own stable record id as the legacy identity.
+ */
+function nativeSource(recordId: string): LifeLedgerSource {
+  return { owner: LIFE_LEDGER_NATIVE_SOURCE_OWNER, legacyId: recordId ? `native:${recordId}` : '', migrationVersion: 0 };
+}
+
+/** deep copy so a caller mutating its draft can never mutate a stored record */
+function cloneOrder(order: PurchaseOrderAggregate): PurchaseOrderAggregate {
+  return JSON.parse(JSON.stringify(order)) as PurchaseOrderAggregate;
 }
 
 /* ══════════════════════════════════════
@@ -470,11 +566,16 @@ export class LifeLedgerMutationService {
       case 'CreateFinancialEntry': return this.createFinancial(command, now);
       case 'UpdateFinancialEntry': return this.updateFinancial(command, now);
       case 'DeleteFinancialEntry': return this.softDeleteEntry(command, command.type === 'DeleteFinancialEntry' ? 'expense' : 'expense', now);
+      case 'RestoreFinancialEntry': return this.restoreFinancial(command, now);
+      case 'PurgeFinancialEntry': return this.purgeFinancial(command, now);
       case 'CreateRecipe': return this.createRecipe(command, now);
       case 'UpdateRecipe': return this.updateRecipe(command, now);
       case 'DeleteRecipe': return this.hardDeleteRecipe(command, now);
       case 'CreateDietReceipt': return this.createReceipt(command, now);
       case 'DeleteDietReceipt': return this.hardDeleteReceipt(command, now);
+      case 'CreatePurchaseOrder': return this.createPurchaseOrder(command, now);
+      case 'UpdatePurchaseOrder': return this.updatePurchaseOrder(command, now);
+      case 'DeletePurchaseOrder': return this.softDeletePurchaseOrder(command, now);
     }
   }
 
@@ -489,7 +590,7 @@ export class LifeLedgerMutationService {
       updatedAt: now,
       revision: 1,
       commandId: cmd.commandId,
-      source: nativeSource(),
+      source: nativeSource(id),
       notes: cmd.payload.notes,
       tags: cmd.payload.tags,
       assetId: cmd.payload.assetId,
@@ -515,7 +616,7 @@ export class LifeLedgerMutationService {
     const id = `cook:${cmd.commandId}`;
     const log: LifeLedgerCookingLog = {
       id,
-      source: nativeSource(),
+      source: nativeSource(id),
       title: cmd.payload.title.trim(),
       cookedAt: cmd.payload.cookedAt,
       updatedAt: now,
@@ -588,7 +689,7 @@ export class LifeLedgerMutationService {
       updatedAt: now,
       revision: 1,
       commandId: cmd.commandId,
-      source: nativeSource(),
+      source: nativeSource(id),
       notes: cmd.payload.notes,
       tags: cmd.payload.tags,
       assetId: cmd.payload.assetId,
@@ -627,7 +728,7 @@ export class LifeLedgerMutationService {
       id: eventId,
       itemEntryId: cmd.itemEntryId,
       sequence: maxSeq + 1,
-      source: nativeSource(),
+      source: nativeSource(eventId),
       from: cmd.payload.from,
       to: cmd.payload.to,
       action: cmd.payload.action,
@@ -674,7 +775,7 @@ export class LifeLedgerMutationService {
       updatedAt: now,
       revision: 1,
       commandId: cmd.commandId,
-      source: nativeSource(),
+      source: nativeSource(id),
       notes: cmd.payload.notes,
       tags: cmd.payload.tags,
       monetary: {
@@ -704,7 +805,7 @@ export class LifeLedgerMutationService {
     const id = `recipe:${cmd.commandId}`;
     const recipe: LifeLedgerRecipe = {
       id,
-      source: nativeSource(),
+      source: nativeSource(id),
       title: cmd.payload.title.trim(),
       category: cmd.payload.category.trim(),
       ingredients: cmd.payload.ingredients,
@@ -759,7 +860,7 @@ export class LifeLedgerMutationService {
     const id = `receipt:${cmd.commandId}`;
     const receipt: LifeLedgerDietReceipt = {
       id,
-      source: nativeSource(),
+      source: nativeSource(id),
       date: cmd.payload.date,
       mealEntryIds: cmd.payload.mealEntryIds,
       totals: { ...cmd.payload.totals },
@@ -782,6 +883,72 @@ export class LifeLedgerMutationService {
     return { status: 'committed', entityId: cmd.entityId, revision: currentRevision + 1, committedAt: now, affectedStores: ['diet_receipts'] };
   }
 
+  /* ── Purchase orders ─────────────────────────────────────────────── */
+
+  private async createPurchaseOrder(cmd: CreatePurchaseOrder, now: string): Promise<MutationResult> {
+    const id = `order:${cmd.commandId}`;
+    const order = cmd.payload.order;
+    const entry: LifeLedgerEntry = {
+      id,
+      type: 'purchase-order',
+      title: cmd.payload.title?.trim() || purchaseOrderTitle(order),
+      occurredAt: order.orderedAt ?? order.paidAt ?? now.slice(0, 10),
+      createdAt: now,
+      updatedAt: now,
+      revision: 1,
+      commandId: cmd.commandId,
+      source: nativeSource(id),
+      notes: cmd.payload.notes,
+      tags: cmd.payload.tags,
+      purchaseOrder: cloneOrder(order),
+    };
+    await this.repository.put('entries', [entry]);
+    return { status: 'committed', entityId: id, revision: 1, committedAt: now, affectedStores: ['entries'] };
+  }
+
+  private async updatePurchaseOrder(cmd: UpdatePurchaseOrder, now: string): Promise<MutationResult> {
+    const existing = await this.repository.getById('entries', cmd.entityId);
+    if (!existing) return reject('ENTITY_NOT_FOUND');
+    if (existing.deletedAt) return reject('ENTITY_DELETED');
+    if (existing.type !== 'purchase-order') return reject('ENTITY_NOT_PURCHASE_ORDER');
+    const currentRevision = existing.revision ?? 1;
+    if (currentRevision !== cmd.expectedRevision) return conflict(cmd.entityId, currentRevision);
+
+    const order = cmd.payload.order;
+    const updated: LifeLedgerEntry = {
+      ...existing,
+      title: cmd.payload.title?.trim() || purchaseOrderTitle(order),
+      occurredAt: order.orderedAt ?? order.paidAt ?? existing.occurredAt,
+      notes: cmd.payload.notes ?? existing.notes,
+      tags: cmd.payload.tags ?? existing.tags,
+      purchaseOrder: cloneOrder(order),
+      updatedAt: now,
+      revision: currentRevision + 1,
+      commandId: cmd.commandId,
+    };
+    await this.repository.put('entries', [updated]);
+    return { status: 'committed', entityId: cmd.entityId, revision: currentRevision + 1, committedAt: now, affectedStores: ['entries'] };
+  }
+
+  private async softDeletePurchaseOrder(cmd: DeletePurchaseOrder, now: string): Promise<MutationResult> {
+    const existing = await this.repository.getById('entries', cmd.entityId);
+    if (!existing) return reject('ENTITY_NOT_FOUND');
+    if (existing.deletedAt) return reject('ENTITY_ALREADY_DELETED');
+    if (existing.type !== 'purchase-order') return reject('ENTITY_NOT_PURCHASE_ORDER');
+    const currentRevision = existing.revision ?? 1;
+    if (currentRevision !== cmd.expectedRevision) return conflict(cmd.entityId, currentRevision);
+    // Soft delete only. Linked asset ids and linked item entries are never touched.
+    const deleted: LifeLedgerEntry = {
+      ...existing,
+      deletedAt: now,
+      updatedAt: now,
+      revision: currentRevision + 1,
+      commandId: cmd.commandId,
+    };
+    await this.repository.put('entries', [deleted]);
+    return { status: 'committed', entityId: cmd.entityId, revision: currentRevision + 1, committedAt: now, affectedStores: ['entries'] };
+  }
+
   private async softDeleteEntry(
     cmd: { entityId: string; expectedRevision: number; commandId: string },
     _entryType: string,
@@ -789,6 +956,9 @@ export class LifeLedgerMutationService {
   ): Promise<MutationResult> {
     const existing = await this.repository.getById('entries', cmd.entityId);
     if (!existing) return reject('ENTITY_NOT_FOUND');
+    if (_entryType === 'expense' && existing.type !== 'expense' && existing.type !== 'income') {
+      return reject('ENTITY_NOT_FINANCIAL');
+    }
     if (existing.deletedAt) return reject('ENTITY_ALREADY_DELETED');
     const currentRevision = existing.revision ?? 1;
     if (currentRevision !== cmd.expectedRevision) return conflict(cmd.entityId, currentRevision);
@@ -800,6 +970,39 @@ export class LifeLedgerMutationService {
       commandId: cmd.commandId,
     };
     await this.repository.put('entries', [deleted]);
+    return { status: 'committed', entityId: cmd.entityId, revision: currentRevision + 1, committedAt: now, affectedStores: ['entries'] };
+  }
+
+  private async restoreFinancial(cmd: RestoreFinancialEntry, now: string): Promise<MutationResult> {
+    const existing = await this.repository.getById('entries', cmd.entityId);
+    if (!existing) return reject('ENTITY_NOT_FOUND');
+    if (existing.type !== 'expense' && existing.type !== 'income') return reject('ENTITY_NOT_FINANCIAL');
+    if (!existing.deletedAt) return reject('ENTITY_NOT_DELETED');
+    const currentRevision = existing.revision ?? 1;
+    if (currentRevision !== cmd.expectedRevision) return conflict(cmd.entityId, currentRevision);
+    // Drop deletedAt entirely instead of writing `undefined`, so a round trip
+    // through IndexedDB cannot resurrect the key as a present property.
+    const restored: LifeLedgerEntry = {
+      ...existing,
+      updatedAt: now,
+      revision: currentRevision + 1,
+      commandId: cmd.commandId,
+    };
+    delete restored.deletedAt;
+    await this.repository.put('entries', [restored]);
+    return { status: 'committed', entityId: cmd.entityId, revision: currentRevision + 1, committedAt: now, affectedStores: ['entries'] };
+  }
+
+  private async purgeFinancial(cmd: PurgeFinancialEntry, now: string): Promise<MutationResult> {
+    const existing = await this.repository.getById('entries', cmd.entityId);
+    if (!existing) return reject('ENTITY_NOT_FOUND');
+    if (existing.type !== 'expense' && existing.type !== 'income') return reject('ENTITY_NOT_FINANCIAL');
+    if (!existing.deletedAt) return reject('ENTITY_NOT_DELETED');
+    const currentRevision = existing.revision ?? 1;
+    if (currentRevision !== cmd.expectedRevision) return conflict(cmd.entityId, currentRevision);
+    // Only the entry row is removed. Linked assets and related entries are not
+    // cascaded; permanent deletion must not reach beyond the record the user saw.
+    await this.repository.deleteById('entries', cmd.entityId);
     return { status: 'committed', entityId: cmd.entityId, revision: currentRevision + 1, committedAt: now, affectedStores: ['entries'] };
   }
 

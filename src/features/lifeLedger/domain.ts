@@ -1,10 +1,12 @@
+import type { PurchaseOrderAggregate } from './purchaseOrder';
+
 export const LIFE_LEDGER_DB_NAME = 'lunartide-life-ledger-v1';
 export const LIFE_LEDGER_DB_VERSION = 2;
 export const LIFE_LEDGER_MIGRATION_VERSION = 2;
 export const LIFE_LEDGER_ID_SCHEME_VERSION = 1;
 export const LIFE_LEDGER_NATIVE_SOURCE_OWNER = 'life-ledger' as const;
 
-export type LifeLedgerEntryType = 'expense' | 'income' | 'food' | 'item';
+export type LifeLedgerEntryType = 'expense' | 'income' | 'food' | 'item' | 'purchase-order';
 export type LifeLedgerSourceOwner = 'diet' | 'object-memory' | 'money-transaction' | 'life-ledger';
 
 export interface LifeLedgerSource {
@@ -62,6 +64,12 @@ export interface LifeLedgerEntry {
     endDate?: string;
     usageDays: number;
   };
+  /**
+   * Everyday Archive B1 purchase order aggregate. Only present when
+   * `type === 'purchase-order'`. Never created from an expense entry, and an
+   * order never creates a financial entry or an owned item by itself.
+   */
+  purchaseOrder?: PurchaseOrderAggregate;
 }
 
 export interface LifeLedgerRecipe {

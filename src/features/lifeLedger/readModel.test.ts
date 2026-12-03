@@ -55,6 +55,22 @@ describe('Life Ledger canonical read API', () => {
     expect(model.financeEntries[0].monetary).not.toHaveProperty('exchangeRate');
   });
 
+  it('hides soft-deleted entries from every live projection and exposes them only as deletedEntries', async () => {
+    const repository = new MemoryLifeLedgerRepository();
+    await repository.put('entries', [
+      food('food-live', '2026-08-22T12:00:00.000Z', 500),
+      { ...food('food-deleted', '2026-08-21T12:00:00.000Z', 900), deletedAt: '2026-08-23T00:00:00.000Z' },
+      { id: 'expense-live', type: 'expense', title: '底片', occurredAt: '2026-08-23T00:00:00.000Z', createdAt: '2026-08-23T00:00:00.000Z', source: source('money-transaction', 'expense-live'), monetary: { amountMinor: -12345, currency: 'TWD', accountId: 'cash', categoryId: 'photo', origin: 'manual' } },
+      { id: 'expense-deleted', type: 'expense', title: '已刪除', occurredAt: '2026-08-24T00:00:00.000Z', createdAt: '2026-08-24T00:00:00.000Z', deletedAt: '2026-08-25T00:00:00.000Z', source: source('money-transaction', 'expense-deleted'), monetary: { amountMinor: -999, currency: 'TWD', accountId: 'cash', categoryId: 'other', origin: 'manual' } },
+    ]);
+    const model = await loadLifeLedgerReadModel(repository);
+    expect(model.entries.map((entry) => entry.id)).toEqual(['expense-live', 'food-live']);
+    expect(model.foodEntries.map((entry) => entry.id)).toEqual(['food-live']);
+    expect(model.financeEntries.map((entry) => entry.id)).toEqual(['expense-live']);
+    expect(model.nutritionTotals.calories).toBe(500);
+    expect(model.deletedEntries.map((entry) => entry.id)).toEqual(['expense-deleted', 'food-deleted']);
+  });
+
   it('loads and browses through read methods with zero repository writes', async () => {
     const repository = await fixture();
     let writes = 0;

@@ -9,6 +9,7 @@ import { sendChatMessage } from '@/ai/client';
 import { estimateCost } from '@/ai/costCalculator';
 import { useToastStore } from '@/store/useToastStore';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { ReplyCard } from '@/components/ui/ReplyCard';
 import { WheelPicker } from '@/components/ClawdWorkspace/WheelPicker';
 import { t } from '@/i18n';
@@ -671,7 +672,8 @@ export function DiaryPanel({ scrollToPostId, onScrollDone }: { scrollToPostId?: 
         <div className="forum-reply-thread-line" />
         <AvatarImage avatarConfig={avatar.image} fallbackInitial={avatar.initial}
           initial={avatar.initial} color={avatar.color} size={26}
-          className="forum-reply-avatar" label={name} />
+          className="forum-reply-avatar" label={name}
+          frameFor={isUser ? 'user' : frameSubjectForPartner(partner)} />
         <div className="forum-reply-body">
           <div className="forum-reply-header">
             <span className="forum-reply-author">{name}</span>
@@ -790,7 +792,7 @@ export function DiaryPanel({ scrollToPostId, onScrollDone }: { scrollToPostId?: 
         <div className="forum-composer-row">
           <AvatarImage avatarConfig={userAvatar.image} fallbackInitial={userAvatar.initial}
             initial={userAvatar.initial} color={userAvatar.color} size={36}
-            className="forum-avatar" label={profileName} />
+            className="forum-avatar" label={profileName} frameFor="user" />
           <textarea className="forum-composer-input forum-composer-textarea" value={composerText}
             onChange={(e) => setComposerText(e.target.value)}
             placeholder={t('forum.composerPlaceholder')}
@@ -868,7 +870,7 @@ export function DiaryPanel({ scrollToPostId, onScrollDone }: { scrollToPostId?: 
                 <div className="forum-post-header">
                   <AvatarImage avatarConfig={userAvatar.image} fallbackInitial={userAvatar.initial}
                     initial={userAvatar.initial} color={userAvatar.color} size={38}
-                    className="forum-post-avatar user" label={profileName} />
+                    className="forum-post-avatar user" label={profileName} frameFor="user" />
                   <div className="forum-post-info">
                     <span className="forum-post-author">{profileName}</span>
                     <div className="forum-post-meta-row">

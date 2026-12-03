@@ -53,7 +53,7 @@ function PaperContent({ todo, bars, deadlineStr }: {
     <>
       <div className="printer-paper-band">
         <span className="printer-paper-cat">{CAT_LABEL[todo.category] || '其他'}</span>
-        <span className="printer-paper-series">LUNARTIDE PASS</span>
+        <span className="printer-paper-series">Rune PASS</span>
       </div>
       <span className="printer-paper-hole printer-paper-hole--l" />
       <span className="printer-paper-hole printer-paper-hole--r" />

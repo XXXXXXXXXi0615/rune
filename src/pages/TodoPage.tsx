@@ -351,7 +351,7 @@ function TodoTicket({ todo, onDelete, onComplete }: {
             {COUNTDOWN_TYPE_LABEL[todo.countdownRef.type] || todo.countdownRef.customTypeLabel || todo.countdownRef.type}
           </span>
         ) : (
-          <span className="ticket-series">LUNARTIDE PASS</span>
+          <span className="ticket-series">Rune PASS</span>
         )}
       </div>
 

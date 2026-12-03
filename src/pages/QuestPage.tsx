@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { QuestEditorSheet } from '@/components/quests/QuestEditorSheet';
 import { QuestIcon } from '@/components/icons/QuestIcon';
@@ -15,7 +15,10 @@ type QuestTab = 'today' | 'available' | 'active' | 'completed';
 const TABS: Array<{ id: QuestTab; label: string }> = [{ id: 'today', label: '今日' }, { id: 'available', label: '可領取' }, { id: 'active', label: '執行中' }, { id: 'completed', label: '已完成' }];
 
 export function QuestPage() {
-  const navigate = useNavigate();
+  const { state: origin } = useLocation();
+  // Only the approved USER dashboard origin can replace the default Home return.
+  const fromTidewatchUser = origin?.source === 'tidewatch'
+    && origin?.returnTo === '/tidewatch' && origin?.returnView === 'user';
   const todos = useAppStore((state) => state.todos || []);
   const quests = useQuestStore((state) => state.quests);
   const migrate = useQuestStore((state) => state.migrateLegacyTodos);
@@ -54,7 +57,13 @@ export function QuestPage() {
   };
 
   return <section className="quest-page" data-testid="quest-page-root">
-    <header className="quest-header"><BackButton to="/" /><div><QuestIcon size={28} className="quest-header-icon" /><p>把想推進的事裝進今天，慢慢完成。</p></div><div className="quest-header-actions"><button type="button" className="quest-tiderail" onClick={() => navigate('/quests/tiderail')}>潮軌</button><button type="button" className="quest-create" onClick={() => setEditorOpen(true)}>建立任務</button></div></header>
+    <header className="quest-header">
+      <BackButton to={fromTidewatchUser ? '/tidewatch' : '/'} replace={fromTidewatchUser} />
+      <div><QuestIcon size={28} className="quest-header-icon" /><p>把想推進的事裝進今天，慢慢完成。</p></div>
+      <div className="quest-header-actions">
+        <button type="button" className="quest-create" onClick={() => setEditorOpen(true)}>建立任務</button>
+      </div>
+    </header>
     <div className="quest-stats">
       <article><span>今日主線</span><strong>{mainQuest?.title || '尚未選擇'}</strong></article><article><span>今日已完成</span><strong>{completedToday}</strong></article><article><span>連續出勤</span><strong>{getQuestStreak(quests)} 天</strong></article><article><span>本週完成</span><strong>{weekCompleted}</strong></article>
     </div>

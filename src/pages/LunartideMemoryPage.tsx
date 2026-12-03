@@ -9,7 +9,7 @@ import { getLanguage } from '@/i18n';
 import { MOODS, MOOD_BY_ID } from '@/components/memory/MoodSystem';
 import { MoodAvatarPNG } from '@/components/MoodAvatarPNG';
 import type { MemoryEntry, MemoryMood } from '@/types';
-import { loadPeriodRecords, type PeriodRecord, PERIOD_MOODS } from '@/utils/periodStorage';
+import { loadPeriodRecords, periodCoversDate, type PeriodRecord, PERIOD_MOODS } from '@/utils/periodStorage';
 import { MEMORY_PREDICATES } from '@/utils/memoryCategoryPredicates';
 import { useHydrationStore } from '@/store/useHydrationStore';
 import './LunartideMemoryPage.css';
@@ -481,7 +481,7 @@ export function LunartideMemoryPage() {
     // Period
     for (const p of periodRecords) {
       const moodLabel = p.mood ? PERIOD_MOODS.find(m => m.key === p.mood)?.label : '';
-      add({ type: 'period', date: p.startDate, icon: '🌊', label: '生理期', detail: moodLabel || '已記錄', subDetail: p.tideLevel || (p.symptoms.length > 0 ? p.symptoms.slice(0,2).join('、') : ''), color: '#ec4899', id: p.id, ts: p.createdAt });
+      add({ type: 'period', date: p.startDate, icon: '🌊', label: 'Selene', detail: moodLabel || '已記錄', subDetail: p.tideLevel || (p.symptoms.length > 0 ? p.symptoms.slice(0,2).join('、') : ''), color: '#ec4899', id: p.id, ts: p.createdAt });
     }
 
     // Todos completed
@@ -618,11 +618,13 @@ export function LunartideMemoryPage() {
 
     // 2. Period → Mood
     const periodDays = new Set<string>();
+    const todayKey = dateStr(Date.now());
     for (const p of periodRecords) {
       const start = new Date(p.startDate);
-      const end = new Date(p.endDate);
+      const end = p.endDate ? new Date(p.endDate) : new Date(todayKey);
       for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        periodDays.add(dateStr(d.getTime()));
+        const key = dateStr(d.getTime());
+        if (periodCoversDate(p, key, todayKey)) periodDays.add(key);
       }
     }
     if (periodDays.size >= 3) {
@@ -636,7 +638,7 @@ export function LunartideMemoryPage() {
         const npNegative = nonPeriodMoods.filter(m => m === 'anxious' || m === 'dark' || m === 'angry').length / nonPeriodMoods.length;
         if (pNegative > npNegative * 1.3) {
           results.push({
-            title: isZh ? '生理期與情緒' : 'Period & Mood',
+            title: isZh ? 'Selene 與情緒' : 'Selene & Mood',
             description: isZh ? '生理期間，負面情緒的比例較高。' : 'During period days, negative mood ratio is higher.',
             strength: 'moderate',
             icon: '🌊→😟',

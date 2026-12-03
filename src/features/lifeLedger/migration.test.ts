@@ -195,6 +195,24 @@ describe('Life Ledger Phase 1A', () => {
     expect((await repository.getAll('entries')).length).toBe(before);
   });
 
+  it('never overwrites a canonical item with its stale ObjectMemory mirror', async () => {
+    const repository = new MemoryLifeLedgerRepository();
+    const canonicalId = canonicalLifeLedgerId('object-memory', 'item:object-1');
+    await repository.put('entries', [{
+      id: canonicalId, type: 'item', title: '已重新命名的杯子', occurredAt: '2024-01-01',
+      createdAt: '2026-08-26T00:00:00Z', updatedAt: '2026-08-26T00:00:00Z', revision: 4,
+      source: { owner: 'object-memory', legacyId: 'item:object-1', migrationVersion: 1 },
+      item: { category: '杯具', lifecycleState: 'active', startDate: '2024-01-01', usageDays: 900 },
+    }]);
+
+    const meta = await runLifeLedgerShadowMigration({ snapshot: fixture(), repository, assets: assets(), now: () => new Date('2026-08-26T00:00:00Z') });
+
+    expect(meta.status).toBe('verified');
+    expect((await repository.getAll('entries')).filter((entry) => entry.type === 'item')).toHaveLength(1);
+    const item = await repository.getById('entries', canonicalId);
+    expect(item).toMatchObject({ title: '已重新命名的杯子', revision: 4, item: { lifecycleState: 'active' } });
+  });
+
   it('returns structural diagnostics only and installs the hook only in development', async () => {
     const repository = new MemoryLifeLedgerRepository();
     await runLifeLedgerShadowMigration({ snapshot: fixture(), repository, assets: assets() });

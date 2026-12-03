@@ -201,11 +201,31 @@ export async function restoreCanonicalFinance(
 ): Promise<MutationResult> {
   const commandId = `fin:ui:restore:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
   const result = await mutationService.execute({
-    type: 'UpdateFinancialEntry',
+    type: 'RestoreFinancialEntry',
     commandId,
     entityId: canonicalEntryId,
     expectedRevision,
-    payload: {},
+  });
+  if (result.status === 'committed') {
+    await resyncFinanceStoreAfterWrite();
+  }
+  return result;
+}
+
+/**
+ * Permanently remove one already soft-deleted financial entry.
+ * The mutation refuses live records; the trash UI must confirm separately.
+ */
+export async function purgeCanonicalFinance(
+  canonicalEntryId: string,
+  expectedRevision: number,
+): Promise<MutationResult> {
+  const commandId = `fin:ui:purge:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+  const result = await mutationService.execute({
+    type: 'PurgeFinancialEntry',
+    commandId,
+    entityId: canonicalEntryId,
+    expectedRevision,
   });
   if (result.status === 'committed') {
     await resyncFinanceStoreAfterWrite();

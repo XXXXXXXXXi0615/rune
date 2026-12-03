@@ -91,6 +91,7 @@ export async function createCanonicalItem(params: {
   endDate?: string;
   lifecycleState?: CanonicalLifecycleState;
   notes?: string;
+  assetId?: string;
 }): Promise<MutationResult & { entryId?: string }> {
   const commandId = `item:ui:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
   const result = await mutationService.execute({
@@ -100,6 +101,7 @@ export async function createCanonicalItem(params: {
       title: params.name,
       occurredAt: params.startDate,
       notes: params.notes,
+      assetId: params.assetId,
       item: {
         category: params.category,
         lifecycleState: params.lifecycleState ?? 'active',
@@ -125,9 +127,22 @@ export async function updateCanonicalItem(
     startDate?: string;
     endDate?: string;
     notes?: string;
+    assetId?: string;
   },
 ): Promise<MutationResult> {
   const commandId = `item:ui:update:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+  /* Only send fields the caller actually owns. Spreading `undefined` into the
+     item patch would erase lifecycleState / endDate on a metadata-only save. */
+  const itemPatch: {
+    category?: string;
+    lifecycleState?: CanonicalLifecycleState;
+    startDate?: string;
+    endDate?: string;
+  } = {};
+  if (params.category !== undefined) itemPatch.category = params.category;
+  if (params.lifecycleState !== undefined) itemPatch.lifecycleState = params.lifecycleState;
+  if (params.startDate !== undefined) itemPatch.startDate = params.startDate;
+  if (params.endDate !== undefined) itemPatch.endDate = params.endDate;
   const result = await mutationService.execute({
     type: 'UpdateItemEntry',
     commandId,
@@ -136,12 +151,8 @@ export async function updateCanonicalItem(
     payload: {
       title: params.name,
       notes: params.notes,
-      item: {
-        category: params.category,
-        lifecycleState: params.lifecycleState,
-        startDate: params.startDate,
-        endDate: params.endDate,
-      },
+      assetId: params.assetId,
+      ...(Object.keys(itemPatch).length > 0 ? { item: itemPatch } : {}),
     },
   });
   if (result.status === 'committed') {
@@ -167,6 +178,45 @@ export async function transitionCanonicalItemLifecycle(
       item: {
         lifecycleState: toState,
       },
+    },
+  });
+  if (result.status === 'committed') {
+    await resyncItemsStoreAfterWrite();
+  }
+  return result;
+}
+
+/**
+ * Record a lifecycle correction without rewriting history. `AppendItemLifecycleEvent`
+ * updates the item's current state and appends a new event in one transaction;
+ * older events are never deleted or rewritten.
+ */
+export async function appendCanonicalItemLifecycle(
+  canonicalEntryId: string,
+  expectedRevision: number,
+  params: {
+    from?: CanonicalLifecycleState;
+    to: CanonicalLifecycleState;
+    reason: string;
+    emotion?: string;
+    context?: string;
+    note?: string;
+  },
+): Promise<MutationResult> {
+  const commandId = `item:ui:lifecycle:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+  const result = await mutationService.execute({
+    type: 'AppendItemLifecycleEvent',
+    commandId,
+    itemEntryId: canonicalEntryId,
+    expectedItemRevision: expectedRevision,
+    payload: {
+      from: params.from,
+      to: params.to,
+      action: 'transitioned',
+      reason: params.reason,
+      emotion: params.emotion ?? 'neutral',
+      context: params.context,
+      note: params.note,
     },
   });
   if (result.status === 'committed') {
