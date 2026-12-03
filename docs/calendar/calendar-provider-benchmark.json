@@ -1,0 +1,2569 @@
+{
+  "generatedAt": "2026-08-15T08:29:25.271Z",
+  "reference": {
+    "provider": "Swiss Ephemeris 2.10.03 Moshier",
+    "definition": "apparent geocentric solar longitude of date",
+    "timezone": "UTC",
+    "fixtureCount": 84,
+    "years": [
+      1901,
+      1950,
+      1984,
+      2000,
+      2026,
+      2050,
+      2100
+    ]
+  },
+  "summaries": [
+    {
+      "provider": "current-1900-minute",
+      "samples": 84,
+      "meanAbsoluteErrorSeconds": 28285.956071428565,
+      "maxAbsoluteErrorSeconds": 38438.038,
+      "p95AbsoluteErrorSeconds": 35422.87,
+      "dateBoundaryMismatches": 20,
+      "failures": 0
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "samples": 84,
+      "meanAbsoluteErrorSeconds": 14.403547619047618,
+      "maxAbsoluteErrorSeconds": 94.902,
+      "p95AbsoluteErrorSeconds": 94.156,
+      "dateBoundaryMismatches": 0,
+      "failures": 0
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "samples": 84,
+      "meanAbsoluteErrorSeconds": 26.158511904761912,
+      "maxAbsoluteErrorSeconds": 126.808,
+      "p95AbsoluteErrorSeconds": 118.102,
+      "dateBoundaryMismatches": 0,
+      "failures": 0
+    }
+  ],
+  "rows": [
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "小寒",
+      "referenceInstant": "1901-01-05T23:53:21.613Z",
+      "actualInstant": "1901-01-06T07:53:45.975Z",
+      "deltaSeconds": 28824.362,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "立春",
+      "referenceInstant": "1901-02-04T11:39:50.078Z",
+      "actualInstant": "1901-02-04T19:40:45.975Z",
+      "deltaSeconds": 28855.897,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "驚蟄",
+      "referenceInstant": "1901-03-06T06:10:50.430Z",
+      "actualInstant": "1901-03-06T14:10:45.975Z",
+      "deltaSeconds": 28795.545,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "清明",
+      "referenceInstant": "1901-04-05T11:44:19.201Z",
+      "actualInstant": "1901-04-05T19:40:45.975Z",
+      "deltaSeconds": 28586.774,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "立夏",
+      "referenceInstant": "1901-05-06T05:50:22.471Z",
+      "actualInstant": "1901-05-06T13:42:45.975Z",
+      "deltaSeconds": 28343.504,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "芒種",
+      "referenceInstant": "1901-06-06T10:36:26.706Z",
+      "actualInstant": "1901-06-06T18:25:45.975Z",
+      "deltaSeconds": 28159.269,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "小暑",
+      "referenceInstant": "1901-07-07T21:07:34.262Z",
+      "actualInstant": "1901-07-08T04:56:45.975Z",
+      "deltaSeconds": 28151.713,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "立秋",
+      "referenceInstant": "1901-08-08T06:46:05.840Z",
+      "actualInstant": "1901-08-08T14:36:45.975Z",
+      "deltaSeconds": 28240.135,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "白露",
+      "referenceInstant": "1901-09-08T09:10:14.298Z",
+      "actualInstant": "1901-09-08T17:03:45.975Z",
+      "deltaSeconds": 28411.677,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "寒露",
+      "referenceInstant": "1901-10-09T00:06:27.376Z",
+      "actualInstant": "1901-10-09T08:00:45.975Z",
+      "deltaSeconds": 28458.599,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "立冬",
+      "referenceInstant": "1901-11-08T02:34:28.596Z",
+      "actualInstant": "1901-11-08T10:28:45.975Z",
+      "deltaSeconds": 28457.379,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1901,
+      "term": "大雪",
+      "referenceInstant": "1901-12-07T18:52:36.044Z",
+      "actualInstant": "1901-12-08T02:45:45.975Z",
+      "deltaSeconds": 28389.931,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "小寒",
+      "referenceInstant": "1950-01-05T21:38:42.501Z",
+      "actualInstant": "1950-01-06T04:43:18.735Z",
+      "deltaSeconds": 25476.234,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "立春",
+      "referenceInstant": "1950-02-04T09:20:45.095Z",
+      "actualInstant": "1950-02-04T16:30:18.735Z",
+      "deltaSeconds": 25773.64,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "驚蟄",
+      "referenceInstant": "1950-03-06T03:35:25.962Z",
+      "actualInstant": "1950-03-06T11:00:18.735Z",
+      "deltaSeconds": 26692.773,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "清明",
+      "referenceInstant": "1950-04-05T08:44:26.658Z",
+      "actualInstant": "1950-04-05T16:30:18.735Z",
+      "deltaSeconds": 27952.077,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "立夏",
+      "referenceInstant": "1950-05-06T02:24:39.382Z",
+      "actualInstant": "1950-05-06T10:32:18.735Z",
+      "deltaSeconds": 29259.353,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "芒種",
+      "referenceInstant": "1950-06-06T06:50:58.485Z",
+      "actualInstant": "1950-06-06T15:15:18.735Z",
+      "deltaSeconds": 30260.25,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "小暑",
+      "referenceInstant": "1950-07-07T17:13:16.771Z",
+      "actualInstant": "1950-07-08T01:46:18.735Z",
+      "deltaSeconds": 30781.964,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "立秋",
+      "referenceInstant": "1950-08-08T02:55:11.727Z",
+      "actualInstant": "1950-08-08T11:26:18.735Z",
+      "deltaSeconds": 30667.008,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "白露",
+      "referenceInstant": "1950-09-08T05:33:40.105Z",
+      "actualInstant": "1950-09-08T13:53:18.735Z",
+      "deltaSeconds": 29978.63,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "寒露",
+      "referenceInstant": "1950-10-08T20:51:38.946Z",
+      "actualInstant": "1950-10-09T04:50:18.735Z",
+      "deltaSeconds": 28719.789,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "立冬",
+      "referenceInstant": "1950-11-07T23:43:42.750Z",
+      "actualInstant": "1950-11-08T07:18:18.735Z",
+      "deltaSeconds": 27275.985,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1950,
+      "term": "大雪",
+      "referenceInstant": "1950-12-07T16:21:39.811Z",
+      "actualInstant": "1950-12-07T23:35:18.735Z",
+      "deltaSeconds": 26018.924,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "小寒",
+      "referenceInstant": "1984-01-06T03:40:51.515Z",
+      "actualInstant": "1984-01-06T10:21:21.874Z",
+      "deltaSeconds": 24030.359,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "立春",
+      "referenceInstant": "1984-02-04T15:18:44.697Z",
+      "actualInstant": "1984-02-04T22:08:21.874Z",
+      "deltaSeconds": 24577.177,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "驚蟄",
+      "referenceInstant": "1984-03-05T09:24:38.843Z",
+      "actualInstant": "1984-03-05T16:38:21.874Z",
+      "deltaSeconds": 26023.031,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "清明",
+      "referenceInstant": "1984-04-04T14:22:19.266Z",
+      "actualInstant": "1984-04-04T22:08:21.874Z",
+      "deltaSeconds": 27962.608,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "立夏",
+      "referenceInstant": "1984-05-05T07:50:56.885Z",
+      "actualInstant": "1984-05-05T16:10:21.874Z",
+      "deltaSeconds": 29964.989,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "芒種",
+      "referenceInstant": "1984-06-05T12:08:36.884Z",
+      "actualInstant": "1984-06-05T20:53:21.874Z",
+      "deltaSeconds": 31484.99,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "小暑",
+      "referenceInstant": "1984-07-06T22:29:06.590Z",
+      "actualInstant": "1984-07-07T07:24:21.874Z",
+      "deltaSeconds": 32115.284,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "立秋",
+      "referenceInstant": "1984-08-07T08:17:52.627Z",
+      "actualInstant": "1984-08-07T17:04:21.874Z",
+      "deltaSeconds": 31589.247,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "白露",
+      "referenceInstant": "1984-09-07T11:09:49.418Z",
+      "actualInstant": "1984-09-07T19:31:21.874Z",
+      "deltaSeconds": 30092.456,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "寒露",
+      "referenceInstant": "1984-10-08T02:42:35.710Z",
+      "actualInstant": "1984-10-08T10:28:21.874Z",
+      "deltaSeconds": 27946.164,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "立冬",
+      "referenceInstant": "1984-11-07T05:45:32.627Z",
+      "actualInstant": "1984-11-07T12:56:21.874Z",
+      "deltaSeconds": 25849.247,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 1984,
+      "term": "大雪",
+      "referenceInstant": "1984-12-06T22:28:02.650Z",
+      "actualInstant": "1984-12-07T05:13:21.874Z",
+      "deltaSeconds": 24319.224,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "小寒",
+      "referenceInstant": "2000-01-06T01:00:40.922Z",
+      "actualInstant": "2000-01-06T07:21:37.470Z",
+      "deltaSeconds": 22856.548,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "立春",
+      "referenceInstant": "2000-02-04T12:40:22.879Z",
+      "actualInstant": "2000-02-04T19:08:37.470Z",
+      "deltaSeconds": 23294.591,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "驚蟄",
+      "referenceInstant": "2000-03-05T06:42:39.517Z",
+      "actualInstant": "2000-03-05T13:38:37.470Z",
+      "deltaSeconds": 24957.953,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "清明",
+      "referenceInstant": "2000-04-04T11:31:58.602Z",
+      "actualInstant": "2000-04-04T19:08:37.470Z",
+      "deltaSeconds": 27398.868,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "立夏",
+      "referenceInstant": "2000-05-05T04:50:09.805Z",
+      "actualInstant": "2000-05-05T13:10:37.470Z",
+      "deltaSeconds": 30027.665,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "芒種",
+      "referenceInstant": "2000-06-05T08:58:33.652Z",
+      "actualInstant": "2000-06-05T17:53:37.470Z",
+      "deltaSeconds": 32103.818,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "小暑",
+      "referenceInstant": "2000-07-06T19:13:55.882Z",
+      "actualInstant": "2000-07-07T04:24:37.470Z",
+      "deltaSeconds": 33041.588,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "立秋",
+      "referenceInstant": "2000-08-07T05:02:58.296Z",
+      "actualInstant": "2000-08-07T14:04:37.470Z",
+      "deltaSeconds": 32499.174,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "白露",
+      "referenceInstant": "2000-09-07T07:59:08.613Z",
+      "actualInstant": "2000-09-07T16:31:37.470Z",
+      "deltaSeconds": 30748.857,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "寒露",
+      "referenceInstant": "2000-10-07T23:38:11.564Z",
+      "actualInstant": "2000-10-08T07:28:37.470Z",
+      "deltaSeconds": 28225.906,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "立冬",
+      "referenceInstant": "2000-11-07T02:48:02.838Z",
+      "actualInstant": "2000-11-07T09:56:37.470Z",
+      "deltaSeconds": 25714.632,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2000,
+      "term": "大雪",
+      "referenceInstant": "2000-12-06T19:37:01.849Z",
+      "actualInstant": "2000-12-07T02:13:37.470Z",
+      "deltaSeconds": 23795.621,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "小寒",
+      "referenceInstant": "2026-01-05T08:23:09.281Z",
+      "actualInstant": "2026-01-05T14:29:32.812Z",
+      "deltaSeconds": 21983.531,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "立春",
+      "referenceInstant": "2026-02-03T20:02:08.061Z",
+      "actualInstant": "2026-02-04T02:16:32.812Z",
+      "deltaSeconds": 22464.751,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "驚蟄",
+      "referenceInstant": "2026-03-05T13:58:59.879Z",
+      "actualInstant": "2026-03-05T20:46:32.812Z",
+      "deltaSeconds": 24452.933,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "清明",
+      "referenceInstant": "2026-04-04T18:40:00.068Z",
+      "actualInstant": "2026-04-05T02:16:32.812Z",
+      "deltaSeconds": 27392.744,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "立夏",
+      "referenceInstant": "2026-05-05T11:48:44.057Z",
+      "actualInstant": "2026-05-05T20:18:32.812Z",
+      "deltaSeconds": 30588.755,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "芒種",
+      "referenceInstant": "2026-06-05T15:48:22.095Z",
+      "actualInstant": "2026-06-06T01:01:32.812Z",
+      "deltaSeconds": 33190.717,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "小暑",
+      "referenceInstant": "2026-07-07T01:56:57.910Z",
+      "actualInstant": "2026-07-07T11:32:32.812Z",
+      "deltaSeconds": 34534.902,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "立秋",
+      "referenceInstant": "2026-08-07T11:42:44.825Z",
+      "actualInstant": "2026-08-07T21:12:32.812Z",
+      "deltaSeconds": 34187.987,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "白露",
+      "referenceInstant": "2026-09-07T14:41:17.370Z",
+      "actualInstant": "2026-09-07T23:39:32.812Z",
+      "deltaSeconds": 32295.442,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "寒露",
+      "referenceInstant": "2026-10-08T06:29:18.243Z",
+      "actualInstant": "2026-10-08T14:36:32.812Z",
+      "deltaSeconds": 29234.569,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "立冬",
+      "referenceInstant": "2026-11-07T09:52:04.805Z",
+      "actualInstant": "2026-11-07T17:04:32.812Z",
+      "deltaSeconds": 25948.007,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2026,
+      "term": "大雪",
+      "referenceInstant": "2026-12-07T02:52:32.432Z",
+      "actualInstant": "2026-12-07T09:21:32.812Z",
+      "deltaSeconds": 23340.38,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "小寒",
+      "referenceInstant": "2050-01-05T04:07:55.898Z",
+      "actualInstant": "2050-01-05T09:59:56.205Z",
+      "deltaSeconds": 21120.307,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "立春",
+      "referenceInstant": "2050-02-03T15:43:49.511Z",
+      "actualInstant": "2050-02-03T21:46:56.205Z",
+      "deltaSeconds": 21786.694,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "驚蟄",
+      "referenceInstant": "2050-03-05T09:32:45.287Z",
+      "actualInstant": "2050-03-05T16:16:56.205Z",
+      "deltaSeconds": 24250.918,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "清明",
+      "referenceInstant": "2050-04-04T14:03:17.082Z",
+      "actualInstant": "2050-04-04T21:46:56.205Z",
+      "deltaSeconds": 27819.123,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "立夏",
+      "referenceInstant": "2050-05-05T07:02:01.970Z",
+      "actualInstant": "2050-05-05T15:48:56.205Z",
+      "deltaSeconds": 31614.235,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "芒種",
+      "referenceInstant": "2050-06-05T10:54:54.056Z",
+      "actualInstant": "2050-06-05T20:31:56.205Z",
+      "deltaSeconds": 34622.149,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "小暑",
+      "referenceInstant": "2050-07-06T21:01:57.297Z",
+      "actualInstant": "2050-07-07T07:02:56.205Z",
+      "deltaSeconds": 36058.908,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "立秋",
+      "referenceInstant": "2050-08-07T06:52:33.335Z",
+      "actualInstant": "2050-08-07T16:42:56.205Z",
+      "deltaSeconds": 35422.87,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "白露",
+      "referenceInstant": "2050-09-07T10:00:43.074Z",
+      "actualInstant": "2050-09-07T19:09:56.205Z",
+      "deltaSeconds": 32953.131,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "寒露",
+      "referenceInstant": "2050-10-08T02:00:13.861Z",
+      "actualInstant": "2050-10-08T10:06:56.205Z",
+      "deltaSeconds": 29202.344,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "立冬",
+      "referenceInstant": "2050-11-07T05:33:44.483Z",
+      "actualInstant": "2050-11-07T12:34:56.205Z",
+      "deltaSeconds": 25271.722,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2050,
+      "term": "大雪",
+      "referenceInstant": "2050-12-06T22:41:51.239Z",
+      "actualInstant": "2050-12-07T04:51:56.205Z",
+      "deltaSeconds": 22204.966,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "小寒",
+      "referenceInstant": "2100-01-05T07:30:49.474Z",
+      "actualInstant": "2100-01-05T12:38:14.940Z",
+      "deltaSeconds": 18445.466,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "立春",
+      "referenceInstant": "2100-02-03T19:01:49.191Z",
+      "actualInstant": "2100-02-04T00:25:14.940Z",
+      "deltaSeconds": 19405.749,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "驚蟄",
+      "referenceInstant": "2100-03-05T12:36:05.657Z",
+      "actualInstant": "2100-03-05T18:55:14.940Z",
+      "deltaSeconds": 22749.283,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "清明",
+      "referenceInstant": "2100-04-04T16:45:22.156Z",
+      "actualInstant": "2100-04-05T00:25:14.940Z",
+      "deltaSeconds": 27592.784,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "立夏",
+      "referenceInstant": "2100-05-05T09:22:30.334Z",
+      "actualInstant": "2100-05-05T18:27:14.940Z",
+      "deltaSeconds": 32684.606,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "芒種",
+      "referenceInstant": "2100-06-05T12:59:41.606Z",
+      "actualInstant": "2100-06-05T23:10:14.940Z",
+      "deltaSeconds": 36633.334,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "小暑",
+      "referenceInstant": "2100-07-06T23:00:36.902Z",
+      "actualInstant": "2100-07-07T09:41:14.940Z",
+      "deltaSeconds": 38438.038,
+      "boundaryMismatch": true,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "立秋",
+      "referenceInstant": "2100-08-07T08:55:38.887Z",
+      "actualInstant": "2100-08-07T19:21:14.940Z",
+      "deltaSeconds": 37536.053,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "白露",
+      "referenceInstant": "2100-09-07T12:16:51.670Z",
+      "actualInstant": "2100-09-07T21:48:14.940Z",
+      "deltaSeconds": 34283.27,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "寒露",
+      "referenceInstant": "2100-10-08T04:32:46.221Z",
+      "actualInstant": "2100-10-08T12:45:14.940Z",
+      "deltaSeconds": 29548.719,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "立冬",
+      "referenceInstant": "2100-11-07T08:21:39.210Z",
+      "actualInstant": "2100-11-07T15:13:14.940Z",
+      "deltaSeconds": 24695.73,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "current-1900-minute",
+      "year": 2100,
+      "term": "大雪",
+      "referenceInstant": "2100-12-07T01:41:41.156Z",
+      "actualInstant": "2100-12-07T07:30:14.940Z",
+      "deltaSeconds": 20913.784,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "小寒",
+      "referenceInstant": "1901-01-05T23:53:21.613Z",
+      "actualInstant": "1901-01-05T23:53:23.000Z",
+      "deltaSeconds": 1.387,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "立春",
+      "referenceInstant": "1901-02-04T11:39:50.078Z",
+      "actualInstant": "1901-02-04T11:39:52.000Z",
+      "deltaSeconds": 1.922,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "驚蟄",
+      "referenceInstant": "1901-03-06T06:10:50.430Z",
+      "actualInstant": "1901-03-06T06:10:53.000Z",
+      "deltaSeconds": 2.57,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "清明",
+      "referenceInstant": "1901-04-05T11:44:19.201Z",
+      "actualInstant": "1901-04-05T11:44:21.000Z",
+      "deltaSeconds": 1.799,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "立夏",
+      "referenceInstant": "1901-05-06T05:50:22.471Z",
+      "actualInstant": "1901-05-06T05:50:24.000Z",
+      "deltaSeconds": 1.529,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "芒種",
+      "referenceInstant": "1901-06-06T10:36:26.706Z",
+      "actualInstant": "1901-06-06T10:36:27.000Z",
+      "deltaSeconds": 0.294,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "小暑",
+      "referenceInstant": "1901-07-07T21:07:34.262Z",
+      "actualInstant": "1901-07-07T21:07:34.000Z",
+      "deltaSeconds": -0.262,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "立秋",
+      "referenceInstant": "1901-08-08T06:46:05.840Z",
+      "actualInstant": "1901-08-08T06:46:06.000Z",
+      "deltaSeconds": 0.16,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "白露",
+      "referenceInstant": "1901-09-08T09:10:14.298Z",
+      "actualInstant": "1901-09-08T09:10:15.000Z",
+      "deltaSeconds": 0.702,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "寒露",
+      "referenceInstant": "1901-10-09T00:06:27.376Z",
+      "actualInstant": "1901-10-09T00:06:28.000Z",
+      "deltaSeconds": 0.624,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "立冬",
+      "referenceInstant": "1901-11-08T02:34:28.596Z",
+      "actualInstant": "1901-11-08T02:34:29.000Z",
+      "deltaSeconds": 0.404,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1901,
+      "term": "大雪",
+      "referenceInstant": "1901-12-07T18:52:36.044Z",
+      "actualInstant": "1901-12-07T18:52:37.000Z",
+      "deltaSeconds": 0.956,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "小寒",
+      "referenceInstant": "1950-01-05T21:38:42.501Z",
+      "actualInstant": "1950-01-05T21:38:43.000Z",
+      "deltaSeconds": 0.499,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "立春",
+      "referenceInstant": "1950-02-04T09:20:45.095Z",
+      "actualInstant": "1950-02-04T09:20:46.000Z",
+      "deltaSeconds": 0.905,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "驚蟄",
+      "referenceInstant": "1950-03-06T03:35:25.962Z",
+      "actualInstant": "1950-03-06T03:35:26.000Z",
+      "deltaSeconds": 0.038,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "清明",
+      "referenceInstant": "1950-04-05T08:44:26.658Z",
+      "actualInstant": "1950-04-05T08:44:27.000Z",
+      "deltaSeconds": 0.342,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "立夏",
+      "referenceInstant": "1950-05-06T02:24:39.382Z",
+      "actualInstant": "1950-05-06T02:24:41.000Z",
+      "deltaSeconds": 1.618,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "芒種",
+      "referenceInstant": "1950-06-06T06:50:58.485Z",
+      "actualInstant": "1950-06-06T06:51:00.000Z",
+      "deltaSeconds": 1.515,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "小暑",
+      "referenceInstant": "1950-07-07T17:13:16.771Z",
+      "actualInstant": "1950-07-07T17:13:17.000Z",
+      "deltaSeconds": 0.229,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "立秋",
+      "referenceInstant": "1950-08-08T02:55:11.727Z",
+      "actualInstant": "1950-08-08T02:55:11.000Z",
+      "deltaSeconds": -0.727,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "白露",
+      "referenceInstant": "1950-09-08T05:33:40.105Z",
+      "actualInstant": "1950-09-08T05:33:39.000Z",
+      "deltaSeconds": -1.105,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "寒露",
+      "referenceInstant": "1950-10-08T20:51:38.946Z",
+      "actualInstant": "1950-10-08T20:51:39.000Z",
+      "deltaSeconds": 0.054,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "立冬",
+      "referenceInstant": "1950-11-07T23:43:42.750Z",
+      "actualInstant": "1950-11-07T23:43:43.000Z",
+      "deltaSeconds": 0.25,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1950,
+      "term": "大雪",
+      "referenceInstant": "1950-12-07T16:21:39.811Z",
+      "actualInstant": "1950-12-07T16:21:40.000Z",
+      "deltaSeconds": 0.189,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "小寒",
+      "referenceInstant": "1984-01-06T03:40:51.515Z",
+      "actualInstant": "1984-01-06T03:40:51.000Z",
+      "deltaSeconds": -0.515,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "立春",
+      "referenceInstant": "1984-02-04T15:18:44.697Z",
+      "actualInstant": "1984-02-04T15:18:44.000Z",
+      "deltaSeconds": -0.697,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "驚蟄",
+      "referenceInstant": "1984-03-05T09:24:38.843Z",
+      "actualInstant": "1984-03-05T09:24:39.000Z",
+      "deltaSeconds": 0.157,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "清明",
+      "referenceInstant": "1984-04-04T14:22:19.266Z",
+      "actualInstant": "1984-04-04T14:22:20.000Z",
+      "deltaSeconds": 0.734,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "立夏",
+      "referenceInstant": "1984-05-05T07:50:56.885Z",
+      "actualInstant": "1984-05-05T07:50:57.000Z",
+      "deltaSeconds": 0.115,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "芒種",
+      "referenceInstant": "1984-06-05T12:08:36.884Z",
+      "actualInstant": "1984-06-05T12:08:37.000Z",
+      "deltaSeconds": 0.116,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "小暑",
+      "referenceInstant": "1984-07-06T22:29:06.590Z",
+      "actualInstant": "1984-07-06T22:29:06.000Z",
+      "deltaSeconds": -0.59,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "立秋",
+      "referenceInstant": "1984-08-07T08:17:52.627Z",
+      "actualInstant": "1984-08-07T08:17:53.000Z",
+      "deltaSeconds": 0.373,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "白露",
+      "referenceInstant": "1984-09-07T11:09:49.418Z",
+      "actualInstant": "1984-09-07T11:09:50.000Z",
+      "deltaSeconds": 0.582,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "寒露",
+      "referenceInstant": "1984-10-08T02:42:35.710Z",
+      "actualInstant": "1984-10-08T02:42:35.000Z",
+      "deltaSeconds": -0.71,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "立冬",
+      "referenceInstant": "1984-11-07T05:45:32.627Z",
+      "actualInstant": "1984-11-07T05:45:32.000Z",
+      "deltaSeconds": -0.627,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 1984,
+      "term": "大雪",
+      "referenceInstant": "1984-12-06T22:28:02.650Z",
+      "actualInstant": "1984-12-06T22:28:03.000Z",
+      "deltaSeconds": 0.35,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "小寒",
+      "referenceInstant": "2000-01-06T01:00:40.922Z",
+      "actualInstant": "2000-01-06T01:00:42.000Z",
+      "deltaSeconds": 1.078,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "立春",
+      "referenceInstant": "2000-02-04T12:40:22.879Z",
+      "actualInstant": "2000-02-04T12:40:24.000Z",
+      "deltaSeconds": 1.121,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "驚蟄",
+      "referenceInstant": "2000-03-05T06:42:39.517Z",
+      "actualInstant": "2000-03-05T06:42:40.000Z",
+      "deltaSeconds": 0.483,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "清明",
+      "referenceInstant": "2000-04-04T11:31:58.602Z",
+      "actualInstant": "2000-04-04T11:31:58.000Z",
+      "deltaSeconds": -0.602,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "立夏",
+      "referenceInstant": "2000-05-05T04:50:09.805Z",
+      "actualInstant": "2000-05-05T04:50:10.000Z",
+      "deltaSeconds": 0.195,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "芒種",
+      "referenceInstant": "2000-06-05T08:58:33.652Z",
+      "actualInstant": "2000-06-05T08:58:34.000Z",
+      "deltaSeconds": 0.348,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "小暑",
+      "referenceInstant": "2000-07-06T19:13:55.882Z",
+      "actualInstant": "2000-07-06T19:13:56.000Z",
+      "deltaSeconds": 0.118,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "立秋",
+      "referenceInstant": "2000-08-07T05:02:58.296Z",
+      "actualInstant": "2000-08-07T05:02:59.000Z",
+      "deltaSeconds": 0.704,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "白露",
+      "referenceInstant": "2000-09-07T07:59:08.613Z",
+      "actualInstant": "2000-09-07T07:59:10.000Z",
+      "deltaSeconds": 1.387,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "寒露",
+      "referenceInstant": "2000-10-07T23:38:11.564Z",
+      "actualInstant": "2000-10-07T23:38:13.000Z",
+      "deltaSeconds": 1.436,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "立冬",
+      "referenceInstant": "2000-11-07T02:48:02.838Z",
+      "actualInstant": "2000-11-07T02:48:04.000Z",
+      "deltaSeconds": 1.162,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2000,
+      "term": "大雪",
+      "referenceInstant": "2000-12-06T19:37:01.849Z",
+      "actualInstant": "2000-12-06T19:37:02.000Z",
+      "deltaSeconds": 0.151,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "小寒",
+      "referenceInstant": "2026-01-05T08:23:09.281Z",
+      "actualInstant": "2026-01-05T08:23:10.000Z",
+      "deltaSeconds": 0.719,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "立春",
+      "referenceInstant": "2026-02-03T20:02:08.061Z",
+      "actualInstant": "2026-02-03T20:02:08.000Z",
+      "deltaSeconds": -0.061,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "驚蟄",
+      "referenceInstant": "2026-03-05T13:58:59.879Z",
+      "actualInstant": "2026-03-05T13:59:00.000Z",
+      "deltaSeconds": 0.121,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "清明",
+      "referenceInstant": "2026-04-04T18:40:00.068Z",
+      "actualInstant": "2026-04-04T18:40:00.000Z",
+      "deltaSeconds": -0.068,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "立夏",
+      "referenceInstant": "2026-05-05T11:48:44.057Z",
+      "actualInstant": "2026-05-05T11:48:44.000Z",
+      "deltaSeconds": -0.057,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "芒種",
+      "referenceInstant": "2026-06-05T15:48:22.095Z",
+      "actualInstant": "2026-06-05T15:48:21.000Z",
+      "deltaSeconds": -1.095,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "小暑",
+      "referenceInstant": "2026-07-07T01:56:57.910Z",
+      "actualInstant": "2026-07-07T01:56:57.000Z",
+      "deltaSeconds": -0.91,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "立秋",
+      "referenceInstant": "2026-08-07T11:42:44.825Z",
+      "actualInstant": "2026-08-07T11:42:43.000Z",
+      "deltaSeconds": -1.825,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "白露",
+      "referenceInstant": "2026-09-07T14:41:17.370Z",
+      "actualInstant": "2026-09-07T14:41:16.000Z",
+      "deltaSeconds": -1.37,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "寒露",
+      "referenceInstant": "2026-10-08T06:29:18.243Z",
+      "actualInstant": "2026-10-08T06:29:17.000Z",
+      "deltaSeconds": -1.243,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "立冬",
+      "referenceInstant": "2026-11-07T09:52:04.805Z",
+      "actualInstant": "2026-11-07T09:52:05.000Z",
+      "deltaSeconds": 0.195,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2026,
+      "term": "大雪",
+      "referenceInstant": "2026-12-07T02:52:32.432Z",
+      "actualInstant": "2026-12-07T02:52:32.000Z",
+      "deltaSeconds": -0.432,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "小寒",
+      "referenceInstant": "2050-01-05T04:07:55.898Z",
+      "actualInstant": "2050-01-05T04:08:00.000Z",
+      "deltaSeconds": 4.102,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "立春",
+      "referenceInstant": "2050-02-03T15:43:49.511Z",
+      "actualInstant": "2050-02-03T15:43:54.000Z",
+      "deltaSeconds": 4.489,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "驚蟄",
+      "referenceInstant": "2050-03-05T09:32:45.287Z",
+      "actualInstant": "2050-03-05T09:32:50.000Z",
+      "deltaSeconds": 4.713,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "清明",
+      "referenceInstant": "2050-04-04T14:03:17.082Z",
+      "actualInstant": "2050-04-04T14:03:21.000Z",
+      "deltaSeconds": 3.918,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "立夏",
+      "referenceInstant": "2050-05-05T07:02:01.970Z",
+      "actualInstant": "2050-05-05T07:02:06.000Z",
+      "deltaSeconds": 4.03,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "芒種",
+      "referenceInstant": "2050-06-05T10:54:54.056Z",
+      "actualInstant": "2050-06-05T10:54:57.000Z",
+      "deltaSeconds": 2.944,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "小暑",
+      "referenceInstant": "2050-07-06T21:01:57.297Z",
+      "actualInstant": "2050-07-06T21:02:00.000Z",
+      "deltaSeconds": 2.703,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "立秋",
+      "referenceInstant": "2050-08-07T06:52:33.335Z",
+      "actualInstant": "2050-08-07T06:52:37.000Z",
+      "deltaSeconds": 3.665,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "白露",
+      "referenceInstant": "2050-09-07T10:00:43.074Z",
+      "actualInstant": "2050-09-07T10:00:47.000Z",
+      "deltaSeconds": 3.926,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "寒露",
+      "referenceInstant": "2050-10-08T02:00:13.861Z",
+      "actualInstant": "2050-10-08T02:00:17.000Z",
+      "deltaSeconds": 3.139,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "立冬",
+      "referenceInstant": "2050-11-07T05:33:44.483Z",
+      "actualInstant": "2050-11-07T05:33:47.000Z",
+      "deltaSeconds": 2.517,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2050,
+      "term": "大雪",
+      "referenceInstant": "2050-12-06T22:41:51.239Z",
+      "actualInstant": "2050-12-06T22:41:54.000Z",
+      "deltaSeconds": 2.761,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "小寒",
+      "referenceInstant": "2100-01-05T07:30:49.474Z",
+      "actualInstant": "2100-01-05T07:29:16.000Z",
+      "deltaSeconds": -93.474,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "立春",
+      "referenceInstant": "2100-02-03T19:01:49.191Z",
+      "actualInstant": "2100-02-03T19:00:17.000Z",
+      "deltaSeconds": -92.191,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "驚蟄",
+      "referenceInstant": "2100-03-05T12:36:05.657Z",
+      "actualInstant": "2100-03-05T12:34:33.000Z",
+      "deltaSeconds": -92.657,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "清明",
+      "referenceInstant": "2100-04-04T16:45:22.156Z",
+      "actualInstant": "2100-04-04T16:43:48.000Z",
+      "deltaSeconds": -94.156,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "立夏",
+      "referenceInstant": "2100-05-05T09:22:30.334Z",
+      "actualInstant": "2100-05-05T09:20:56.000Z",
+      "deltaSeconds": -94.334,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "芒種",
+      "referenceInstant": "2100-06-05T12:59:41.606Z",
+      "actualInstant": "2100-06-05T12:58:07.000Z",
+      "deltaSeconds": -94.606,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "小暑",
+      "referenceInstant": "2100-07-06T23:00:36.902Z",
+      "actualInstant": "2100-07-06T22:59:02.000Z",
+      "deltaSeconds": -94.902,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "立秋",
+      "referenceInstant": "2100-08-07T08:55:38.887Z",
+      "actualInstant": "2100-08-07T08:54:05.000Z",
+      "deltaSeconds": -93.887,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "白露",
+      "referenceInstant": "2100-09-07T12:16:51.670Z",
+      "actualInstant": "2100-09-07T12:15:18.000Z",
+      "deltaSeconds": -93.67,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "寒露",
+      "referenceInstant": "2100-10-08T04:32:46.221Z",
+      "actualInstant": "2100-10-08T04:31:13.000Z",
+      "deltaSeconds": -93.221,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "立冬",
+      "referenceInstant": "2100-11-07T08:21:39.210Z",
+      "actualInstant": "2100-11-07T08:20:06.000Z",
+      "deltaSeconds": -93.21,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "lunar-javascript-1.7.7",
+      "year": 2100,
+      "term": "大雪",
+      "referenceInstant": "2100-12-07T01:41:41.156Z",
+      "actualInstant": "2100-12-07T01:40:07.000Z",
+      "deltaSeconds": -94.156,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "小寒",
+      "referenceInstant": "1901-01-05T23:53:21.613Z",
+      "actualInstant": "1901-01-05T23:53:26.524Z",
+      "deltaSeconds": 4.911,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "立春",
+      "referenceInstant": "1901-02-04T11:39:50.078Z",
+      "actualInstant": "1901-02-04T11:40:00.584Z",
+      "deltaSeconds": 10.506,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "驚蟄",
+      "referenceInstant": "1901-03-06T06:10:50.430Z",
+      "actualInstant": "1901-03-06T06:11:01.436Z",
+      "deltaSeconds": 11.006,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "清明",
+      "referenceInstant": "1901-04-05T11:44:19.201Z",
+      "actualInstant": "1901-04-05T11:44:26.391Z",
+      "deltaSeconds": 7.19,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "立夏",
+      "referenceInstant": "1901-05-06T05:50:22.471Z",
+      "actualInstant": "1901-05-06T05:50:20.703Z",
+      "deltaSeconds": -1.768,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "芒種",
+      "referenceInstant": "1901-06-06T10:36:26.706Z",
+      "actualInstant": "1901-06-06T10:36:16.295Z",
+      "deltaSeconds": -10.411,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "小暑",
+      "referenceInstant": "1901-07-07T21:07:34.262Z",
+      "actualInstant": "1901-07-07T21:07:24.912Z",
+      "deltaSeconds": -9.35,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "立秋",
+      "referenceInstant": "1901-08-08T06:46:05.840Z",
+      "actualInstant": "1901-08-08T06:46:01.218Z",
+      "deltaSeconds": -4.622,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "白露",
+      "referenceInstant": "1901-09-08T09:10:14.298Z",
+      "actualInstant": "1901-09-08T09:10:06.224Z",
+      "deltaSeconds": -8.074,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "寒露",
+      "referenceInstant": "1901-10-09T00:06:27.376Z",
+      "actualInstant": "1901-10-09T00:06:07.790Z",
+      "deltaSeconds": -19.586,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "立冬",
+      "referenceInstant": "1901-11-08T02:34:28.596Z",
+      "actualInstant": "1901-11-08T02:34:09.902Z",
+      "deltaSeconds": -18.694,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1901,
+      "term": "大雪",
+      "referenceInstant": "1901-12-07T18:52:36.044Z",
+      "actualInstant": "1901-12-07T18:52:33.550Z",
+      "deltaSeconds": -2.494,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "小寒",
+      "referenceInstant": "1950-01-05T21:38:42.501Z",
+      "actualInstant": "1950-01-05T21:39:07.014Z",
+      "deltaSeconds": 24.513,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "立春",
+      "referenceInstant": "1950-02-04T09:20:45.095Z",
+      "actualInstant": "1950-02-04T09:20:58.365Z",
+      "deltaSeconds": 13.27,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "驚蟄",
+      "referenceInstant": "1950-03-06T03:35:25.962Z",
+      "actualInstant": "1950-03-06T03:35:23.083Z",
+      "deltaSeconds": -2.879,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "清明",
+      "referenceInstant": "1950-04-05T08:44:26.658Z",
+      "actualInstant": "1950-04-05T08:44:28.103Z",
+      "deltaSeconds": 1.445,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "立夏",
+      "referenceInstant": "1950-05-06T02:24:39.382Z",
+      "actualInstant": "1950-05-06T02:24:53.536Z",
+      "deltaSeconds": 14.154,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "芒種",
+      "referenceInstant": "1950-06-06T06:50:58.485Z",
+      "actualInstant": "1950-06-06T06:51:08.579Z",
+      "deltaSeconds": 10.094,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "小暑",
+      "referenceInstant": "1950-07-07T17:13:16.771Z",
+      "actualInstant": "1950-07-07T17:13:14.425Z",
+      "deltaSeconds": -2.346,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "立秋",
+      "referenceInstant": "1950-08-08T02:55:11.727Z",
+      "actualInstant": "1950-08-08T02:55:09.789Z",
+      "deltaSeconds": -1.938,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "白露",
+      "referenceInstant": "1950-09-08T05:33:40.105Z",
+      "actualInstant": "1950-09-08T05:33:52.382Z",
+      "deltaSeconds": 12.277,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "寒露",
+      "referenceInstant": "1950-10-08T20:51:38.946Z",
+      "actualInstant": "1950-10-08T20:51:58.796Z",
+      "deltaSeconds": 19.85,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "立冬",
+      "referenceInstant": "1950-11-07T23:43:42.750Z",
+      "actualInstant": "1950-11-07T23:43:46.332Z",
+      "deltaSeconds": 3.582,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1950,
+      "term": "大雪",
+      "referenceInstant": "1950-12-07T16:21:39.811Z",
+      "actualInstant": "1950-12-07T16:21:24.347Z",
+      "deltaSeconds": -15.464,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "小寒",
+      "referenceInstant": "1984-01-06T03:40:51.515Z",
+      "actualInstant": "1984-01-06T03:41:04.667Z",
+      "deltaSeconds": 13.152,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "立春",
+      "referenceInstant": "1984-02-04T15:18:44.697Z",
+      "actualInstant": "1984-02-04T15:18:42.826Z",
+      "deltaSeconds": -1.871,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "驚蟄",
+      "referenceInstant": "1984-03-05T09:24:38.843Z",
+      "actualInstant": "1984-03-05T09:24:20.188Z",
+      "deltaSeconds": -18.655,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "清明",
+      "referenceInstant": "1984-04-04T14:22:19.266Z",
+      "actualInstant": "1984-04-04T14:21:49.917Z",
+      "deltaSeconds": -29.349,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "立夏",
+      "referenceInstant": "1984-05-05T07:50:56.885Z",
+      "actualInstant": "1984-05-05T07:50:31.488Z",
+      "deltaSeconds": -25.397,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "芒種",
+      "referenceInstant": "1984-06-05T12:08:36.884Z",
+      "actualInstant": "1984-06-05T12:08:29.111Z",
+      "deltaSeconds": -7.773,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "小暑",
+      "referenceInstant": "1984-07-06T22:29:06.590Z",
+      "actualInstant": "1984-07-06T22:29:11.557Z",
+      "deltaSeconds": 4.967,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "立秋",
+      "referenceInstant": "1984-08-07T08:17:52.627Z",
+      "actualInstant": "1984-08-07T08:18:01.844Z",
+      "deltaSeconds": 9.217,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "白露",
+      "referenceInstant": "1984-09-07T11:09:49.418Z",
+      "actualInstant": "1984-09-07T11:09:53.422Z",
+      "deltaSeconds": 4.004,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "寒露",
+      "referenceInstant": "1984-10-08T02:42:35.710Z",
+      "actualInstant": "1984-10-08T02:42:34.277Z",
+      "deltaSeconds": -1.433,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "立冬",
+      "referenceInstant": "1984-11-07T05:45:32.627Z",
+      "actualInstant": "1984-11-07T05:45:31.285Z",
+      "deltaSeconds": -1.342,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 1984,
+      "term": "大雪",
+      "referenceInstant": "1984-12-06T22:28:02.650Z",
+      "actualInstant": "1984-12-06T22:28:07.749Z",
+      "deltaSeconds": 5.099,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "小寒",
+      "referenceInstant": "2000-01-06T01:00:40.922Z",
+      "actualInstant": "2000-01-06T01:00:55.938Z",
+      "deltaSeconds": 15.016,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "立春",
+      "referenceInstant": "2000-02-04T12:40:22.879Z",
+      "actualInstant": "2000-02-04T12:40:18.090Z",
+      "deltaSeconds": -4.789,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "驚蟄",
+      "referenceInstant": "2000-03-05T06:42:39.517Z",
+      "actualInstant": "2000-03-05T06:42:26.331Z",
+      "deltaSeconds": -13.186,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "清明",
+      "referenceInstant": "2000-04-04T11:31:58.602Z",
+      "actualInstant": "2000-04-04T11:31:47.158Z",
+      "deltaSeconds": -11.444,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "立夏",
+      "referenceInstant": "2000-05-05T04:50:09.805Z",
+      "actualInstant": "2000-05-05T04:49:58.986Z",
+      "deltaSeconds": -10.819,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "芒種",
+      "referenceInstant": "2000-06-05T08:58:33.652Z",
+      "actualInstant": "2000-06-05T08:58:25.647Z",
+      "deltaSeconds": -8.005,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "小暑",
+      "referenceInstant": "2000-07-06T19:13:55.882Z",
+      "actualInstant": "2000-07-06T19:13:56.127Z",
+      "deltaSeconds": 0.245,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "立秋",
+      "referenceInstant": "2000-08-07T05:02:58.296Z",
+      "actualInstant": "2000-08-07T05:03:12.928Z",
+      "deltaSeconds": 14.632,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "白露",
+      "referenceInstant": "2000-09-07T07:59:08.613Z",
+      "actualInstant": "2000-09-07T07:59:29.080Z",
+      "deltaSeconds": 20.467,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "寒露",
+      "referenceInstant": "2000-10-07T23:38:11.564Z",
+      "actualInstant": "2000-10-07T23:38:26.706Z",
+      "deltaSeconds": 15.142,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "立冬",
+      "referenceInstant": "2000-11-07T02:48:02.838Z",
+      "actualInstant": "2000-11-07T02:48:15.845Z",
+      "deltaSeconds": 13.007,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2000,
+      "term": "大雪",
+      "referenceInstant": "2000-12-06T19:37:01.849Z",
+      "actualInstant": "2000-12-06T19:37:21.901Z",
+      "deltaSeconds": 20.052,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "小寒",
+      "referenceInstant": "2026-01-05T08:23:09.281Z",
+      "actualInstant": "2026-01-05T08:23:03.114Z",
+      "deltaSeconds": -6.167,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "立春",
+      "referenceInstant": "2026-02-03T20:02:08.061Z",
+      "actualInstant": "2026-02-03T20:01:54.541Z",
+      "deltaSeconds": -13.52,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "驚蟄",
+      "referenceInstant": "2026-03-05T13:58:59.879Z",
+      "actualInstant": "2026-03-05T13:58:43.971Z",
+      "deltaSeconds": -15.908,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "清明",
+      "referenceInstant": "2026-04-04T18:40:00.068Z",
+      "actualInstant": "2026-04-04T18:39:59.161Z",
+      "deltaSeconds": -0.907,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "立夏",
+      "referenceInstant": "2026-05-05T11:48:44.057Z",
+      "actualInstant": "2026-05-05T11:49:09.475Z",
+      "deltaSeconds": 25.418,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "芒種",
+      "referenceInstant": "2026-06-05T15:48:22.095Z",
+      "actualInstant": "2026-06-05T15:48:59.457Z",
+      "deltaSeconds": 37.362,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "小暑",
+      "referenceInstant": "2026-07-07T01:56:57.910Z",
+      "actualInstant": "2026-07-07T01:57:22.386Z",
+      "deltaSeconds": 24.476,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "立秋",
+      "referenceInstant": "2026-08-07T11:42:44.825Z",
+      "actualInstant": "2026-08-07T11:42:56.663Z",
+      "deltaSeconds": 11.838,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "白露",
+      "referenceInstant": "2026-09-07T14:41:17.370Z",
+      "actualInstant": "2026-09-07T14:41:44.296Z",
+      "deltaSeconds": 26.926,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "寒露",
+      "referenceInstant": "2026-10-08T06:29:18.243Z",
+      "actualInstant": "2026-10-08T06:29:58.055Z",
+      "deltaSeconds": 39.812,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "立冬",
+      "referenceInstant": "2026-11-07T09:52:04.805Z",
+      "actualInstant": "2026-11-07T09:52:33.362Z",
+      "deltaSeconds": 28.557,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2026,
+      "term": "大雪",
+      "referenceInstant": "2026-12-07T02:52:32.432Z",
+      "actualInstant": "2026-12-07T02:52:47.191Z",
+      "deltaSeconds": 14.759,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "小寒",
+      "referenceInstant": "2050-01-05T04:07:55.898Z",
+      "actualInstant": "2050-01-05T04:07:56.039Z",
+      "deltaSeconds": 0.141,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "立春",
+      "referenceInstant": "2050-02-03T15:43:49.511Z",
+      "actualInstant": "2050-02-03T15:43:53.393Z",
+      "deltaSeconds": 3.882,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "驚蟄",
+      "referenceInstant": "2050-03-05T09:32:45.287Z",
+      "actualInstant": "2050-03-05T09:32:46.111Z",
+      "deltaSeconds": 0.824,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "清明",
+      "referenceInstant": "2050-04-04T14:03:17.082Z",
+      "actualInstant": "2050-04-04T14:03:15.584Z",
+      "deltaSeconds": -1.498,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "立夏",
+      "referenceInstant": "2050-05-05T07:02:01.970Z",
+      "actualInstant": "2050-05-05T07:02:04.914Z",
+      "deltaSeconds": 2.944,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "芒種",
+      "referenceInstant": "2050-06-05T10:54:54.056Z",
+      "actualInstant": "2050-06-05T10:54:53.470Z",
+      "deltaSeconds": -0.586,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "小暑",
+      "referenceInstant": "2050-07-06T21:01:57.297Z",
+      "actualInstant": "2050-07-06T21:01:42.877Z",
+      "deltaSeconds": -14.42,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "立秋",
+      "referenceInstant": "2050-08-07T06:52:33.335Z",
+      "actualInstant": "2050-08-07T06:52:12.198Z",
+      "deltaSeconds": -21.137,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "白露",
+      "referenceInstant": "2050-09-07T10:00:43.074Z",
+      "actualInstant": "2050-09-07T10:00:37.056Z",
+      "deltaSeconds": -6.018,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "寒露",
+      "referenceInstant": "2050-10-08T02:00:13.861Z",
+      "actualInstant": "2050-10-08T02:00:10.507Z",
+      "deltaSeconds": -3.354,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "立冬",
+      "referenceInstant": "2050-11-07T05:33:44.483Z",
+      "actualInstant": "2050-11-07T05:33:22.144Z",
+      "deltaSeconds": -22.339,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2050,
+      "term": "大雪",
+      "referenceInstant": "2050-12-06T22:41:51.239Z",
+      "actualInstant": "2050-12-06T22:41:17.310Z",
+      "deltaSeconds": -33.929,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "小寒",
+      "referenceInstant": "2100-01-05T07:30:49.474Z",
+      "actualInstant": "2100-01-05T07:29:07.480Z",
+      "deltaSeconds": -101.994,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "立春",
+      "referenceInstant": "2100-02-03T19:01:49.191Z",
+      "actualInstant": "2100-02-03T18:59:51.089Z",
+      "deltaSeconds": -118.102,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "驚蟄",
+      "referenceInstant": "2100-03-05T12:36:05.657Z",
+      "actualInstant": "2100-03-05T12:33:58.849Z",
+      "deltaSeconds": -126.808,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "清明",
+      "referenceInstant": "2100-04-04T16:45:22.156Z",
+      "actualInstant": "2100-04-04T16:43:23.314Z",
+      "deltaSeconds": -118.842,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "立夏",
+      "referenceInstant": "2100-05-05T09:22:30.334Z",
+      "actualInstant": "2100-05-05T09:20:35.045Z",
+      "deltaSeconds": -115.289,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "芒種",
+      "referenceInstant": "2100-06-05T12:59:41.606Z",
+      "actualInstant": "2100-06-05T12:57:37.826Z",
+      "deltaSeconds": -123.78,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "小暑",
+      "referenceInstant": "2100-07-06T23:00:36.902Z",
+      "actualInstant": "2100-07-06T22:58:35.686Z",
+      "deltaSeconds": -121.216,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "立秋",
+      "referenceInstant": "2100-08-07T08:55:38.887Z",
+      "actualInstant": "2100-08-07T08:53:47.648Z",
+      "deltaSeconds": -111.239,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "白露",
+      "referenceInstant": "2100-09-07T12:16:51.670Z",
+      "actualInstant": "2100-09-07T12:15:02.671Z",
+      "deltaSeconds": -108.999,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "寒露",
+      "referenceInstant": "2100-10-08T04:32:46.221Z",
+      "actualInstant": "2100-10-08T04:31:00.792Z",
+      "deltaSeconds": -105.429,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "立冬",
+      "referenceInstant": "2100-11-07T08:21:39.210Z",
+      "actualInstant": "2100-11-07T08:20:00.909Z",
+      "deltaSeconds": -98.301,
+      "boundaryMismatch": false,
+      "error": null
+    },
+    {
+      "provider": "astronomy-engine-2.1.19",
+      "year": 2100,
+      "term": "大雪",
+      "referenceInstant": "2100-12-07T01:41:41.156Z",
+      "actualInstant": "2100-12-07T01:40:10.049Z",
+      "deltaSeconds": -91.107,
+      "boundaryMismatch": false,
+      "error": null
+    }
+  ]
+}

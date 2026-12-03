@@ -1,0 +1,42 @@
+{
+  "name": "RUNE-S2-CLOSURE-20261027-OPAQUE-V1",
+  "status": "ACTIVE_USER_APPROVED",
+  "date": "2026-10-27 Asia/Shanghai",
+  "freezeStatus": "RUNE STASH S2 — ACCEPTED / FROZEN WITH DOCUMENTED LIMITATIONS",
+  "userApproval": "Explicit approval in current user message: visual, named baseline, three NOT TESTED limitations and final freeze independently approved.",
+  "sourceHashes": {
+    "src/utils/markdown.ts": "5103a6d9f33f550ec11d35a3bfebf2bee303e7c6f703b4eaa3a4dc4c46084e91",
+    "src/utils/inspirationStorage.ts": "7d2cfc115a08590879d410a94c5464d74b46f286c8c458a971e83d9dca79022a",
+    "src/pages/RuneStashPage.css": "f0b7c62650e8f7d4cea56a6f596cee890e5d254106992831c1c6a34ba0880066",
+    "src/pages/RuneStashPage.tsx": "4b4c788e761a36fd3f2fb6a89e35e81fdebf5c7e3c9b243658fc8d7342995c3a",
+    "src/components/stash/PromptMarkdownEditor.css": "e426e255e119ec89645e890a0dddce8ce53e75553243892da04965aa51e5a109",
+    "src/components/stash/PromptMarkdownEditor.tsx": "efc431f8edf6503530517a1ae3baef1c72b472c98eb4dd4bef960699bea2db1a",
+    "src/components/stash/PromptLibrary.css": "66353254a82e740f7ca144a19be752387968a4f46918fa19a96e047f80238e6a",
+    "src/components/stash/PromptLibrary.tsx": "c31303784fdb6385089bff88227e40110b3844452ea0387b5c67913b21d9bcb8",
+    "src/features/stash/useRuneStashUiStore.ts": "e5fb3561536726f22d005ebdb1aa24d3571c181accfd9d4d05a5805b88821b69",
+    "src/features/stash/promptFormatting.ts": "11605cf11a30b9c0abf80f43b308b63054d5bf806369260a692823953838d5e8",
+    "src/features/stash/useRuneStashStore.ts": "6f978641fd717383f7ceee8cdbc1a301318c41b4e3cd060909332293d022655c"
+  },
+  "evidenceIndex": "docs/reports/evidence/rune-stash-s2-editor-opacity-fix-20261027T114002/INDEX.md",
+  "evidenceIndexSha256": "20176ffbd8f166b606e8b6f38d442b6fcd27dac9bd189dcdebc0539536a486ba",
+  "evidenceEntriesVerified": 315,
+  "historicalMismatchCount": 24,
+  "historicalRecovered": false,
+  "historicalMismatchPass": false,
+  "historicalRecordsPreserved": [
+    "docs/reports/evidence/rune-stash-s1-final-closure/INDEX.md",
+    "docs/reports/evidence/rune-stash-s1.2-visual-generation/INDEX.md",
+    "docs/reports/evidence/rune-stash-s2-final-acceptance-gate/historical-evidence-audit.json"
+  ],
+  "acceptedLimitations": {
+    "physicalChineseIME": "NOT TESTED / ACCEPTED LIMITATION",
+    "physicalJapaneseIME": "NOT TESTED / ACCEPTED LIMITATION",
+    "iPhoneVirtualKeyboard": "NOT TESTED / ACCEPTED LIMITATION",
+    "historicalEvidence": "24 SHA-256 mismatches preserved; not recovered and not PASS; approved new named S2 baseline"
+  },
+  "releaseRequirement": "Physical verification of each relevant platform/input method is mandatory before formal release and claims of support.",
+  "scopeExclusions": [
+    "CursorLibrary.tsx/.css are permitted Cursor G1 presentation files; not S2 Frozen Production.",
+    "New Cursor Gallery detail presentation is G1 only."
+  ]
+}

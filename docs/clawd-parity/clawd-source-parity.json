@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "reference": {
+    "repository": "https://github.com/rullerzhou-afk/clawd-on-desk",
+    "commit": "bca6a8d3f275df25d620367651502c6817a0c13b",
+    "packageVersion": "0.15.0",
+    "license": "AGPL-3.0-only"
+  },
+  "priority": ["error", "notification", "sweeping", "attention", "carrying|juggling", "working", "thinking", "idle|roam", "sleeping"],
+  "timingsMs": {
+    "clickWindow": 400,
+    "miniPeek": 200,
+    "miniJump": 350,
+    "miniEnterFallback": 3200,
+    "assetLoadFallback": 3000,
+    "mouseIdle": 20000,
+    "mouseSleep": 60000,
+    "deepSleep": 600000,
+    "yawn": 3000,
+    "wake": 1500
+  },
+  "mini": {"snapTolerancePx": 30, "peekOffsetPx": 25, "offsetRatio": 0.486, "crabwalkPxPerMs": 0.12},
+  "click": {"dragThresholdPx": 3, "doubleThreshold": 2, "flailThreshold": 4, "annoyedProbability": 0.5},
+  "eyeTracking": {"states": ["idle", "dozing", "mini-idle"], "maxOffset": 3, "bodyScale": 0.33, "shadowStretch": 0.15, "shadowShift": 0.3},
+  "lunartide": {"activeHost": "CompanionPetHost", "planner": "idleBehaviorPlanner", "collisionOwner": "PetSafeRegionResolver", "productionModified": false},
+  "ambiguities": ["PostCompact prose mapping differs from current hook", "character SVG provenance is not individually stated in NOTICE", "theme omits collapseDuration"]
+}
