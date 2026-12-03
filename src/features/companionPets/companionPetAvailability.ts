@@ -9,6 +9,9 @@ export interface CompanionPetAvailabilityPolicy {
 
 export function availableCompanionPetPackIds(policy: CompanionPetAvailabilityPolicy): readonly CompanionPetPackId[] {
   return (Object.keys(COMPANION_PET_PACKS) as CompanionPetPackId[]).filter((id) => {
+    // Logos is retained for persistence recovery and source audit, but is no
+    // longer an active product option in any release channel.
+    if (id === 'logos') return false;
     const pack = COMPANION_PET_PACKS[id];
     if (pack.availability === 'unavailable') return false;
     if (policy.channel === 'local') return true;
@@ -24,7 +27,6 @@ export function resolveAvailableCompanionPetPackId(packId: unknown, policy: Comp
 
 export const ACTIVE_COMPANION_AVAILABILITY_POLICY: CompanionPetAvailabilityPolicy = {
   channel: import.meta.env.DEV || import.meta.env.VITE_COMPANION_RELEASE_CHANNEL === 'local' ? 'local' : 'public',
-  publicApprovals: { logos: import.meta.env.VITE_LOGOS_PUBLIC_APPROVED === 'true' },
 };
 
 export const AVAILABLE_COMPANION_PET_PACK_IDS = availableCompanionPetPackIds(ACTIVE_COMPANION_AVAILABILITY_POLICY);

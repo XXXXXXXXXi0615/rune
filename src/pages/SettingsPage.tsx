@@ -1,16 +1,16 @@
+import { TerminalSettings } from '@/components/tidewatch/TerminalSettings';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { SettingsPageHeader } from '@/components/settings/SettingsNavigation';
+import { SettingsPageHeader, getSettingsParentRoute } from '@/components/settings/SettingsNavigation';
+import { SettingsAccordionGroup } from '@/components/settings/SettingsAccordion';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { MobileShellOverlay } from '@/components/layout/MobileShellOverlay';
+import { useGlobalOverlaysReady } from '@/components/layout/BootOverlayCoordinator';
 import { useAppStore } from '@/store/useAppStore';
 import { t, getLanguage } from '@/i18n';
 import { TypographySettingsPage } from '@/components/settings/TypographySettingsPage';
-import {
-  SettingsModelsPanel,
-  SettingsProvidersPanel,
-  SettingsUsagePanel,
-} from '@/components/settings/SettingsAiPanels';
+import { SettingsUsagePanel } from '@/components/settings/SettingsAiPanels';
+import { SettingsAiConnectionPage } from '@/components/settings/SettingsAiConnectionPage';
 import {
   SettingsDataExportPanel,
   SettingsDataImportPanel,
@@ -23,7 +23,8 @@ import { AppearanceSettingsPage } from '@/components/settings/AppearanceSettings
 import { HomeClockSettingsPanel } from '@/components/settings/HomeClockSettingsPanel';
 import { CalendarHolidaySettingsPanel } from '@/components/settings/CalendarHolidaySettingsPanel';
 import { AgentCapabilitiesSettings } from '@/pages/settings/AgentCapabilitiesSettings';
-import { SETTINGS_GROUPS, resolveLegacySettingsRoute } from '@/features/settings/settingsRegistry';
+import { SETTINGS_GROUPS, SETTINGS_COMPATIBILITY_ROWS, STASH_TOOLS_GROUP_KEY, getSettingsCategoryRoute, resolveLegacySettingsRoute } from '@/features/settings/settingsRegistry';
+import { SettingsStashWorkspace, readStashCategory } from '@/pages/RuneStashPage';
 import { MemoryWorldPage } from '@/components/settings/MemoryWorldPage';
 import { SharedIdentityEditor } from '@/components/identity/SharedIdentityEditor';
 import { CompanionDisplaySettings } from '@/components/settings/CompanionDisplaySettings';
@@ -82,8 +83,8 @@ function SettingsDetailPanel({ route }: { route: string }) {
   const navigate = useNavigate();
 
   switch (route) {
-    case '/settings/us/user': return <SharedIdentityEditor mode="user" isOpen onClose={() => navigate('/settings')} />;
-    case '/settings/us/rune': return <SharedIdentityEditor mode="rune" isOpen onClose={() => navigate('/settings')} />;
+    case '/settings/us/user': return <SharedIdentityEditor mode="user" isOpen onClose={() => navigate(getSettingsParentRoute(route))} />;
+    case '/settings/us/rune': return <SharedIdentityEditor mode="rune" isOpen onClose={() => navigate(getSettingsParentRoute(route))} />;
     case '/settings/appearance/fonts': return <TypographySettingsPage />;
     case '/settings/appearance/wallpaper':
     case '/settings/appearance/colors':
@@ -97,10 +98,12 @@ function SettingsDetailPanel({ route }: { route: string }) {
     case '/settings/desktop-pet/agent':
       return <Navigate to="/settings" replace />;
     case '/settings/lunaris/memory':
-      return <MemoryWorldPage isOpen onClose={() => navigate('/settings')} />;
+      return <MemoryWorldPage isOpen onClose={() => navigate(getSettingsParentRoute(route))} />;
     case '/settings/privacy/agent-capabilities': return <AgentCapabilitiesSettings />;
-    case '/settings/advanced/providers': return <SettingsProvidersPanel />;
-    case '/settings/advanced/models': return <SettingsModelsPanel />;
+    case '/settings/chat/ai-connection':
+    case '/settings/advanced/providers':
+    case '/settings/advanced/models': return <SettingsAiConnectionPage />;
+    case '/settings/advanced/terminal': return <TerminalSettings />;
     case '/settings/advanced/usage': return <SettingsUsagePanel />;
     case '/settings/advanced/mcp':
       return <McpConnectionsPanel />;
@@ -176,12 +179,36 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const lockAuth = useAppStore((state) => state.lockAuth);
   const [exitRuneOpen, setExitRuneOpen] = useState(false);
+  const settingsScroll = useRef<HTMLDivElement>(null);
+  const stashCategory = readStashCategory(location.state, location.search);
+  const category = SETTINGS_GROUPS.find(group => getSettingsCategoryRoute(group.key) === location.pathname);
+  const hashGroupKey = useMemo(() => {
+    const hash = location.hash.replace('#', '');
+    return hash === STASH_TOOLS_GROUP_KEY || SETTINGS_GROUPS.some(group => group.key === hash) ? hash : null;
+  }, [location.hash]);
+  const routeGroupKey = category?.key ?? hashGroupKey;
+  // Categories and #group deep links open one group; a manual toggle is bound to
+  // the route it was made on, so navigation follows the route again without an effect.
+  const [manualOpen, setManualOpen] = useState<{ route: string | null; group: string | null } | null>(null);
+  const openGroupKey = manualOpen && manualOpen.route === routeGroupKey ? manualOpen.group : routeGroupKey;
+
+  // Cold deep links mount while #root is still inert behind the boot splash;
+  // wait for the canonical overlay signal before moving focus.
+  const overlaysReady = useGlobalOverlaysReady();
+  useEffect(() => {
+    if (!routeGroupKey || !overlaysReady) return;
+    const group = document.querySelector<HTMLElement>(`[data-settings-accordion-group="${routeGroupKey}"]`);
+    const trigger = group?.querySelector<HTMLButtonElement>('.settings-acc-trigger');
+    if (!group || !trigger) return;
+    group.scrollIntoView({ block: 'nearest' });
+    trigger.focus({ preventScroll: true });
+  }, [routeGroupKey, overlaysReady]);
 
   const activeRoute = useMemo(() => {
     const appRoutes = SETTINGS_GROUPS.flatMap(g => g.rows.filter(r => r.route).map(r => r.route!));
-    const allRoutes = [...appRoutes, '/settings/appearance/accent', '/settings/appearance/typography'];
+    const allRoutes = [...appRoutes, ...SETTINGS_COMPATIBILITY_ROWS.map(row => row.route!), '/settings/appearance/accent', '/settings/appearance/typography'];
     const match = allRoutes.includes(location.pathname) ? location.pathname : null;
-    if (!match && location.pathname.startsWith('/settings/')) {
+    if (!match && !SETTINGS_GROUPS.some(group => getSettingsCategoryRoute(group.key) === location.pathname) && location.pathname.startsWith('/settings/')) {
       console.debug('[SettingsPage] unmatched settings route:', location.pathname, 'known:', allRoutes);
     }
     return match;
@@ -196,15 +223,23 @@ export function SettingsPage() {
   }, [location.pathname, navigate]);
 
   useEffect(() => {
-    if (!activeRoute) return;
+    if (!activeRoute && (stashCategory !== null || (!category && !openGroupKey))) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      navigate('/settings');
+      // On the accordion host, Escape collapses the open group first and
+      // returns focus to its trigger; a second Escape follows the route parent.
+      if (!activeRoute && openGroupKey) {
+        const key = openGroupKey;
+        setManualOpen({ route: routeGroupKey, group: null });
+        document.querySelector<HTMLButtonElement>(`[data-settings-accordion-group="${key}"] .settings-acc-trigger`)?.focus();
+        return;
+      }
+      navigate(getSettingsParentRoute(location.pathname));
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [navigate, activeRoute]);
+  }, [navigate, activeRoute, category, location.pathname, openGroupKey, routeGroupKey, stashCategory]);
 
   const activeGroup = activeRoute
     ? SETTINGS_GROUPS.find((group) => {
@@ -212,7 +247,7 @@ export function SettingsPage() {
     })
     : null;
   const activeRow = activeRoute
-    ? activeGroup?.rows.find(r => (r.route ?? '').split('#')[0] === activeRoute)
+    ? activeGroup?.rows.find(r => (r.route ?? '').split('#')[0] === activeRoute) ?? SETTINGS_COMPATIBILITY_ROWS.find(row => row.route === activeRoute)
     : null;
   const aliasMeta = activeRoute === '/settings/appearance/accent'
     ? { group: '外觀', title: '文字與配色' }
@@ -227,7 +262,7 @@ export function SettingsPage() {
           <SettingsPageHeader parentLabel={activeGroup?.label || aliasMeta?.group} title={activeRow?.title || aliasMeta?.title || '設定'} />
         </div>
         <div className="ios-detail-scroll">
-          <ErrorBoundary fallback="設定頁載入失敗" onBack={() => navigate('/settings')} inline>
+          <ErrorBoundary fallback="設定頁載入失敗" onBack={() => navigate(getSettingsParentRoute(activeRoute))} inline>
             <SettingsDetailPanel route={activeRoute} />
           </ErrorBoundary>
         </div>
@@ -237,17 +272,28 @@ export function SettingsPage() {
 
   return (
     <section id="settings-view" className="view settings-profile-view">
-      <div className="settings-page-heading">
-        <SettingsPageHeader title={t('settings.title')} subtitle="整理你與 Rune 共用的空間" />
-      </div>
+      {stashCategory === null && <div className="settings-page-heading">
+        <SettingsPageHeader
+          title={category ? category.label : t('settings.title')}
+          parentLabel={category ? '設定' : undefined}
+          subtitle={category ? category.description : '整理你與 Rune 共用的空間'}
+        />
+      </div>}
 
-      <div className="settings-grid-scroll">
+      <div className="settings-grid-scroll" ref={settingsScroll}>
         <div className="settings-grid-layout settings-inset-layout">
-          <div className="settings-inset-groups" aria-label="設定分類">
-            {SETTINGS_GROUPS.map((group) => (
-              <section className="settings-inset-group" key={group.key} data-settings-group={group.key}>
-                <header><h2>{group.label}</h2><p>{group.description}</p></header>
-                <div className="settings-inset-list">
+          <div className={stashCategory === null ? 'settings-acc-groups' : undefined} aria-label={stashCategory === null ? '設定分類' : undefined}>
+            {stashCategory === null && SETTINGS_GROUPS.map((group) => (
+              <SettingsAccordionGroup
+                key={group.key}
+                groupKey={group.key}
+                title={group.label}
+                description={group.description}
+                icon={<IosIcon name={group.icon} />}
+                open={openGroupKey === group.key}
+                onToggle={(next) => setManualOpen({ route: routeGroupKey, group: next ? group.key : null })}
+              >
+                <div className="settings-acc-rows" data-settings-group={group.key}>
                   {group.rows.map((row) => (
                     <button key={row.key} type="button" className="settings-inset-row" onClick={() => row.route && navigate(row.route)} data-settings-row={row.key} data-pet-safe-region="settings-entry">
                       <IosIcon name={row.icon} />
@@ -256,25 +302,34 @@ export function SettingsPage() {
                     </button>
                   ))}
                 </div>
-              </section>
+              </SettingsAccordionGroup>
             ))}
+            <ErrorBoundary fallback="素材與工具載入失敗" inline>
+              <SettingsStashWorkspace
+                open={openGroupKey === STASH_TOOLS_GROUP_KEY}
+                onToggle={(next) => setManualOpen({ route: routeGroupKey, group: next ? STASH_TOOLS_GROUP_KEY : null })}
+                scrollContainer={settingsScroll}
+              />
+            </ErrorBoundary>
           </div>
 
-          <div className="settings-exit-wrap">
-            <button
-              type="button"
-              className="settings-exit-row"
-              onClick={() => setExitRuneOpen(true)}
-              data-testid="exit-rune-row"
-            >
-              退出 Rune
-            </button>
-          </div>
+          {stashCategory === null && <>
+            <div className="settings-exit-wrap">
+              <button
+                type="button"
+                className="settings-exit-row"
+                onClick={() => setExitRuneOpen(true)}
+                data-testid="exit-rune-row"
+              >
+                退出 Rune
+              </button>
+            </div>
 
-          <footer className="settings-grid-footer">
-            <span>Rune {APP_VERSION}</span>
-            <span>本機資料 · 儲存在此裝置</span>
-          </footer>
+            <footer className="settings-grid-footer">
+              <span>Rune {APP_VERSION}</span>
+              <span>本機資料 · 儲存在此裝置</span>
+            </footer>
+          </>}
         </div>
       </div>
 

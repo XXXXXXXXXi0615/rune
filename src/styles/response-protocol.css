@@ -1,0 +1,505 @@
+/* Daily Check-in presentation only. RuneGlassSurface owns the shell blur;
+   this layer supplies one continuous local text-safety field. */
+body {
+  --status-ink: var(--text);
+  --status-muted: var(--text-2);
+  --status-accent: var(--accent);
+  --status-card: color-mix(in srgb, var(--surface-2) 75%, var(--bg));
+}
+:root[data-theme] .rp-surface {
+  --rp-surface: var(--bg);
+  --rp-panel: var(--status-card);
+  --rp-text: var(--status-ink);
+  --rp-muted: var(--status-muted);
+  --rp-line: var(--glass-edge);
+  --rp-accent: var(--status-accent);
+  --rp-reported: color-mix(in srgb, var(--water) 42%, var(--rp-text));
+  --rp-glass-tint: color-mix(in srgb, var(--bg) 68%, transparent);
+  --crystal-ink: var(--rp-text);
+  --crystal-muted: var(--rp-muted);
+  --crystal-edge: var(--rp-accent);
+  --crystal-today: var(--amber);
+  --dt-term-ink: var(--rp-text);
+  --dt-term-ink-2: var(--rp-muted);
+  --dt-term-ink-3: var(--rp-muted);
+  --dt-term-accent: var(--rp-accent);
+  --dt-term-void: transparent;
+  --dt-term-panel: var(--rp-panel);
+  --dt-term-line-strong: var(--rp-line);
+  --dt-term-ok: var(--teal);
+  --dt-term-miss: var(--text-2);
+  color: var(--rp-text);
+  border-radius: 20px;
+  isolation: isolate;
+  overflow: hidden;
+}
+.rp-surface[data-rune-glass-variant='moon'] { color: var(--rp-text); }
+:root[data-theme='dark'] .rp-surface {
+  --rp-glass-tint: color-mix(in srgb, var(--bg) 86%, transparent);
+  --rp-reported: color-mix(in srgb, var(--water) 68%, var(--rp-text));
+}
+:root[data-theme] .rp-surface .dt-dock-header { padding: 12px 16px 8px; background: transparent; border-bottom: 1px solid var(--rp-line); }
+.rp-protocol-title { display: flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .14em; font-weight: 600; min-height: 32px; }
+.rp-protocol-title > strong { flex: 1; font-size: 13px; letter-spacing: .12em; }
+.rp-protocol-title button { min-width: 44px; min-height: 44px; border: 0; color: inherit; background: none; font-size: 24px; cursor: pointer; }
+.rp-surface .dt-term-chrome, .rp-surface .dt-term-scanlines { display: none; }
+:root[data-theme] .rp-surface .dt-dock-tabs { background: none; }
+:root[data-theme] .rp-surface .dt-dock-tab { border-radius: 8px; min-height: 44px; box-shadow: none; background: none; }
+:root[data-theme] .rp-surface .dt-dock-tab.is-active { background: transparent; border-color: var(--rp-line); box-shadow: none; }
+/* RuneGlassSurface wraps its children in a content layer. Make that layer the
+   flex column so a height-capped shell can shrink the dock body into a scroll
+   owner instead of clipping the expanded record. */
+:root[data-theme] :is(.dt-window, .dt-sheet).rp-surface > .rune-glass-surface__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+:root[data-theme] .rp-surface .dt-dock-body { min-height: 0; padding: 8px 12px 10px; background: transparent; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root[data-theme] .dt-sheet.rp-surface .dt-dock-body { flex: 1 1 auto; min-height: 0; }
+.rp-surface .dt-dock-body::-webkit-scrollbar { width: 4px; }
+.rp-surface .dt-dock-content { padding: 0; gap: 6px; }
+.rp-content .dt-status-overview { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+:root[data-theme] .rp-content .dt-status-summary { background: none; box-shadow: none; backdrop-filter: none; padding: 0 0 4px; border: 0; border-radius: 0; }
+.rp-content .dt-status-summary::before, .rp-content .dt-status-summary::after { content: none; }
+.rp-content .dt-status-summary strong { font-size: 22px; letter-spacing: .02em; }
+.rp-content .dt-status-summary time { font-size: 28px; color: var(--crystal-today); }
+.rp-content .dt-status-summary > span { font-size: 12px; }
+.rp-content .dt-status-overview__insights { gap: 0; }
+.rp-content .dt-crystal-rail { border: 0; padding: 0; background: none; }
+.rp-content .dt-crystal-rail__heading { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.rp-content .dt-crystal-rail__heading strong { font-size: 14px; }
+.rp-content .dt-status-overview__metrics { font-size: 12px; }
+.rp-content[data-mood-focus='true'] .dt-status-overview { display: none; }
+.rp-calendar-region {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 200ms var(--rune-spring-surface),
+    opacity 180ms ease-out,
+    visibility 0s linear 200ms;
+}
+.rp-calendar-region[data-expanded='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-duration: 280ms, 220ms, 0s;
+  transition-delay: 0s;
+}
+.rp-calendar-region__inner {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--rp-panel);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+.rp-calendar-region[data-expanded='true'] .rp-calendar-region__inner {
+  padding: 4px 8px 8px;
+}
+:root[data-theme] .rp-content .dt-honeycomb-week, :root[data-theme] .rp-content .dt-honeycomb-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; width: 100%; max-width: none; margin: 0; transform: none; }
+:root[data-theme] .rp-content .dt-honeycomb-heatmap .dt-calendar-cell { width: 100%; min-width: 0; height: 48px; min-height: 48px; border-radius: 8px; clip-path: none; }
+.rp-content .dt-honeycomb-frame { display: none; }
+:root[data-theme] .rp-content .dt-calendar-cell--today { outline: 1px solid var(--crystal-today); outline-offset: -4px; }
+:root[data-theme] .rp-content .dt-calendar-cell[aria-pressed='true'] { background: none; box-shadow: none; }
+.rp-date-selected { position: absolute; inset: 3px; border: 1px solid var(--rp-accent); border-radius: 7px; background: color-mix(in srgb, var(--rp-accent) 10%, transparent); z-index: -1; }
+.rp-content .dt-calendar-cell { isolation: isolate; }
+.rp-content .dt-calendar-cell-num { font-size: 14px; }
+.rp-content .dt-calendar-cell-mark { width: 12px; height: 12px; }
+.rp-content .dt-calendar-legend { flex-wrap: wrap; font-size: 11px; }
+.rp-content .dt-calendar-selection { flex-wrap: wrap; }
+.rp-content .dt-panel-month-title { margin: 14px 0 8px; font-size: 14px; }
+.rp-content .dt-panel-copy { font-size: 11px; line-height: 1.6; }
+.rp-mood-slot { position: relative; min-width: 0; }
+.rp-mood-slot > svg { position: absolute; z-index: 2; left: 14px; top: 40px; color: var(--rp-accent); pointer-events: none; }
+.rp-mood { background: transparent; border: 0; border-radius: 12px; padding: 0 8px 6px; min-width: 0; margin-top: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.rp-mood button { min-height: 44px; min-width: 44px; font: inherit; font-size: 12px; color: var(--rp-text); border: 1px solid var(--rp-line); border-radius: 8px; padding: 8px 12px; background: transparent; cursor: pointer; }
+.rp-mood button:disabled { opacity: .5; cursor: not-allowed; }
+.rp-surface button:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: 2px; }
+.rp-mood .rp-mood-handle { display: flex; align-items: center; justify-content: center; width: 100%; height: 28px; min-height: 28px; padding: 0; border: 0; touch-action: none; cursor: ns-resize; user-select: none; }
+.rp-mood-handle > span { width: 36px; height: 3px; background: var(--rp-muted); border-radius: 4px; }
+.rp-mood-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rp-mood-heading > div { display: grid; gap: 4px; min-width: 0; padding-left: 30px; }
+.rp-mood-heading small, .rp-mood-heading span { color: var(--rp-muted); font-size: 12px; }
+.rp-mood-heading small, .rp-mood-heading span { display: none; }
+.rp-mood-heading strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.rp-mood-heading button { flex-shrink: 0; }
+.rp-mood-reveal { overflow: hidden; }
+.rp-mood-editor { padding-top: 16px; }
+.rp-mood-editor p { color: var(--rp-muted); font-size: 12px; line-height: 1.7; }
+.rp-mood .dt-mood-spectrum {
+  --mood-accent: var(--rp-accent);
+  padding: 14px 8px;
+  border: 1px solid color-mix(in srgb, var(--rp-accent) 26%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(112deg, color-mix(in srgb, var(--rp-text) 8%, transparent), color-mix(in srgb, var(--rp-accent) 6%, transparent));
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 22px color-mix(in srgb, var(--rp-text) 8%, transparent);
+  transition: border-color var(--rune-motion-quick) ease-out, box-shadow var(--rune-motion-standard) var(--rune-spring-control);
+}
+.rp-mood .dt-mood-spectrum:focus-within { border-color: var(--rp-accent); }
+/* D1-P1 frozen contract: the focused slider itself owns the single focus ring
+   (outline only, no box-shadow). The container keeps a border cue, never a ring. */
+.rp-mood .dt-mood-spectrum input { touch-action: pan-y; }
+.rp-mood .dt-mood-spectrum input:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: 3px; }
+.rp-mood .dt-mood-spectrum input::-webkit-slider-runnable-track {
+  height: 7px;
+  border: 1px solid color-mix(in srgb, var(--rp-accent) 34%, transparent);
+  background: linear-gradient(to right, color-mix(in srgb, var(--rp-accent) 78%, var(--rp-surface) 22%) calc(var(--mood-fill, 0) * 1%), color-mix(in srgb, var(--rp-text) 14%, transparent) calc(var(--mood-fill, 0) * 1%));
+  box-shadow: inset 0 1px 2px var(--glass-edge);
+}
+.rp-mood .dt-mood-spectrum input::-moz-range-track {
+  height: 7px;
+  border: 1px solid color-mix(in srgb, var(--rp-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--rp-text) 14%, transparent);
+  box-shadow: inset 0 1px 2px var(--glass-edge);
+}
+.rp-mood .dt-mood-spectrum input::-moz-range-progress { height: 7px; background: color-mix(in srgb, var(--rp-accent) 78%, var(--rp-surface) 22%); }
+.rp-mood .dt-mood-spectrum input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 1px solid var(--glass-edge);
+  background: radial-gradient(circle at 34% 28%, var(--rp-panel) 0 12%, var(--rp-reported) 34%, var(--rp-accent) 76%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rp-accent) 12%, transparent), 0 5px 14px var(--overlay-backdrop), inset 0 1px 0 var(--glass-edge);
+  transition: transform 220ms var(--rune-spring-control), box-shadow var(--rune-motion-quick) ease-out;
+}
+.rp-mood .dt-mood-spectrum input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--glass-edge);
+  background: radial-gradient(circle at 34% 28%, var(--rp-panel) 0 12%, var(--rp-reported) 34%, var(--rp-accent) 76%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rp-accent) 12%, transparent), 0 5px 14px var(--overlay-backdrop), inset 0 1px 0 var(--glass-edge);
+  transition: transform 220ms var(--rune-spring-control), box-shadow var(--rune-motion-quick) ease-out;
+}
+.rp-mood .dt-mood-spectrum[data-active='true'] input::-webkit-slider-thumb { transform: scale(1.08); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rp-accent) 16%, transparent), 0 6px 18px var(--overlay-backdrop); }
+.rp-mood .dt-mood-spectrum[data-active='true'] input::-moz-range-thumb { transform: scale(1.08); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rp-accent) 16%, transparent), 0 6px 18px var(--overlay-backdrop); }
+.rp-mood .dt-mood-spectrum[data-settling='true'] input::-webkit-slider-thumb { animation: rp-mood-thumb-settle 220ms var(--rune-spring-control); }
+.rp-mood .dt-mood-spectrum[data-settling='true'] input::-moz-range-thumb { animation: rp-mood-thumb-settle 220ms var(--rune-spring-control); }
+@keyframes rp-mood-thumb-settle { 0% { transform: scale(1.08); } 55% { transform: scale(.96); } 100% { transform: scale(1); } }
+.rp-mood-response { margin-top: 8px; padding: 9px 10px; border-left: 2px solid color-mix(in srgb, var(--rp-accent) 58%, transparent); border-radius: 0 9px 9px 0; background: color-mix(in srgb, var(--rp-panel) 78%, transparent); }
+.rp-mood-response > p { margin: 0; color: var(--rp-text); }
+.rp-mood-response details { margin-top: 4px; color: var(--rp-muted); }
+.rp-mood-response summary { display: inline-flex; align-items: center; min-height: 32px; cursor: pointer; font-size: 11px; }
+.rp-mood-response details p { margin: 2px 0 0; font-size: 11px; }
+.rp-mood-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.rp-mood .rp-primary { background: var(--rp-accent); border-color: var(--rp-accent); color: var(--on-accent); }
+.rp-mood .rp-clear { border: 0; color: var(--rp-muted); margin-top: 12px; }
+.rp-mood-message { display: block; font-size: 11px; line-height: 1.6; color: var(--rp-muted); margin-top: 6px; }
+.rp-mood-message[data-saved='true'] { color: var(--rp-accent); animation: rp-mood-saved 440ms var(--rune-spring-control); }
+@keyframes rp-mood-saved { 0% { opacity: .2; transform: translateY(3px); } 55% { opacity: 1; transform: translateY(-1px); } 100% { transform: translateY(0); } }
+.rp-clear-confirm { padding: 8px 0; }
+.rp-clear-confirm button { margin-right: 6px; }
+.rp-rune-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 7px 9px; border-radius: 10px; background: var(--rp-panel); color: var(--rp-muted); font-size: 12px; line-height: 1.45; }
+.rp-rune-copy > p { margin: 0; color: var(--rp-text); }
+.rp-rune-copy details { margin: 0; }
+.rp-rune-copy summary { min-height: 32px; display: inline-flex; align-items: center; cursor: pointer; color: var(--rp-muted); }
+.rp-rune-copy details p { grid-column: 1 / -1; margin: 0 0 6px; }
+.rp-details-toggle { width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--rp-line); border-radius: 10px; background: var(--rp-panel); color: var(--rp-text); font: inherit; font-size: 12px; cursor: pointer; transition: transform var(--rune-motion-quick) var(--rune-spring-control), background var(--rune-motion-quick) ease-out; }
+.rp-details-toggle:active { transform: scale(.985) translateY(1px); }
+:root[data-theme] .dt-sheet.rp-surface { width: 100%; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 360px) { :root[data-theme] .rp-surface .dt-dock-body { padding-inline: 6px; } .rp-mood { padding-inline: 10px; } }
+@media (prefers-reduced-motion: reduce) { .rp-surface *, .rp-surface *::before, .rp-surface *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.rp-surface .dt-dock-tab { position: relative; isolation: isolate; }
+.rp-tab-indicator { position: absolute; inset: 2px; border: 1px solid var(--rp-line); background: var(--rp-panel); border-radius: 8px; z-index: -1; }
+/* Wallpaper's global dialog treatment is more specific. Keep RuneGlassSurface
+   as the single optical blur owner instead of replacing it with a solid card. */
+:root[data-theme] :is(.dt-window,.dt-sheet).rp-surface[data-rune-glass-variant='moon'][data-rune-glass-scrim='local'] {
+  --glass-modal-bg: transparent;
+  --glass-border: var(--rp-line);
+  --rune-glass-tint: var(--rp-glass-tint);
+  --rune-glass-blur: 24px;
+  --rune-glass-saturation: 142%;
+  background: var(--rune-glass-tint);
+  backdrop-filter: blur(var(--rune-glass-blur)) saturate(var(--rune-glass-saturation));
+  -webkit-backdrop-filter: blur(var(--rune-glass-blur)) saturate(var(--rune-glass-saturation));
+}
+:root[data-theme] .rp-surface .dt-dock-header { padding-block: 2px; }
+:root[data-theme] .rp-surface .dt-dock-header-row { min-height: 44px; }
+:root[data-theme] .rp-surface .dt-dock-tabs { gap: 12px; justify-content: space-around; }
+:root[data-theme] .rp-content .dt-status-summary { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
+:root[data-theme] .rp-content .dt-status-summary strong { grid-column: 1; grid-row: 1; font-size: 20px; }
+:root[data-theme] .rp-content .dt-status-summary time { grid-column: 2; grid-row: 1 / 3; font-size: 24px; }
+:root[data-theme] .rp-content .dt-status-summary > span { grid-column: 1; grid-row: 2; }
+:root[data-theme] .rp-content .dt-status-summary :is(strong,time,span)::before { content: none; }
+.rp-mood-heading { padding-bottom: 2px; }
+.rp-mood-heading > div { grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 10px; }
+.rp-mood-heading small { grid-column: 1 / -1; }
+.rp-mood-heading span { font-size: 11px; }
+.rp-mood-message:empty { display: none; }
+:root[data-theme] .rp-content .dt-status-summary > :is(strong,span) { display: inline-flex; align-items: center; gap: 7px; }
+:root[data-theme] .rp-content .dt-status-summary > time { display: block; text-align: right; }
+:root[data-theme] .rp-content .dt-status-summary > time small { display: block; }
+:root[data-theme] .rp-content .dt-status-summary { grid-template-columns: minmax(0,1fr) max-content; }
+.rp-month-actions { display: flex; gap: 4px; }
+.rp-month-actions button { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--rp-text); font-size: 22px; cursor: pointer; }
+.rp-content .dt-calendar-head { display: flex; align-items: center; justify-content: space-between; }
+/* The overlay follows visualViewport, including an on-screen keyboard. */
+:root[data-theme] .dt-sheet.rp-surface { max-height: min(calc(100dvh - 20px), calc(100% - 12px)); }
+:root[data-theme] .dt-sheet-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root[data-theme] .rp-surface .dt-dock-body,
+  :root[data-theme] .rp-mood { background: var(--rune-glass-solid); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-calendar-region,
+  .rp-calendar-region[data-expanded='true'],
+  .rp-details-toggle { transition-duration: .01ms !important; }
+  .rp-mood .dt-mood-spectrum input::-webkit-slider-thumb,
+  .rp-mood .dt-mood-spectrum input::-moz-range-thumb,
+  .rp-mood-message { animation: none !important; transition-duration: .01ms !important; }
+}
+
+/* Daily check-in calendar redesign: reuse the existing local material tokens.
+   Opaque text-safety field makes contrast independent of wallpaper. */
+:root[data-theme] .rp-surface { background: var(--rp-surface); }
+:root[data-theme] .rp-surface .rp-protocol-title { display: flex; justify-content: flex-start; width: 100%; gap: 8px; }
+:root[data-theme] .rp-surface .rp-protocol-title > strong { flex: 1; text-align: left; }
+:root[data-theme] .rp-surface .rp-protocol-title > button { flex: 0 0 44px; width: 44px; height: 44px; margin-left: auto; border: 1px solid var(--rp-line); border-radius: 50%; background: var(--rp-panel); }
+:root[data-theme] .rp-surface .dt-dock-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; gap: 8px; width: auto; padding: 4px; }
+:root[data-theme] .rp-surface .dt-dock-tab { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-width: 0; padding: 8px; color: var(--rp-text); }
+:root[data-theme] .rp-surface .dt-dock-tab-label { display: inline; font-size: 12px; }
+:root[data-theme] .rp-surface .dt-dock-tab.is-active { background: transparent; border-color: transparent; }
+:root[data-theme] .rp-surface .dt-dock-mode { margin-left: 8px; }
+:root[data-theme] .rp-surface .dt-dock-content { gap: 16px; }
+:root[data-theme] .rp-content .dt-status-summary strong { font-size: 24px; }
+:root[data-theme] .rp-content .dt-status-summary time { font-size: 14px; color: var(--rp-muted); }
+:root[data-theme] .rp-content .dt-status-summary time small { font-size: 12px; }
+:root[data-theme] .rp-surface .rp-mood-handle { display: none; }
+:root[data-theme] .rp-surface .rp-mood { padding: 8px; }
+:root[data-theme] .rp-surface .rp-mood-heading small, :root[data-theme] .rp-surface .rp-mood-heading span { display: block; color: var(--rp-muted); }
+:root[data-theme] .rp-surface .rp-mood-heading strong { font-size: 18px; }
+:root[data-theme] .rp-surface .rp-mood-slot > svg { top: 32px; }
+:root[data-theme] .rp-surface .rp-details-toggle { width: auto; align-self: flex-end; border: 0; padding: 8px; background: transparent; }
+:root[data-theme] .rp-surface .rp-calendar-region__inner { padding: 16px; border-radius: 16px; }
+:root[data-theme] .rp-surface .rp-rune-copy { gap: 8px; border-radius: 16px; padding: 16px; color: var(--rp-text); background: var(--rp-panel); border: 1px solid var(--rp-line); }
+:root[data-theme] .rp-surface .rp-rune-copy summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px; border: 1px solid var(--rp-line); border-radius: 8px; color: var(--rp-text); }
+:root[data-theme] .rp-surface .rp-rune-copy p { color: var(--rp-text); }
+@media (max-width: 430px) {
+  :root[data-theme] .rp-surface .dt-dock-body { padding: 8px; }
+  :root[data-theme] .rp-surface .rp-calendar-region__inner { padding: 8px; }
+  :root[data-theme] .rp-surface .dt-dock-tab { gap: 4px; padding: 8px 4px; }
+}
+:root[data-theme] .rp-surface .dt-dock-mode { display: inline-flex; align-items: center; gap: 4px; width: auto; min-width: 56px; padding: 8px; font-size: 11px; color: var(--rp-muted); }
+:root[data-theme] .rp-surface .dt-status-summary > span::before { content: none; }
+:root[data-theme] .rp-surface > .rune-glass-surface__content { background: transparent; }
+:root[data-theme] .rp-surface .rp-mood-heading span { white-space: nowrap; }
+
+/* Global Daily Status glass, scoped to its capsule and portal. */
+#daily-status-surface { position: fixed; z-index: 10000; transform-origin: top center; resize: none; height: auto; }
+#daily-status-surface.dt-sheet { z-index: 2100; }
+:root[data-theme] #daily-status-surface,
+:root[data-theme] #daily-status-surface.dt-crystal-hydration,
+:root[data-theme] #daily-status-surface.dt-crystal-checkin,
+:root[data-theme] #daily-status-surface.dt-crystal-usage {
+  --rp-glass-tint: color-mix(in srgb, var(--bg) 58%, transparent);
+  --glass-modal-bg: var(--rune-glass-tint);
+  --rune-glass-blur: 28px;
+  --rune-glass-saturation: 142%;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+  backdrop-filter: blur(var(--rune-glass-blur)) saturate(var(--rune-glass-saturation));
+  -webkit-backdrop-filter: blur(var(--rune-glass-blur)) saturate(var(--rune-glass-saturation));
+  height: auto;
+  overflow: hidden;
+}
+:root[data-theme='light'] #daily-status-surface,
+:root[data-theme='light'] #daily-status-surface.dt-crystal-hydration {
+  --rp-glass-tint: color-mix(in srgb, #ffffff 54%, transparent);
+  --dt-term-void: color-mix(in srgb, var(--bg) 40%, transparent);
+  --dt-term-depth: none;
+  --dt-term-ink: var(--status-ink);
+  --dt-term-ink-2: var(--status-muted);
+  --dt-term-ink-3: var(--status-muted);
+  --text: var(--status-ink);
+  --text-2: var(--status-muted);
+  --text-3: var(--status-muted);
+  --surface: color-mix(in srgb, var(--bg) 40%, transparent);
+  --rp-text: var(--status-ink);
+  --rp-muted: var(--status-muted);
+  background: color-mix(in srgb, #ffffff 56%, transparent);
+  background-image: none;
+  color: var(--status-ink);
+}
+:root[data-theme='dark'] #daily-status-surface,
+:root[data-theme='dark'] #daily-status-surface.dt-crystal-hydration {
+  --rp-glass-tint: color-mix(in srgb, var(--bg) 62%, transparent);
+  background: color-mix(in srgb, #1a1224 62%, transparent);
+  color: var(--status-ink, #f4eef8);
+}
+#daily-status-surface .dt-dock-header { flex: 0 0 auto; padding: 8px 12px 4px; }
+#daily-status-surface .dt-dock-header-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+  min-height: 44px;
+}
+#daily-status-surface .dt-dock-tabs {
+  display: inline-flex;
+  justify-content: flex-start;
+  width: max-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 8%, transparent);
+}
+#daily-status-surface .dt-dock-tab {
+  position: relative;
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+#daily-status-surface .dt-dock-tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+#daily-status-surface .dt-dock-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--rp-text);
+}
+#daily-status-surface .dt-dock-close {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  justify-self: end;
+  padding: 0;
+  border: 1px solid var(--rp-line);
+  border-radius: 50%;
+  font-size: 18px;
+  color: color-mix(in srgb, var(--rp-text) 75%, transparent);
+  background: color-mix(in srgb, var(--rp-panel) 72%, transparent);
+  display: inline-grid;
+  place-items: center;
+}
+#daily-status-surface .dt-dock-tabs {
+  display: flex;
+  justify-content: flex-start;
+  width: auto;
+  min-height: 44px;
+  gap: 2px;
+  border: 1px solid var(--rp-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rp-text) 6%, transparent);
+}
+#daily-status-surface .dt-dock-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+}
+#daily-status-surface .dt-dock-tab-label { text-align: center; }
+#daily-status-surface .rp-tab-indicator { border-radius: 999px; }
+#daily-status-surface .rp-tab-indicator {
+  inset: 0;
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+#daily-status-surface .dt-status-summary strong { font-size: 28px; font-weight: 700; }
+#daily-status-surface .dt-dock-body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; }
+#daily-status-surface.dt-crystal-hydration > .rune-glass-surface__content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  overflow: hidden;
+}
+#daily-status-surface.dt-crystal-hydration .dt-dock-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#daily-status-surface.dt-crystal-hydration:not([data-window-mode='free']) .dt-dock-body {
+  padding-block: 8px 22px;
+  scroll-padding-bottom: 20px;
+}
+#daily-status-surface.dt-crystal-hydration .dt-dock-body > div {
+  flex: 0 0 auto;
+  margin-block: 0;
+}
+#daily-status-surface .hyd-check-in-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+#daily-status-surface :is(.hyd-check-in, .hyd-undo) {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--hyd-border);
+  border-radius: 50%;
+  background: var(--crystal-fill);
+  color: var(--crystal-ink);
+  font: 600 20px/1 var(--font-body, sans-serif);
+  cursor: pointer;
+  transition: background var(--rune-motion-quick), transform var(--rune-motion-quick);
+}
+#daily-status-surface .hyd-check-in {
+  grid-column: 2;
+  inline-size: 72px;
+  block-size: 72px;
+}
+#daily-status-surface .hyd-undo {
+  grid-column: 3;
+  justify-self: start;
+  inline-size: 44px;
+  block-size: 44px;
+  background: var(--surface);
+  font-size: 16px;
+}
+#daily-status-surface .hyd-undo:disabled {
+  opacity: .45;
+  cursor: default;
+}
+@media (hover: hover) {
+  #daily-status-surface :is(.hyd-check-in, .hyd-undo):enabled:hover {
+    background: color-mix(in srgb, var(--crystal-edge) 24%, transparent);
+  }
+}
+#daily-status-surface :is(.hyd-check-in, .hyd-undo):enabled:active { transform: scale(var(--rune-press-scale, .98)); }
+#daily-status-surface .rp-content { display: grid; grid-auto-rows: max-content; gap: 16px; }
+#daily-status-surface .rp-mood { background: var(--rp-panel); border: 1px solid var(--rp-line); }
+#daily-status-surface .rp-details-toggle { width: 100%; justify-content: flex-start; }
+.rp-details-chevron { margin-inline-start: auto; transition: transform var(--rune-motion-quick); }
+.rp-details-toggle[aria-expanded='true'] .rp-details-chevron { transform: rotate(180deg); }
+#daily-status-surface.dt-sheet .dt-dock-header { touch-action: none; }
+:root[data-theme] .dt-sheet-overlay { background: transparent; }
+:root[data-theme] .dt-sheet-backdrop { background: color-mix(in srgb, var(--overlay-backdrop) 32%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  #daily-status-surface .dt-dock-body:hover { scrollbar-color: color-mix(in srgb, var(--rp-text) 35%, transparent) transparent; }
+}
+@media (pointer: coarse) {
+  #daily-status-surface .dt-dock-body { scrollbar-width: none; }
+  #daily-status-surface .dt-dock-body::-webkit-scrollbar { display: none; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root[data-theme] #daily-status-surface.rp-surface[data-rune-glass-variant] {
+    --rune-glass-tint: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

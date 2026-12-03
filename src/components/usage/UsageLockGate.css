@@ -137,3 +137,68 @@
 @media (prefers-reduced-motion: reduce) {
   .usage-lock-gate { animation: none; }
 }
+
+/* Nonmodal Boundary notice. Geometry follows the mounted Rune frame. */
+.usage-boundary-stop { position:fixed; box-sizing:border-box; z-index:30; padding:16px; border:1px solid #829b9f; border-radius:14px; background:rgba(23,32,38,.96); color:#e9e7df; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 8px 24px #0003; overflow:auto; overscroll-behavior:contain; scroll-padding:12px; font-family:ui-monospace,monospace; }
+.usage-boundary-stop p,.usage-boundary-stop small {font-size:12px;line-height:1.65;overflow-wrap:anywhere;}
+.usage-boundary-stop strong {color:#dfcba3;font-size:14px;}
+.night-watch-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;color:#b7dce0;font-size:12px;letter-spacing:.06em;}
+.usage-boundary-stop button {min-height:44px;min-width:44px;padding:8px 12px;color:inherit;background:transparent;border:1px solid #829b9f;border-radius:8px;font:inherit;cursor:pointer;}
+.usage-boundary-stop button:focus-visible {outline:2px solid #b7dce0;outline-offset:2px;}
+.usage-boundary-stop .night-watch-exit {border-color:#dfcba3;color:#dfcba3;width:100%;}
+.usage-boundary-stop .night-watch-exit-note {margin-top:16px;}
+@media (prefers-reduced-motion:reduce) {.usage-boundary-stop,.usage-boundary-stop *,.usage-boundary-stop .night-watch-details {animation:none;transition:none;}}
+
+/* NB-UI-3 / Phase 1.2: one bounded Deep Navy translucent glass surface.
+   The panel itself is translucent; opacity is never applied to the whole
+   surface, so text, icons and controls stay fully opaque and legible. */
+.usage-boundary-stop {
+  padding: 0;
+  border-radius: 26px;
+  border: 1px solid rgba(160, 205, 230, .36);
+  background: rgba(18, 29, 42, .58);
+  backdrop-filter: blur(22px) saturate(1.12);
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+  box-shadow: 0 8px 24px #0003, inset 0 1px rgba(212, 236, 255, .08);
+}
+.night-watch-content { padding: 10px 12px; }
+.usage-boundary-stop[data-presentation='expanded'] { border-radius: 26px; }
+.usage-boundary-stop .night-watch-summary { margin: 6px 0; line-height: 1.5; }
+.usage-boundary-stop .night-watch-disclosure { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; border: 0; padding: 8px 0; color: #b7dce0; font-size: 12px; }
+/* The chevron carries the disclosure state: down when collapsed, rotated 180deg
+   when expanded. It never pushes the label out — the label flexes instead. */
+.usage-boundary-stop .night-watch-chevron { flex: 0 0 auto; transition: transform 220ms ease-out; }
+.usage-boundary-stop .night-watch-disclosure[aria-expanded='true'] .night-watch-chevron { transform: rotate(180deg); }
+.night-watch-details { border-top: 1px solid rgba(165, 207, 239, .25); }
+.night-watch-details:not([hidden]) { animation: night-watch-reveal 220ms ease-out; }
+@keyframes night-watch-reveal { from{opacity:0} to{opacity:1} }
+.usage-boundary-stop button:active { background: rgba(183, 220, 224, .12); }
+
+/* Inner information cards must not reintroduce a solid block behind the glass.
+   Boundary buttons default to an opaque `--surface`; inside Night Watch they
+   become a translucent tint of the same ice-blue family. */
+.usage-boundary-stop .boundary-extension button,
+.usage-boundary-stop .boundary-reasons button { background: rgba(183, 220, 224, .1); }
+.usage-boundary-stop .boundary-pending { background: transparent; }
+
+/* Readability fallback: if backdrop-filter is unsupported the panel keeps its
+   dark navy identity but raises opacity so text contrast never depends on what
+   happens to be behind it. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .usage-boundary-stop { background: rgba(18, 29, 42, .95); }
+}
+
+:root[data-theme='light'] .usage-boundary-stop {
+  background: rgba(236, 245, 252, .66);
+  border-color: rgba(107, 148, 179, .5);
+  color: #24394b;
+}
+:root[data-theme='light'] .usage-boundary-stop :is(.night-watch-heading, .night-watch-disclosure) { color: #315d7a; }
+:root[data-theme='light'] .usage-boundary-stop strong { color: #354f69; }
+:root[data-theme='light'] .usage-boundary-stop .night-watch-exit { color: #665132; border-color: #907b59; }
+:root[data-theme='light'] .usage-boundary-stop .boundary-extension button,
+:root[data-theme='light'] .usage-boundary-stop .boundary-reasons button { background: rgba(107, 148, 179, .12); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme='light'] .usage-boundary-stop { background: rgba(236, 245, 252, .96); }
+}
+@media (prefers-reduced-motion:reduce) {.usage-boundary-stop,.usage-boundary-stop *,.usage-boundary-stop .night-watch-details {animation:none;transition:none;}}

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { FocusRoomType } from '@/components/focus/types';
+import type { FocusRoomType, FocusTimerMode } from '@/components/focus/types';
 
 export interface TideboundDraft {
   task: string;
@@ -15,6 +15,8 @@ export interface TideboundDraft {
   autoSaveMemory: boolean;
   completionReminder: boolean;
   focusSoundEnabled: boolean;
+  /** Step 5: which timer the next start uses. */
+  timerMode: FocusTimerMode;
 }
 
 const defaultDraft: TideboundDraft = {
@@ -30,6 +32,7 @@ const defaultDraft: TideboundDraft = {
   autoSaveMemory: true,
   completionReminder: true,
   focusSoundEnabled: false,
+  timerMode: 'countdown',
 };
 
 interface TideboundDraftActions {
@@ -52,7 +55,8 @@ export const useTideboundDraftStore = create<TideboundDraft & TideboundDraftActi
           || (saved.modeId === 'espresso' ? 'coffee'
             : saved.modeId === 'night' ? 'bed'
               : 'computer');
-        return { ...current, ...saved, selectedRoom };
+        const timerMode: FocusTimerMode = saved.timerMode === 'countup' ? 'countup' : 'countdown';
+        return { ...current, ...saved, selectedRoom, timerMode };
       },
     },
   ),

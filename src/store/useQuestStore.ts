@@ -33,8 +33,12 @@ export interface Quest {
   rewardSettledAt?: string;
   rewardLedgerEntryId?: string;
   rewardReversedAt?: string;
-  source: 'manual' | 'calendar_migration' | 'system';
+  source: 'manual' | 'calendar_migration' | 'chat_message' | 'system';
   legacyTodoId?: string;
+  /** Stable origin for a task created from a Chat text message. */
+  chatMessageRef?: { conversationId: string; messageId: string };
+  /** The origin is retained after unlinking so a later relink reuses this Quest. */
+  chatMessageDetached?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -46,6 +50,8 @@ interface QuestState {
   questMigrationVersion: number;
   mainQuestByDate: Record<string, string>;
   createQuest: (draft: Partial<Quest> & Pick<Quest, 'title'>) => string;
+  ensureChatMessageQuest: (conversationId: string, messageId: string, title: string) => string;
+  unlinkChatMessageQuest: (conversationId: string, messageId: string) => boolean;
   ensureSystemQuest: (key: string, draft: Pick<Quest, 'title'> & Partial<Quest>) => string;
   updateQuest: (id: string, patch: Partial<Quest>) => void;
   deleteQuest: (id: string) => void;
@@ -70,6 +76,16 @@ const TIERS: QuestRewardTier[] = ['light', 'normal', 'large'];
 const REWARDS: Record<QuestRewardTier, number> = { light: 2, normal: 5, large: 10 };
 const QUEST_DAILY_CAP = 20;
 const MIGRATION_VERSION = 1;
+const QUEST_STORAGE_KEY = 'lunartide-quests';
+
+function persistedChatQuestMatches(id: string, detached: boolean, conversationId: string, messageId: string): boolean {
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUEST_STORAGE_KEY) || 'null') as { state?: { quests?: Quest[] } } | null;
+    return saved?.state?.quests?.some((quest) => quest.id === id && Boolean(quest.chatMessageDetached) === detached && quest.chatMessageRef?.conversationId === conversationId && quest.chatMessageRef.messageId === messageId) === true;
+  } catch {
+    return false;
+  }
+}
 
 function validIso(value: unknown): string | undefined {
   if (typeof value !== 'string' || !value || Number.isNaN(Date.parse(value))) return undefined;
@@ -111,8 +127,12 @@ export function normalizeQuest(input: Partial<Quest>, fallbackId: string = crypt
     rewardSettledAt: validIso(input.rewardSettledAt),
     rewardLedgerEntryId: typeof input.rewardLedgerEntryId === 'string' ? input.rewardLedgerEntryId : undefined,
     rewardReversedAt: validIso(input.rewardReversedAt),
-    source: ['manual', 'calendar_migration', 'system'].includes(input.source || '') ? input.source! : 'manual',
+    source: ['manual', 'calendar_migration', 'chat_message', 'system'].includes(input.source || '') ? input.source! : 'manual',
     legacyTodoId: typeof input.legacyTodoId === 'string' ? input.legacyTodoId : undefined,
+    chatMessageRef: input.chatMessageRef && typeof input.chatMessageRef.conversationId === 'string' && input.chatMessageRef.conversationId && typeof input.chatMessageRef.messageId === 'string' && input.chatMessageRef.messageId
+      ? { conversationId: input.chatMessageRef.conversationId, messageId: input.chatMessageRef.messageId }
+      : undefined,
+    chatMessageDetached: Boolean(input.chatMessageDetached),
     createdAt: validIso(input.createdAt) || now,
     updatedAt: validIso(input.updatedAt) || now,
   };
@@ -142,6 +162,48 @@ export const useQuestStore = create<QuestState>()(persist((set, get) => ({
     set((state) => ({ quests: [quest, ...state.quests] }));
     return id;
   },
+  ensureChatMessageQuest: (conversationId, messageId, title) => {
+    const existing = get().quests.find((quest) => quest.chatMessageRef?.conversationId === conversationId && quest.chatMessageRef.messageId === messageId);
+    if (existing) {
+      if (existing.chatMessageDetached) {
+        try {
+          get().updateQuest(existing.id, { chatMessageDetached: false });
+          if (!persistedChatQuestMatches(existing.id, false, conversationId, messageId)) throw new Error('Chat task association was not persisted');
+        } catch (error) {
+          set((state) => ({ quests: state.quests.map((quest) => quest.id === existing.id ? existing : quest) }));
+          throw error;
+        }
+      } else if (!persistedChatQuestMatches(existing.id, false, conversationId, messageId)) throw new Error('Chat task association was not persisted');
+      return existing.id;
+    }
+    const id = crypto.randomUUID();
+    const dueAt = new Date();
+    dueAt.setHours(23, 59, 0, 0);
+    const quest = normalizeQuest({
+      id, title, source: 'chat_message', status: 'available', dueAt: dueAt.toISOString(),
+      chatMessageRef: { conversationId, messageId },
+    }, id);
+    try {
+      set((state) => ({ quests: [quest, ...state.quests] }));
+      if (!persistedChatQuestMatches(id, false, conversationId, messageId)) throw new Error('Chat task association was not persisted');
+    } catch (error) {
+      set((state) => ({ quests: state.quests.filter((item) => item.id !== id) }));
+      throw error;
+    }
+    return id;
+  },
+  unlinkChatMessageQuest: (conversationId, messageId) => {
+    const linked = get().quests.find((quest) => quest.chatMessageRef?.conversationId === conversationId && quest.chatMessageRef.messageId === messageId && !quest.chatMessageDetached);
+    if (!linked) return false;
+    try {
+      get().updateQuest(linked.id, { chatMessageDetached: true });
+      if (!persistedChatQuestMatches(linked.id, true, conversationId, messageId)) throw new Error('Chat task unlink was not persisted');
+    } catch (error) {
+      set((state) => ({ quests: state.quests.map((quest) => quest.id === linked.id ? linked : quest) }));
+      throw error;
+    }
+    return true;
+  },
   ensureSystemQuest: (key, draft) => {
     const id = `system:tiderail:${key}`;
     if (get().quests.some((quest) => quest.id === id)) return id;
@@ -160,7 +222,7 @@ export const useQuestStore = create<QuestState>()(persist((set, get) => ({
     const now = new Date().toISOString();
     let rewardSettledAt = quest.rewardSettledAt;
     let rewardLedgerEntryId = quest.rewardLedgerEntryId;
-    if (!rewardSettledAt && quest.source !== 'calendar_migration') {
+    if (!rewardSettledAt && quest.source !== 'calendar_migration' && quest.source !== 'chat_message') {
       const requested = REWARDS[quest.rewardTier] + (get().mainQuestByDate[toLocalDateString()] === id ? 3 : 0);
       const applied = Math.max(0, Math.min(requested, QUEST_DAILY_CAP - todayQuestEarned()));
       const key = `quest:${id}:completion`;
@@ -250,7 +312,7 @@ export const useQuestStore = create<QuestState>()(persist((set, get) => ({
     return { sourceCount: todos?.length || 0, migratedCount: migrated.length, failedCount, skippedCount };
   },
 }), {
-  name: 'lunartide-quests',
+  name: QUEST_STORAGE_KEY,
   version: 1,
   partialize: (state) => ({ quests: state.quests, questMigrationVersion: state.questMigrationVersion, mainQuestByDate: state.mainQuestByDate }),
   merge: (persisted, current) => {

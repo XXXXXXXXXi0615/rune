@@ -28,9 +28,10 @@ import { MobileShellOverlay } from '@/components/layout/MobileShellOverlay';
 interface ProviderConfigWindowProps {
   provider: ProviderConfig | null;
   onClose: () => void;
+  onSaved?: () => void;
 }
 
-export function ProviderConfigWindow({ provider, onClose }: ProviderConfigWindowProps) {
+export function ProviderConfigWindow({ provider, onClose, onSaved }: ProviderConfigWindowProps) {
   const addProvider = useAppStore((s) => s.addProvider);
   const updateProvider = useAppStore((s) => s.updateProvider);
   const deleteProvider = useAppStore((s) => s.deleteProvider);
@@ -224,8 +225,9 @@ export function ProviderConfigWindow({ provider, onClose }: ProviderConfigWindow
     showToast(isNew ? '已新增提供者' : '已儲存');
     savingRef.current = false;
     setKeyInput('');
-    onClose();
-  }, [draft, keyInput, existingCredential, confirmClearKey, isNew, addProvider, updateProvider, showToast, onClose]);
+    if (onSaved) onSaved();
+    else onClose();
+  }, [draft, keyInput, existingCredential, confirmClearKey, isNew, addProvider, updateProvider, showToast, onClose, onSaved]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

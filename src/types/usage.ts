@@ -85,7 +85,9 @@ export type TemporaryExtensionFailureReason =
   | 'not-allowed'
   | 'not-at-limit'
   | 'already-used-today'
-  | 'already-active';
+  | 'already-active'
+  | 'confirmation-required'
+  | 'integrity-unavailable';
 
 export type TemporaryExtensionGrantResult =
   | { ok: true; expiresAt: number }
@@ -166,7 +168,7 @@ export const MODULE_LABELS: Record<UsageModuleId, string> = {
   playroom: '遊樂室',
   works: '作品',
   inspiration: '靈感',
-  period: '生理期',
+  period: 'Selene',
   'life-rhythm': '生活節奏',
   gacha: '抽卡',
   call: '通話',

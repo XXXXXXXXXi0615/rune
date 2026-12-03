@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { STORAGE_KEY } from '@/store/storage';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
-import { createLunartideBackup, restoreLunartideBackup, serializePersistedStore } from '@/utils/backup';
+import { createLunartideBackup } from '@/utils/backup';
 
 export function SettingsDataExportPanel() {
   const showToast = useToastStore((state) => state.showToast);
@@ -31,49 +31,24 @@ export function SettingsDataExportPanel() {
   return (
     <div className="settings-module-stack">
       <div className="settings-info-block">
-        <strong>匯出完整備份</strong>
-        <p>將 Rune 的本機資料（對話記錄、記憶、待辦事項、設定與音樂庫等）打包為單一 JSON 檔案，方便遷移或歸檔。</p>
+        <strong>部分本機資料匯出</strong>
+        <p>僅匯出中央資料儲存區中的部分對話、記憶、待辦事項與設定，產生 JSON 檔案。不包含 IndexedDB 中的圖片、附件等檔案，也不包含獨立保存的音樂庫、閱讀、角色等模組資料。此檔案不能用於完整搬移或完整還原，且可能含有敏感資訊，請妥善保管。</p>
       </div>
       <div className="settings-panel-actions settings-panel-actions--start">
-        <button type="button" className="liquid-btn liquid-btn--accent" onClick={handleExport}>匯出備份檔</button>
+        <button type="button" className="liquid-btn liquid-btn--accent" onClick={handleExport}>匯出部分資料檔</button>
       </div>
     </div>
   );
 }
 
 export function SettingsDataImportPanel() {
-  const showToast = useToastStore((state) => state.showToast);
-  const [fileName, setFileName] = useState('');
-
-  const handleImport = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = restoreLunartideBackup(JSON.parse(reader.result as string));
-        localStorage.setItem(STORAGE_KEY, serializePersistedStore(data));
-        showToast('匯入完成，即將重新載入');
-        setTimeout(() => window.location.reload(), 1200);
-      } catch {
-        showToast('匯入失敗，請確認備份格式');
-      }
-    };
-    reader.readAsText(file);
-  };
-
   return (
     <div className="settings-module-stack">
       <div className="settings-info-block settings-info-block--warning">
-        <strong>從備份還原</strong>
-        <p>選擇之前匯出的 .json 備份檔，即可還原所有資料。<br />⚠ 匯入會完全覆蓋目前的本機資料，且無法復原。建議執行前先匯出現有備份。</p>
+        <strong>匯入功能暫停，正在補足資料覆寫保護</strong>
+        <p>此頁目前不接受備份檔案，也不會執行匯入。匯入前驗證、覆寫確認與可恢復保護尚未完成；這不代表現有備份已完整或具備自動回復能力。</p>
+        <p>已開啟的舊頁面需要重新載入，才能取得暫停匯入的新介面。請勿在舊頁面選取備份檔案。</p>
       </div>
-      <label className="settings-file-field">
-        <span>選擇備份檔案</span>
-        <small>{fileName || '尚未選擇檔案'}</small>
-        <input type="file" accept="application/json,.json" onChange={handleImport} />
-      </label>
     </div>
   );
 }
@@ -117,8 +92,8 @@ export function SettingsDataResetPanel() {
   return (
     <div className="settings-module-stack">
       <div className="settings-info-block settings-info-block--danger">
-        <strong>清除所有本機資料</strong>
-        <p>刪除 Rune 儲存在此裝置上的所有本機資料，包括對話記錄、記憶、待辦事項、設定檔和自訂字體等。<br />⚠ 此操作無法復原，請先匯出需要保留的資料。</p>
+        <strong>清除主要本機資料</strong>
+        <p>移除中央資料儲存區，並嘗試刪除其中部分訊息、音樂及頭像所引用的檔案；其他獨立模組資料可能仍會保留。<br />此操作沒有自動復原功能。部分資料匯出檔不包含全部圖片、附件與獨立模組資料，不能作為清除前的完整保障。請先另行保留重要資料。</p>
       </div>
       <div className="settings-panel-actions settings-panel-actions--start">
         <button
@@ -126,7 +101,7 @@ export function SettingsDataResetPanel() {
           className="liquid-btn liquid-btn--danger"
           onClick={confirming ? clearAll : resetConfirm}
         >
-          {confirming ? '再次點擊確認清除' : '清除所有本機資料'}
+          {confirming ? '再次點擊確認清除' : '清除主要本機資料'}
         </button>
         {confirming && <span className="settings-confirm-hint">5 秒內再次點擊才會執行。</span>}
       </div>

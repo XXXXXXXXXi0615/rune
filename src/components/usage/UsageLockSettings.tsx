@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useMemo, useRef, type KeyboardEvent a
 import { createPortal } from 'react-dom';
 import { useUsageStore } from '@/store/useUsageStore';
 import { PRESET_LIMITS } from '@/types/usage';
+import { projectUsageRecords } from '@/utils/usageSplit';
 import { toLocalDateString } from '@/utils/date';
 import './UsageLockSettings.css';
 
@@ -26,10 +27,7 @@ export function UsageLockSettingsSheet({ onClose }: Props) {
   const currentSession = useUsageStore((s) => s.currentSession);
   const todayTotalMs = useMemo(() => {
     const today = toLocalDateString();
-    const persisted = dailyRecords.find((record) => record.dateKey === today)?.totalDurationMs ?? 0;
-    if (!currentSession) return persisted;
-    const startOfToday = new Date().setHours(0, 0, 0, 0);
-    return persisted + Math.max(0, Date.now() - Math.max(currentSession.startedAt, startOfToday));
+    return projectUsageRecords(dailyRecords, currentSession, Date.now()).find(record => record.dateKey === today)?.totalDurationMs ?? 0;
   }, [currentSession, dailyRecords]);
 
   const [enabled, setEnabled] = useState(lockSettings.enabled);

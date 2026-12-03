@@ -5,7 +5,7 @@
  * Internally uses WheelColumnCore for each column.
  * Supports optional masks, highlight bar, and column separators.
  */
-import { useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from 'react';
 import './WheelPicker.css';
 
 export interface WheelColumnSpec {
@@ -101,14 +101,19 @@ function WheelColumnCore({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef(selectedIndex);
-  const ignoreProgrammaticScrollRef = useRef(false);
-  const programmaticTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollIntentRef = useRef(false);
+  const observedScrollTopRef = useRef(0);
+  const emittedIndexRef = useRef<number | null>(null);
+  const alignmentFrameRef = useRef<number | null>(null);
 
-  const holdProgrammaticScroll = useCallback(() => {
-    ignoreProgrammaticScrollRef.current = true;
-    if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current);
-    programmaticTimerRef.current = setTimeout(() => { ignoreProgrammaticScrollRef.current = false; }, 80);
+  const cancelAlignment = useCallback(() => {
+    if (alignmentFrameRef.current !== null) cancelAnimationFrame(alignmentFrameRef.current);
+    alignmentFrameRef.current = null;
   }, []);
+  const beginUserScroll = useCallback(() => {
+    cancelAlignment();
+    scrollIntentRef.current = true;
+  }, [cancelAlignment]);
 
   const halfVisible = Math.floor(VISIBLE_ITEMS / 2);
   const padPx = halfVisible * itemHeight;
@@ -121,44 +126,60 @@ function WheelColumnCore({
     [items.length, itemHeight],
   );
 
-  useEffect(() => {
+  // A controlled value is authoritative before paint. Its positioning and
+  // native snap callbacks never constitute user selection. An acknowledged
+  // user scroll keeps its native momentum instead of being repositioned.
+  useLayoutEffect(() => {
     selectedRef.current = selectedIndex;
-  }, [selectedIndex]);
-
-  // Keep the visual snap point aligned when another column clamps this value.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const frame = requestAnimationFrame(() => {
-      const nextTop = selectedIndex * itemHeight;
-      selectedRef.current = selectedIndex;
-      if (Math.abs(el.scrollTop - nextTop) > 1) {
-        holdProgrammaticScroll();
-        el.scrollTop = nextTop;
-      }
+    const acknowledged = emittedIndexRef.current === selectedIndex;
+    emittedIndexRef.current = null;
+    if (acknowledged) return;
+    scrollIntentRef.current = false;
+    alignmentFrameRef.current = requestAnimationFrame(() => {
+      alignmentFrameRef.current = null;
+      if (scrollRef.current) scrollRef.current.scrollTop = selectedIndex * itemHeight;
     });
-    return () => cancelAnimationFrame(frame);
-  }, [holdProgrammaticScroll, itemHeight, padPx, selectedIndex]);
+    return cancelAlignment;
+  }, [cancelAlignment, itemHeight, padPx, selectedIndex]);
 
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
-    if (!el || ignoreProgrammaticScrollRef.current) return;
+    if (!el) return;
+    observedScrollTopRef.current = el.scrollTop;
+    if (!scrollIntentRef.current) return;
     const idx = indexFromScroll(el.scrollTop);
     if (idx === selectedRef.current) return;
     selectedRef.current = idx;
+    emittedIndexRef.current = idx;
     onChange(idx);
   }, [indexFromScroll, onChange]);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    const endUserScroll = () => {
+      // WebKit may deliver the preceding gesture's scrollend after a new
+      // wheel has moved the column but before its scroll callback arrives.
+      if (el.scrollTop !== observedScrollTopRef.current) return;
+      scrollIntentRef.current = false;
+    };
     el.addEventListener('scroll', handleScroll, { passive: true });
-    return () => el.removeEventListener('scroll', handleScroll);
+    el.addEventListener('scrollend', endUserScroll);
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      el.removeEventListener('scrollend', endUserScroll);
+    };
   }, [handleScroll]);
 
-  useEffect(() => () => {
-    if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current);
-  }, []);
+  const selectFromInput = useCallback((nextIndex: number) => {
+    if (nextIndex === selectedRef.current) return;
+    cancelAlignment();
+    scrollIntentRef.current = false;
+    selectedRef.current = nextIndex;
+    emittedIndexRef.current = nextIndex;
+    if (scrollRef.current) scrollRef.current.scrollTop = nextIndex * itemHeight;
+    onChange(nextIndex);
+  }, [cancelAlignment, itemHeight, onChange]);
 
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
     let nextIndex = selectedRef.current;
@@ -166,17 +187,14 @@ function WheelColumnCore({
     else if (event.key === 'ArrowDown') nextIndex += 1;
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = items.length - 1;
-    else return;
+    else {
+      if (['PageUp', 'PageDown', ' '].includes(event.key)) beginUserScroll();
+      return;
+    }
     event.preventDefault();
     nextIndex = Math.max(0, Math.min(nextIndex, items.length - 1));
-    if (nextIndex === selectedRef.current) return;
-    selectedRef.current = nextIndex;
-    if (scrollRef.current) {
-      holdProgrammaticScroll();
-      scrollRef.current.scrollTop = nextIndex * itemHeight;
-    }
-    onChange(nextIndex);
-  }, [holdProgrammaticScroll, itemHeight, items.length, onChange]);
+    selectFromInput(nextIndex);
+  }, [beginUserScroll, items.length, selectFromInput]);
 
   return (
     <div className="wheel-picker-column" style={{ height: pickerHeight }}>
@@ -188,6 +206,9 @@ function WheelColumnCore({
         aria-label={ariaLabel}
         tabIndex={0}
         onKeyDown={handleKeyDown}
+        onWheelCapture={beginUserScroll}
+        onPointerDownCapture={beginUserScroll}
+        onTouchStartCapture={beginUserScroll}
       >
         <div style={{ height: padPx, flexShrink: 0 }} />
         {items.map((item, i) => (
@@ -197,15 +218,7 @@ function WheelColumnCore({
             style={{ height: itemHeight }}
             role="option"
             aria-selected={i === selectedIndex}
-            onClick={() => {
-              if (i === selectedRef.current) return;
-              selectedRef.current = i;
-              if (scrollRef.current) {
-                holdProgrammaticScroll();
-                scrollRef.current.scrollTop = i * itemHeight;
-              }
-              onChange(i);
-            }}
+            onClick={() => selectFromInput(i)}
           >
             {renderItem(item, i)}
           </div>

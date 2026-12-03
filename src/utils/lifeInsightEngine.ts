@@ -1,3 +1,4 @@
+import { localDateKey } from '@/utils/date';
 /**
  * Life Insight Engine — Template-based rule system.
  * Generates 1-3 daily observations from cross-module data.
@@ -5,7 +6,7 @@
  */
 
 import type { MemoryEntry, HealthRecord, ForumPost, ForumReply, FocusSessionEntry, TodoItem, Conversation } from '@/types';
-import type { PeriodRecord } from '@/utils/periodStorage';
+import { periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
 import { MOOD_BY_ID } from '@/components/memory/MoodSystem';
 
 /* ── Public types ── */
@@ -215,12 +216,8 @@ const rules: RuleFn[] = [
 
   /* ═══ Period mood awareness ═══ */
   (input) => {
-    const now = Date.now();
-    const active = input.periodRecords.find(p => {
-      const start = new Date(p.startDate).getTime();
-      const end = new Date(p.endDate).getTime() + 86400000;
-      return now >= start && now < end;
-    });
+    const todayKey = localDateKey();
+    const active = input.periodRecords.find(p => periodCoversDate(p, todayKey, todayKey));
     if (!active) return null;
 
     const todayMoods = input.memoryEntries

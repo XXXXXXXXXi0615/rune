@@ -1,0 +1,122 @@
+/* ── AppAccordion — the single disclosure contract ─────────────────────────
+   One accordion primitive for Rune surfaces (Usage Control + rule editor).
+   Motion uses the canonical Rune intent tokens; there is no bespoke easing.
+
+   Collapse is done by clipping a grid row to 0fr instead of unmounting or
+   `display:none`, so collapsed content keeps its React state (unsaved drafts
+   survive) and the height transition is a real, finite 220ms ease-out.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.app-accordion {
+  display: block;
+  min-width: 0;
+  border: 1px solid var(--border, rgba(58, 46, 38, 0.16));
+  border-radius: 14px;
+  background: var(--surface-2, rgba(58, 46, 38, 0.04));
+  overflow: hidden;
+}
+
+:root[data-theme='dark'] .app-accordion {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* The trigger is the whole header row: a real button, 44px minimum. */
+.app-accordion__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-accordion__trigger:focus-visible {
+  outline: 2px solid var(--accent, #397e78);
+  outline-offset: -2px;
+}
+
+.app-accordion__heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.app-accordion__title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* The setting summary stays readable when long: it wraps instead of truncating,
+   and it is never allowed to squeeze the chevron. */
+.app-accordion__summary {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2, #7d6a55);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-accordion__chevron {
+  flex: 0 0 auto;
+  color: var(--text-2, #7d6a55);
+  transition: transform 220ms ease-out;
+}
+
+/* Child-chain selectors throughout: accordions nest, so a descendant selector
+   would let an open parent force its children's panels, chevrons and padding
+   open as well. The chevron lives inside the trigger, hence the two steps. */
+.app-accordion[data-open='true'] > .app-accordion__trigger > .app-accordion__chevron {
+  transform: rotate(180deg);
+}
+
+/* Height animation: 0fr → 1fr on a single grid row. */
+.app-accordion__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms ease-out;
+}
+
+.app-accordion[data-open='true'] > .app-accordion__panel {
+  grid-template-rows: 1fr;
+}
+
+.app-accordion__inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px;
+}
+
+/* Child-chain selectors throughout: accordions nest, so a descendant selector
+   would let an open parent force its children's panels, chevrons and padding
+   open as well. */
+.app-accordion[data-open='true'] > .app-accordion__panel > .app-accordion__inner {
+  padding-bottom: 12px;
+}
+
+/* No hover-only affordance: the trigger is a real button, so pointer, touch,
+   Enter and Space all activate it. Hover only adds a quiet tint on devices that
+   actually have a precise pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .app-accordion__trigger:hover {
+    background: color-mix(in srgb, currentColor 5%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-accordion__chevron,
+  .app-accordion__panel {
+    transition: none;
+  }
+}

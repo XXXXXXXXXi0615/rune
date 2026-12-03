@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LunartideLogo } from '@/components/branding/LunartideLogo';
 import { resolveRuneBrandAsset, type RuneBrandMood } from '@/components/branding/runeBrandAssets';
 
@@ -15,6 +15,7 @@ export function RuneBrandLogo({
   decorative = false,
   'aria-label': ariaLabel = 'Rune',
 }: RuneBrandLogoProps) {
+  const candidateRef = useRef<HTMLImageElement>(null);
   const neutralSrc = resolveRuneBrandAsset();
   const requestedSrc = resolveRuneBrandAsset(mood);
   const [displayedSrc, setDisplayedSrc] = useState<string | null>(null);
@@ -33,6 +34,15 @@ export function RuneBrandLogo({
     setDisplayedSrc(null);
   };
 
+  useEffect(() => {
+    const node = candidateRef.current;
+    if (!node || !candidateSrc || candidateSrc === displayedSrc) return;
+    // WebKit may finish a hidden failed image without delivering React onError.
+    node.addEventListener('error', handleCandidateError);
+    if (node.complete && node.naturalWidth === 0) handleCandidateError();
+    return () => node.removeEventListener('error', handleCandidateError);
+  }, [candidateSrc, displayedSrc, neutralSrc]);
+
   return (
     <span
       className={['rune-brand-logo', className].filter(Boolean).join(' ')}
@@ -41,7 +51,7 @@ export function RuneBrandLogo({
       aria-label={decorative ? undefined : ariaLabel}
       aria-hidden={decorative || undefined}
     >
-      <LunartideLogo className="rune-brand-logo__legacy" decorative />
+      {!displayedSrc && <LunartideLogo className="rune-brand-logo__legacy" decorative />}
       {displayedSrc && (
         <img
           className="rune-brand-logo__image"
@@ -52,6 +62,7 @@ export function RuneBrandLogo({
       )}
       {candidateSrc && candidateSrc !== displayedSrc && (
         <img
+          ref={candidateRef}
           className="rune-brand-logo__candidate"
           src={candidateSrc}
           alt=""

@@ -1,3 +1,4 @@
+import { isChatReasoningEffort, supportsChatReasoningEffort } from './modelCapabilities';
 import type { AIProvider } from '@/ai/types';
 import type { ProviderConfig, ProviderType, AiRolesMap, AiRole } from '@/types';
 import { getCredentialStore, makeCredentialId } from './credentialStore';
@@ -75,6 +76,26 @@ export function resolveChatProvider(
   return resolveRoleProvider('chat', aiRoles, providers);
 }
 
+/**
+ * Credential-aware readiness check for pre-auth transports.
+ *
+ * Persisted `hasCredential` is only a hint: browser memory credentials may
+ * disappear after reload. This check consults the canonical CredentialStore
+ * without copying or persisting the secret.
+ */
+export async function resolveProviderRuntimeReadiness(
+  provider: ProviderConfig | null,
+): Promise<ProviderRuntimeState> {
+  if (!provider) return { provider: null, configured: false, reason: 'none' };
+  if (!provider.enabled) return { provider, configured: false, reason: 'disabled' };
+  if (!provider.baseUrl.trim()) return { provider, configured: false, reason: 'missing-base-url' };
+  if (!provider.model.trim()) return { provider, configured: false, reason: 'missing-model' };
+  if (providerRequiresApiKey(provider) && !(await resolveProviderApiKey(provider))) {
+    return { provider, configured: false, reason: 'missing-api-key' };
+  }
+  return { provider, configured: true, reason: 'ready' };
+}
+
 export function resolveVisionProvider(
   aiRoles: AiRolesMap,
   providers: ProviderConfig[],
@@ -107,7 +128,20 @@ export function createProviderRequestConfig(provider: ProviderConfig, systemProm
  * CredentialStore secret resolved by `resolveProviderApiKey` becomes
  * `AIRequestConfig.apiKey`, while the provider record keeps `apiKey: ''`.
  */
-export async function resolveProviderRequestConfig(provider: ProviderConfig, systemPrompt: string) {
+export async function resolveProviderRequestConfig(
+  provider: ProviderConfig, systemPrompt: string, reasoningEffort?: unknown,
+) {
   const apiKey = await resolveProviderApiKey(provider);
-  return { ...createProviderRequestConfig(provider, systemPrompt), apiKey };
+  return {
+    ...createProviderRequestConfig(provider, systemPrompt),
+    apiKey,
+    ...(apiKey && supportsProviderChatReasoning(provider) && isChatReasoningEffort(reasoningEffort) ? { reasoningEffort } : {}),
+  };
+}
+
+export function supportsProviderChatReasoning(provider: ProviderConfig): boolean {
+  const base = provider.baseUrl.trim().replace(/\/+$/, '');
+  const path = provider.chatEndpoint.trim() || 'chat/completions';
+  const endpoint = /^https?:\/\//i.test(path) ? path : `${base}/${path.replace(/^\/+/, '')}`;
+  return supportsChatReasoningEffort(provider.type, provider.model.trim(), endpoint);
 }

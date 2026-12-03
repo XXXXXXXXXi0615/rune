@@ -81,11 +81,16 @@ describe('resolveDockVisibility', () => {
     expect(resolveDockVisibility({ pathname: '/settings/modules' })).toBe(true);
   });
 
-  it('renders the canonical dock on Chat, Music and overflow routes', () => {
+  it('renders the canonical dock on Chat and overflow routes', () => {
     expect(resolveDockVisibility({ pathname: '/chat' })).toBe(true);
     expect(resolveDockVisibility({ pathname: '/chat/moments' })).toBe(true);
     expect(resolveDockVisibility({ pathname: '/chat/moments/post-1' })).toBe(true);
-    expect(resolveDockVisibility({ pathname: '/music' })).toBe(true);
     expect(resolveDockVisibility({ pathname: '/quests' })).toBe(true);
+  });
+
+  it('lets Music temporarily replace the global dock', () => {
+    expect(resolveDockVisibility({ pathname: '/music' })).toBe(false);
+    expect(resolveDockVisibility({ pathname: '/music/library' })).toBe(false);
+    expect(resolveDockVisibility({ pathname: '/music/listen/track-1' })).toBe(false);
   });
 });

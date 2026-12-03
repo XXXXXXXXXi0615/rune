@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { useTypographyStore } from '@/store/useTypographyStore';
 import { reloadCustomFont, registerGoogleFont } from '@/utils/fontLibrary';
@@ -8,6 +8,7 @@ import { getFontById, FONT_MANIFEST } from '@/features/typography/fontManifest';
 import { installCustomFont, reloadDownloadedFont } from '@/features/typography/fontLoader';
 import { getFontBlob } from '@/features/typography/fontStorage';
 import type { FontFamilyDefinition } from '@/features/typography/types';
+import { installGlobalTextScale } from '@/features/typography/globalTextScale';
 
 function resolveFontStack(def: FontFamilyDefinition | undefined, cjkDef: FontFamilyDefinition | undefined): string {
   if (!def && !cjkDef) return 'sans-serif';
@@ -23,7 +24,6 @@ export function useAppTheme() {
   const themeConfig = useAppStore((s) => s.themeConfig);
   const displayFont = useAppStore((s) => s.displayFont);
   const bodyFont = useAppStore((s) => s.bodyFont);
-  const fontSize = useAppStore((s) => s.fontSize);
   const customFonts = useAppStore((s) => s.customFonts || []);
 
   const displayFontId = useTypographyStore((s) => s.displayFontId);
@@ -34,6 +34,10 @@ export function useAppTheme() {
   const typoLetterSpacing = useTypographyStore((s) => s.letterSpacing);
   const downloadedFontIds = useTypographyStore((s) => s.downloadedFontIds);
   const typoCustomFonts = useTypographyStore((s) => s.customFonts);
+
+  // Layout effect on purpose: the runtime adapter takes its baseline measurements
+  // before the browser paints, so a cold load never shows one unscaled frame.
+  useLayoutEffect(() => installGlobalTextScale(), []);
 
   useEffect(() => {
     const applyThemeAttribute = () => {
@@ -90,8 +94,10 @@ export function useAppTheme() {
     else r.style.removeProperty('--font-display');
     if (bodyFont) r.style.setProperty('--font-body', bodyFont);
     else r.style.removeProperty('--font-body');
-    r.style.setProperty('--font-size', `${fontSize}px`);
-  }, [displayFont, bodyFont, fontSize]);
+    // `--font-size` is NOT written here. It is owned by `useTypographyStore.baseSize`
+    // (the effect below). The legacy `appStore.fontSize` write used to race with it
+    // and could silently clobber the typography metric knob after any store update.
+  }, [displayFont, bodyFont]);
 
   useEffect(() => {
     const r = document.documentElement;

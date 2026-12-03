@@ -21,7 +21,14 @@ describe('settings navigation', () => {
   it('returns deep links to their parent settings route', () => {
     expect(getSettingsParentRoute('/settings/appearance/colors')).toBe('/settings/appearance');
     expect(getSettingsParentRoute('/settings/companion/appearance')).toBe('/settings/companion');
-    expect(getSettingsParentRoute('/settings/companion')).toBe('/settings');
+    expect(getSettingsParentRoute('/settings/companion')).toBe('/settings/chat');
+    expect(getSettingsParentRoute('/settings/advanced/providers')).toBe('/settings/chat');
+    expect(getSettingsParentRoute('/settings/advanced/models')).toBe('/settings/chat');
+    expect(getSettingsParentRoute('/settings/chat/ai-connection')).toBe('/settings/chat');
+    expect(getSettingsParentRoute('/settings/privacy/agent-capabilities')).toBe('/settings/data');
+    expect(getSettingsParentRoute('/settings/us/rune')).toBe('/settings/chat');
+    expect(getSettingsParentRoute('/settings/us/user')).toBe('/settings');
+    expect(getSettingsParentRoute('/settings/chat')).toBe('/settings');
     expect(getSettingsParentRoute('/settings/desktop-pet')).toBe('/settings');
   });
 
@@ -29,6 +36,16 @@ describe('settings navigation', () => {
     rememberSettingsReturnRoute('/journal');
     rememberSettingsReturnRoute('/settings/companion');
     expect(getSettingsParentRoute('/settings')).toBe('/journal');
+  });
+
+  it('does not turn a legacy Stash redirect into a settings back loop', () => {
+    rememberSettingsReturnRoute('/calendar');
+    for (const path of ['/stash', '/chat/theme-studio', '/moonread', '/reading/old']) {
+      rememberSettingsReturnRoute(path);
+      expect(getSettingsParentRoute('/settings')).toBe('/calendar');
+    }
+    sessionStorage.setItem('lunartide_settings_return_route_v1', '/stash');
+    expect(getSettingsParentRoute('/settings')).toBe('/');
   });
 });
 

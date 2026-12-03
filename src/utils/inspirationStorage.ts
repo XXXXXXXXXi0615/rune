@@ -4,6 +4,7 @@ export const INSPIRATION_STORAGE_KEY = 'lunartide_inspiration_items';
 export const INSPIRATION_UPDATED_EVENT = 'lunartide:inspiration-updated';
 
 export type InspirationType = 'prompt' | 'worldbook' | 'character' | 'kaomoji' | 'json' | 'csv' | 'markdown' | 'vault';
+export type PromptCategory = 'airp' | 'work' | 'study' | 'visual_generation' | 'other';
 export type KaomojiCategory = '開心' | '傷心' | '撒嬌' | '生氣' | '驚訝' | '貓貓' | '摸魚' | '常用';
 
 /* ── Templates ── */
@@ -131,7 +132,21 @@ export interface InspirationItem {
   createdAt: string;
   updatedAt: string;
   lastUsedAt?: string;
+  promptCategory?: PromptCategory;
+  source?: string;
   vault?: VaultCredential;
+}
+
+export const PROMPT_CATEGORIES: ReadonlyArray<{ value: PromptCategory; label: string }> = [
+  { value: 'airp', label: 'AIRP／人機戀' },
+  { value: 'work', label: '工作' },
+  { value: 'study', label: '學習' },
+  { value: 'visual_generation', label: '圖像／影片' },
+  { value: 'other', label: '其他' },
+];
+
+export function resolvePromptCategory(value: unknown): PromptCategory {
+  return value === 'airp' || value === 'work' || value === 'study' || value === 'visual_generation' || value === 'other' ? value : 'other';
 }
 
 export const TYPE_LABELS: Record<InspirationType, string> = {
@@ -336,6 +351,10 @@ function normalizeInspirationItem(item: Partial<InspirationItem> & { type?: stri
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
     lastUsedAt: item.lastUsedAt,
+    promptCategory: type === 'prompt' && item.promptCategory !== undefined
+      ? resolvePromptCategory(item.promptCategory)
+      : undefined,
+    source: type === 'prompt' && typeof item.source === 'string' ? item.source : undefined,
     vault: item.vault,
   };
 }
@@ -350,6 +369,10 @@ export function saveInspirationItems(items: InspirationItem[]) {
   /* Activity log for newly created inspirations */
   for (const item of items) {
     if (!oldIds.has(item.id)) {
+      // Private Prompt Library records never cross into the app activity
+      // ledger. This prevents title, body and source metadata leakage and
+      // keeps Prompt CRUD scoped to its canonical repository.
+      if (item.type === 'prompt') continue;
       try {
         useAppStore.getState().addActivityLog({
           type: 'inspiration',
@@ -369,6 +392,8 @@ export function createInspirationItem(data: {
   content: string;
   tags: string[];
   pinned?: boolean;
+  promptCategory?: PromptCategory;
+  source?: string;
   vault?: VaultCredential;
 }): InspirationItem {
   const now = new Date().toISOString();
@@ -381,6 +406,8 @@ export function createInspirationItem(data: {
     pinned: data.pinned ?? false,
     createdAt: now,
     updatedAt: now,
+    promptCategory: data.type === 'prompt' ? resolvePromptCategory(data.promptCategory) : undefined,
+    source: data.type === 'prompt' ? data.source : undefined,
     vault: data.vault,
   };
 }
@@ -388,7 +415,7 @@ export function createInspirationItem(data: {
 export function updateInspirationItem(
   items: InspirationItem[],
   id: string,
-  patch: Partial<Pick<InspirationItem, 'title' | 'type' | 'content' | 'tags' | 'pinned' | 'vault'>>,
+  patch: Partial<Pick<InspirationItem, 'title' | 'type' | 'content' | 'tags' | 'pinned' | 'promptCategory' | 'source' | 'vault'>>,
 ): InspirationItem[] {
   const now = new Date().toISOString();
   return items.map(item =>

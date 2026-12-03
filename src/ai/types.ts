@@ -72,6 +72,7 @@ export interface AIRequestConfig {
   systemPrompt: string;
   streamingEnabled?: boolean;
   chatEndpoint?: string;
+  reasoningEffort?: import('./modelCapabilities').ChatReasoningEffort;
   apiKeyOptional?: boolean;
   /** Defaults to true. Pre-auth isolated transports may explicitly disable local usage writes. */
   persistUsage?: boolean;

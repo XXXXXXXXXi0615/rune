@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc"><title id="title">Rune Moonveil sigil</title><desc id="desc">Silver-blue crescent, R monogram, four-point star, one inclined orbit and satellite. Hand-drawn vector draft.</desc><g id="crescent" fill="#C2D2E5"><path d="M174 39 C107 8 39 54 39 124 C39 192 98 230 165 206 C112 215 62 178 62 125 C62 73 108 32 174 39Z"/></g>
+<g id="monogram" fill="#E0E8F2"><path d="M100 70H145 C199 70 207 133 153 145 C177 151 186 187 207 212 Q216 223 231 224 C198 233 178 206 164 180 C152 156 143 150 123 148V142H139 C183 142 183 78 144 78H123V207H113V79L100 77Z"/></g>
+<g id="star" fill="#EDF3FA"><path d="M118 109 C121 129 122 132 137 136 C122 140 121 143 118 164 C115 143 114 140 99 136 C114 132 115 129 118 109Z"/></g>
+<g id="orbit" fill="none" stroke="#9EB7D3" stroke-width="6" stroke-linecap="round"><ellipse cx="130" cy="143" rx="116" ry="29" transform="rotate(-29 130 143)"/></g>
+<g id="satellite" fill="#E0E8F2"><circle cx="222" cy="108" r="8"/></g></svg>

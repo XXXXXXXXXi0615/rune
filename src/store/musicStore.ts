@@ -170,18 +170,46 @@ let _audioReady = false
 let _loadedTrackId: string | null = null
 /** Monotonic sequence counter for loadIntoAudio race prevention */
 let _loadSequence = 0
+/** A track transition that must continue playback once its media is ready. */
+let _pendingAutoplayTrackId: string | null = null
 
-async function loadIntoAudio(track: MusicTrack) {
+async function playLoadedAudio(trackId: string): Promise<boolean> {
   const audio = getAudio()
+  if (_audioCtx && _audioCtx.state === 'suspended') {
+    try { await _audioCtx.resume() } catch { /* play() below reports the real outcome */ }
+  }
+  try {
+    await audio.play()
+    return true
+  } catch (err: any) {
+    console.error('[music-play-failed]', { trackId, errName: err.name, errMessage: err.message, mediaErrorCode: audio.error?.code ?? null })
+    if (useMusicStore.getState().currentTrackId === trackId) {
+      useMusicStore.setState({ error: { code: 'PLAY_FAILED', message: '播放未能開始，請再點一次' }, isPlaying: false })
+    }
+    return false
+  }
+}
+
+async function loadIntoAudio(track: MusicTrack, options: { autoplay?: boolean } = {}) {
+  const audio = getAudio()
+  const sequence = ++_loadSequence
   audio.pause()
   _audioReady = false
   _loadedTrackId = null
   if (_objectUrl) { URL.revokeObjectURL(_objectUrl); _objectUrl = null }
   audio.removeAttribute('src')
 
-  ensureAnalyser()
+  if (useMusicStore.getState().currentTrackId === track.id) {
+    useMusicStore.setState({
+      currentTime: 0,
+      duration: 0,
+      isPlaying: false,
+      isLoading: true,
+      error: null,
+    })
+  }
 
-  const sequence = ++_loadSequence
+  ensureAnalyser()
 
   // Wait for initial state flush so setState is visible before async continuation
   await Promise.resolve()
@@ -196,7 +224,7 @@ async function loadIntoAudio(track: MusicTrack) {
   } catch {
     // getAsset threw
     if (sequence !== _loadSequence) return
-    useMusicStore.setState({ error: { code: 'ASSET_LOAD_FAILED', message: '音訊載入失敗。' }, isLoading: false })
+    useMusicStore.setState({ error: { code: 'ASSET_LOAD_FAILED', message: '音訊載入失敗。' }, currentTime: 0, duration: 0, isPlaying: false, isLoading: false })
     return
   }
 
@@ -205,7 +233,7 @@ async function loadIntoAudio(track: MusicTrack) {
   if (useMusicStore.getState().currentTrackId !== track.id) return
 
   if (!blob) {
-    useMusicStore.setState({ error: { code: 'ASSET_NOT_FOUND', message: '找不到音訊檔案。' }, isLoading: false })
+    useMusicStore.setState({ error: { code: 'ASSET_NOT_FOUND', message: '找不到音訊檔案。' }, currentTime: 0, duration: 0, isPlaying: false, isLoading: false })
     return
   }
 
@@ -253,13 +281,14 @@ async function loadIntoAudio(track: MusicTrack) {
 
     _audioReady = true
     _loadedTrackId = track.id
-    useMusicStore.setState({ duration: audio.duration || track.duration || 0, isLoading: false, error: null })
+    useMusicStore.setState({ currentTime: audio.currentTime || 0, duration: audio.duration || track.duration || 0, isLoading: false, error: null })
+    if (options.autoplay) await playLoadedAudio(track.id)
   } catch (err: any) {
     // Failure — verify this load is still current before writing error
     if (sequence !== _loadSequence) return
 
     const code = err?.message === 'ASSET_LOAD_TIMEOUT' ? 'ASSET_LOAD_TIMEOUT' : 'ASSET_LOAD_FAILED'
-    useMusicStore.setState({ error: { code, message: '音訊載入失敗。' }, isLoading: false })
+    useMusicStore.setState({ error: { code, message: '音訊載入失敗。' }, currentTime: 0, duration: 0, isPlaying: false, isLoading: false })
   }
 }
 
@@ -297,8 +326,16 @@ function initAudio() {
   if (_initialized) return
   _initialized = true
   const audio = getAudio()
-  audio.addEventListener('timeupdate', () => useMusicStore.setState({ currentTime: audio.currentTime }))
-  audio.addEventListener('loadedmetadata', () => useMusicStore.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 }))
+  audio.addEventListener('timeupdate', () => {
+    if (_loadedTrackId && useMusicStore.getState().currentTrackId === _loadedTrackId) {
+      useMusicStore.setState({ currentTime: audio.currentTime })
+    }
+  })
+  audio.addEventListener('loadedmetadata', () => {
+    if (_loadedTrackId && useMusicStore.getState().currentTrackId === _loadedTrackId) {
+      useMusicStore.setState({ duration: Number.isFinite(audio.duration) ? audio.duration : 0 })
+    }
+  })
   audio.addEventListener('play', () => {
     useMusicStore.setState({ isPlaying: true })
     /* Record playback history (debounced) */
@@ -329,14 +366,17 @@ function initAudio() {
     const s = useMusicStore.getState()
     if (s.loopMode === 'one') {
       audio.currentTime = 0
-      audio.play().catch(() => {})
+      useMusicStore.setState({ currentTime: 0, isPlaying: false, error: null })
+      if (s.currentTrackId) void playLoadedAudio(s.currentTrackId)
       return
     }
     const idx = chooseNextIndex()
     if (idx >= 0) {
-      useMusicStore.setState({ currentTrackId: s.tracks[idx].id })
+      const nextTrackId = s.tracks[idx].id
+      _pendingAutoplayTrackId = nextTrackId
+      useMusicStore.setState({ currentTrackId: nextTrackId, currentTime: 0, duration: 0, isPlaying: false, isLoading: true, error: null })
     } else {
-      useMusicStore.setState({ isPlaying: false })
+      useMusicStore.setState({ currentTime: 0, isPlaying: false })
     }
   })
 }
@@ -899,6 +939,10 @@ export const useMusicStore = create<MusicStore>()(
   )
 )
 
+if (import.meta.env.DEV) {
+  try { (window as any).__e2e_musicStore = useMusicStore } catch {}
+}
+
 /* ── React to currentTrackId changes ── */
 useMusicStore.subscribe((state, prev) => {
   if (state.currentTrackId === prev.currentTrackId) return;
@@ -907,8 +951,10 @@ useMusicStore.subscribe((state, prev) => {
 
   const id = state.currentTrackId;
   if (!id) {
+    _pendingAutoplayTrackId = null;
     _audioReady = false;
     _loadedTrackId = null;
+    useMusicStore.setState({ currentTime: 0, duration: 0, isPlaying: false, isLoading: false });
     return;
   }
 
@@ -926,11 +972,16 @@ useMusicStore.subscribe((state, prev) => {
   }
 
   useMusicStore.setState({
+    currentTime: 0,
+    duration: 0,
+    isPlaying: false,
     isLoading: true,
     error: null,
   });
 
-  void loadIntoAudio(track);
+  const autoplay = _pendingAutoplayTrackId === track.id;
+  _pendingAutoplayTrackId = null;
+  void loadIntoAudio(track, { autoplay });
 })
 
 /* ── Sync volume ── */

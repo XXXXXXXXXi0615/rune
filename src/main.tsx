@@ -2,9 +2,13 @@ import { StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { restoreTypography } from '@/features/typography/applyTypography';
 import { restoreAppearanceColors } from '@/features/typography/appearanceColors';
+import { restoreFontScale } from '@/features/typography/restoreFontScale';
 import './styles/global.css';
-import './styles/chat.css'
+import './styles/chat.css';
+import './styles/chat-prompt.css';
 import './styles/chat-moments.css';
+import './components/journal/DailyLog.css';
+import './components/journal/useDailyLogLeaveGuard';
 import './styles/memory.css'
 import './styles/calendar.css';
 import './styles/music.css';
@@ -25,9 +29,14 @@ import App from './App';
 import { ThemePresetProvider } from './themes/ThemePresetProvider';
 import { runAssetMigration, runClawdDecommissionMigration } from './store/migration';
 import { useAppStore } from './store/useAppStore';
+import { initializeRuneExitNavigation } from './features/auth/runeExitNavigation';
+
 import { initializeMobileShell } from './native/mobileShell';
 import { onShellReady, signalBootSplashRemoved, signalShellReady } from './components/layout/BootOverlayCoordinator';
+import { createRuneBootAwakening } from './components/layout/RuneBootAwakening';
 import { installMomentsAgentDevHarness } from './features/moments/agentTools';
+
+initializeRuneExitNavigation();
 
 if (import.meta.env.DEV) {
   window.__store = useAppStore;
@@ -42,14 +51,45 @@ async function clearDevelopmentCaches() {
   await Promise.all(keys.map((key) => caches.delete(key)));
 }
 
+const APP_SHELL_CACHE_NAME = 'lunartide-v3';
+
+function isCacheableAppAsset(value: string) {
+  try {
+    const url = new URL(value, location.href);
+    return url.origin === location.origin && /\.(?:css|js|json|png|pbf|svg|woff2|webmanifest)$/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+async function cacheLoadedAppShell() {
+  if (!('caches' in window)) return;
+  try {
+    const cache = await caches.open(APP_SHELL_CACHE_NAME);
+    const urls = new Set([location.href, `${location.origin}${import.meta.env.BASE_URL}index.html`, `${location.origin}${import.meta.env.BASE_URL}manifest.json`]);
+    for (const element of document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src], link[href]')) {
+      const value = element.getAttribute('src') ?? element.getAttribute('href');
+      if (value && isCacheableAppAsset(value)) urls.add(new URL(value, location.href).href);
+    }
+    for (const entry of performance.getEntriesByType('resource')) {
+      if (isCacheableAppAsset(entry.name)) urls.add(entry.name);
+    }
+    await Promise.allSettled([...urls].map(url => cache.add(url)));
+  } catch (error) {
+    console.warn('[lunartide] App shell cache preparation failed', error);
+  }
+}
+
 async function configureServiceWorker() {
   if (import.meta.env.PROD) {
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => {
-        console.warn('[lunartide] Service Worker registration failed', error);
-      });
-    });
+      void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
+        .catch((error) => {
+          console.warn('[lunartide] Service Worker registration failed', error);
+        })
+        .finally(() => void cacheLoadedAppShell());
+    }, { once: true });
     return;
   }
 
@@ -83,6 +123,7 @@ void initializeMobileShell().catch((error) => {
 });
 
 const splashEl = document.getElementById('pre-splash');
+const runeBootAwakening = createRuneBootAwakening(splashEl);
 const splashSubEl = document.getElementById('pre-splash-sub');
 const splashLogoEl = document.querySelector<HTMLImageElement>('.boot-splash__main-logo');
 const appRootEl = document.getElementById('root');
@@ -90,11 +131,9 @@ let splashDismissed = false;
 let splashRemoveTimer: number | undefined;
 let splashMessageTimer: number | undefined;
 let splashFailureTimer: number | undefined;
-const splashStartedAt = performance.now();
 
-const ENTRANCE_DEADLINE_MS = 1400;
-const EXIT_DURATION_MS = 480;
-const MIN_VISIBLE_MS = 2000;
+const EXIT_DURATION_MS = 180;
+const REDUCED_EXIT_DURATION_MS = 180;
 const MESSAGE_DELAY_MS = 1500;
 const ERROR_TIMEOUT_MS = 8000;
 
@@ -132,6 +171,7 @@ function clearTimers() {
 
 function removeSplash() {
   clearTimers();
+  runeBootAwakening?.dispose();
   if (splashEl) splashEl.dataset.splashPhase = 'hidden';
   splashEl?.remove();
   appRootEl?.removeAttribute('inert');
@@ -148,80 +188,17 @@ function removeSplash() {
   };
 }
 
-/**
- * Entrance gate with defensive deadline.
- * Uses Promise.race between actual animation-completion detection
- * and a 1400ms deadline. Deadline only removes the entrance gate —
- * shellReady + minimum-display must still be satisfied.
- */
-function waitForEntranceGate(): Promise<void> {
-  const deadlineMs = ENTRANCE_DEADLINE_MS;
-  let rAfId = 0;
-  return new Promise<void>((resolve) => {
-    const deadline = window.setTimeout(() => {
-      cancelAnimationFrame(rAfId);
-      resolve();
-    }, deadlineMs);
-
-    const check = () => {
-      if (!splashEl) { clearTimeout(deadline); resolve(); return; }
-      const animations = splashEl.getAnimations();
-      const allDone = animations.every((a) => {
-        if (!(a instanceof Animation)) return true;
-        return a.playState === 'finished' || a.playState === 'idle';
-      });
-      if (allDone && performance.now() - splashStartedAt > 180) {
-        clearTimeout(deadline);
-        resolve();
-      } else {
-        rAfId = requestAnimationFrame(check);
-      }
-    };
-    rAfId = requestAnimationFrame(check);
-  });
-}
-
 function dismissSplash() {
   if (splashDismissed || !splashEl) return;
   splashDismissed = true;
-
-  const elapsed = performance.now() - splashStartedAt;
-  const waitForMin = Math.max(0, MIN_VISIBLE_MS - elapsed);
-
-  // Entrance gate: Promise.race(animation completion, deadline)
-  // The deadline gate only unblocks the entrance requirement.
-  // Minimum display + shellReady are separate gates.
-  waitForEntranceGate().then(() => {
-    if (!splashEl || splashEl.dataset.splashPhase === 'hidden') return;
-
-    // Minimum display: add remaining wait after entrance gate resolved
-    const now = performance.now();
-    const stillWait = Math.max(0, MIN_VISIBLE_MS - (now - splashStartedAt));
-    const finalWait = Math.max(waitForMin, stillWait);
-
-    const doExit = () => {
-      if (!splashEl || splashEl.dataset.splashPhase === 'hidden') return;
-
-      splashEl.dataset.splashPhase = 'exiting';
-
-      if (isReducedMotion()) {
-        splashRemoveTimer = window.setTimeout(removeSplash, 300);
-        return;
-      }
-
-      document.documentElement.removeAttribute('data-boot-splash-active');
-
-      splashRemoveTimer = window.setTimeout(() => {
-        removeSplash();
-      }, EXIT_DURATION_MS);
-    };
-
-    if (finalWait <= 0) {
-      doExit();
-    } else {
-      splashRemoveTimer = window.setTimeout(doExit, finalWait);
-    }
-  });
+  if (splashEl.dataset.splashPhase === 'hidden') return;
+  runeBootAwakening?.stop();
+  splashEl.dataset.splashPhase = 'exiting';
+  document.documentElement.removeAttribute('data-boot-splash-active');
+  splashRemoveTimer = window.setTimeout(
+    removeSplash,
+    isReducedMotion() ? REDUCED_EXIT_DURATION_MS : EXIT_DURATION_MS,
+  );
 }
 
 // BFCache detection — pageshow with persisted=true means BFCache restore, not hard reload
@@ -282,8 +259,10 @@ function ShellReadySignal({ children }: { children: ReactNode }) {
 }
 
 const stopWaitingForShell = onShellReady(() => {
-  void splashLogoReady.then(({ error }) => {
+  void splashLogoReady.then(async ({ error }) => {
     if (!error) {
+      // Hold the boot splash until Rune lands (capped inside RuneBootAwakening).
+      await runeBootAwakening?.whenLanded();
       dismissSplash();
       return;
     }
@@ -301,6 +280,10 @@ runAssetMigration().then(() => {
   // Apply persisted typography BEFORE React mounts, so CSS vars are set pre-splash-dismissal.
   restoreTypography();
   restoreAppearanceColors();
+  // Restore the canonical font-scale preference pre-paint. Without this the
+  // first frame renders at 1.0 and the AppShell effect re-scales it ~350ms
+  // later, which reads to the user as "my text size setting was not saved".
+  restoreFontScale();
 
   // Boot-restore theme mode + appearance preset before React paints (avoid FOUT/flash).
   try {

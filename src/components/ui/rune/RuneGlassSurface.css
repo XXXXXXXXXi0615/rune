@@ -1,0 +1,208 @@
+/* ================================================================
+   RuneGlassSurface — V0.1 calibrated material
+   ----------------------------------------------------------------
+   Three materials, one shared structure. Calibration targets:
+     • fill ΔE ≥ 3 between every pair, in both themes
+     • transmission order frost < moon < crystal (frost most diffuse)
+     • AA 4.5 for body text over the Rune app canvas envelope
+     • scrim mode guarantees AA over any backdrop
+   Isolation: consumed only by e2e/fixtures/rune-glass-surface-v1.
+   ================================================================ */
+
+.rune-glass-surface {
+  /* Default material = moon (月光玻璃) */
+  --rune-glass-tint: rgba(236, 243, 253, 0.52);
+  --rune-glass-solid: rgb(240, 240, 236);
+  --rune-glass-scrim: rgba(246, 245, 240, 0.95);
+  --rune-glass-blur: 16px;
+  --rune-glass-saturation: 130%;
+  --rune-glass-border: rgba(255, 255, 255, 0.72);
+  --rune-glass-highlight: rgba(190, 226, 248, 0.42);
+  --rune-glass-shadow: 0 14px 34px rgba(54, 72, 94, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  position: relative;
+  box-sizing: border-box;
+  isolation: isolate;
+  color: inherit;
+  background: var(--rune-glass-tint);
+  border: 1px solid var(--rune-glass-border);
+  box-shadow: var(--rune-glass-shadow);
+  backdrop-filter: blur(var(--rune-glass-blur)) saturate(var(--rune-glass-saturation));
+  -webkit-backdrop-filter: blur(var(--rune-glass-blur)) saturate(var(--rune-glass-saturation));
+}
+
+/* --- Frost (霧面): most opaque, warm pearl, widest diffusion ---------- */
+.rune-glass-surface[data-rune-glass-variant='frost'] {
+  --rune-glass-tint: rgba(250, 247, 238, 0.78);
+  --rune-glass-solid: rgb(244, 243, 238);
+  --rune-glass-blur: 18px;
+  --rune-glass-saturation: 110%;
+  --rune-glass-border: rgba(255, 255, 255, 0.62);
+  --rune-glass-highlight: rgba(255, 252, 244, 0.34);
+  --rune-glass-shadow: 0 10px 26px rgba(62, 57, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* --- Crystal (晶透): clearest, ice-blue cast, sharp specular edge ----- */
+.rune-glass-surface[data-rune-glass-variant='crystal'] {
+  --rune-glass-tint: rgba(180, 215, 255, 0.38);
+  --rune-glass-solid: rgb(238, 240, 241);
+  --rune-glass-blur: 8px;
+  --rune-glass-saturation: 155%;
+  --rune-glass-border: rgba(255, 255, 255, 0.86);
+  --rune-glass-highlight: rgba(214, 240, 255, 0.66);
+  --rune-glass-shadow: 0 8px 22px rgba(45, 66, 86, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.76);
+}
+
+/* --- Dark theme: separated by lightness AND chroma ------------------- */
+:root[data-theme='dark'] .rune-glass-surface {
+  --rune-glass-tint: rgba(20, 44, 74, 0.56);
+  --rune-glass-solid: rgb(27, 40, 57);
+  --rune-glass-scrim: rgba(28, 36, 48, 0.95);
+  --rune-glass-border: rgba(194, 226, 247, 0.28);
+  --rune-glass-highlight: rgba(140, 202, 240, 0.26);
+  --rune-glass-shadow: 0 16px 38px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(222, 242, 255, 0.2);
+}
+
+:root[data-theme='dark'] .rune-glass-surface[data-rune-glass-variant='frost'] {
+  --rune-glass-tint: rgba(48, 50, 56, 0.74);
+  --rune-glass-solid: rgb(40, 42, 47);
+  --rune-glass-blur: 18px;
+  --rune-glass-saturation: 108%;
+  --rune-glass-border: rgba(222, 228, 236, 0.26);
+  --rune-glass-highlight: rgba(238, 240, 244, 0.18);
+  --rune-glass-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(240, 244, 250, 0.16);
+}
+
+:root[data-theme='dark'] .rune-glass-surface[data-rune-glass-variant='crystal'] {
+  --rune-glass-tint: rgba(10, 60, 94, 0.38);
+  --rune-glass-solid: rgb(24, 36, 48);
+  --rune-glass-blur: 8px;
+  --rune-glass-saturation: 160%;
+  --rune-glass-border: rgba(211, 239, 255, 0.46);
+  --rune-glass-highlight: rgba(151, 218, 255, 0.44);
+  --rune-glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(230, 247, 255, 0.32);
+}
+
+/* --- Optics: edge reflection + top specular hairline ----------------- */
+.rune-glass-surface__optics {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.rune-glass-surface__optics::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(118deg, var(--rune-glass-highlight), transparent 24%, transparent 72%, rgba(255, 255, 255, 0.12));
+  pointer-events: none;
+}
+
+.rune-glass-surface[data-rune-glass-variant='moon'] .rune-glass-surface__optics::after {
+  content: '';
+  position: absolute;
+  inset: 0 14% auto 4%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(211, 239, 255, 0.82), transparent);
+  pointer-events: none;
+}
+
+.rune-glass-surface[data-rune-glass-variant='crystal'] .rune-glass-surface__optics::before {
+  background: linear-gradient(126deg, var(--rune-glass-highlight), transparent 15%, transparent 82%, rgba(255, 255, 255, 0.22));
+}
+
+.rune-glass-surface__content {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  opacity: 1;
+}
+
+/* Layered Moon Glass: a translucent shell for controlled UI chrome. Unlike
+   the boolean full scrim, this keeps the backdrop legible and expects the
+   consuming control to provide one continuous local content-safety layer. */
+.rune-glass-surface[data-rune-glass-variant='moon'][data-rune-glass-scrim='local'] {
+  --rune-glass-tint: rgba(207, 230, 250, 0.48);
+  --rune-glass-blur: 18px;
+  --rune-glass-saturation: 152%;
+  --rune-glass-border: rgba(246, 252, 255, 0.84);
+  --rune-glass-highlight: rgba(184, 225, 252, 0.58);
+  --rune-glass-shadow: 0 14px 34px rgba(37, 61, 92, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 -1px 0 rgba(96, 147, 190, 0.12);
+}
+
+:root[data-theme='dark'] .rune-glass-surface[data-rune-glass-variant='moon'][data-rune-glass-scrim='local'] {
+  --rune-glass-tint: rgba(12, 40, 70, 0.56);
+  --rune-glass-blur: 18px;
+  --rune-glass-saturation: 152%;
+  --rune-glass-border: rgba(188, 226, 252, 0.42);
+  --rune-glass-highlight: rgba(135, 202, 247, 0.4);
+  --rune-glass-shadow: 0 16px 38px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(220, 242, 255, 0.3), inset 0 -1px 0 rgba(70, 135, 188, 0.18);
+}
+
+/* --- Fallback 1: no backdrop-filter support ------------------------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .rune-glass-surface {
+    background: var(--rune-glass-solid);
+  }
+}
+
+/* --- Fallback 2: explicit reduced-transparency ---------------------- */
+.rune-glass-surface[data-rune-glass-transparency='reduced'] {
+  --rune-glass-tint: var(--rune-glass-solid) !important;
+  background: var(--rune-glass-solid) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none;
+}
+
+.rune-glass-surface[data-rune-glass-transparency='reduced'] .rune-glass-surface__optics {
+  display: none;
+}
+
+/* --- Scrim: required when glass sits over contrary-luminance media --- */
+.rune-glass-surface[data-rune-glass-scrim='on'] {
+  background: var(--rune-glass-scrim);
+  --rune-glass-blur: 6px;
+}
+
+/* --- Fallback 3: OS reduced transparency / forced colors ------------ */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .rune-glass-surface {
+    background: var(--rune-glass-solid);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none;
+  }
+
+  .rune-glass-surface__optics {
+    display: none;
+  }
+}
+
+/* --- Fallback 4: OS increased contrast ------------------------------ */
+@media (prefers-contrast: more) {
+  .rune-glass-surface {
+    background: var(--rune-glass-solid);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: currentColor;
+    box-shadow: none;
+  }
+
+  .rune-glass-surface__optics {
+    display: none;
+  }
+}
+
+/* --- Motion -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .rune-glass-surface,
+  .rune-glass-surface * {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}

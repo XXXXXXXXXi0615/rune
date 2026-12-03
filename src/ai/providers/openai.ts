@@ -1,3 +1,4 @@
+import { isChatReasoningEffort, supportsChatReasoningEffort } from '../modelCapabilities';
 import { AIProviderHttpError, type ChatMessage, type StreamChunk, type AIRequestConfig, type ToolCall } from '@/ai/types';
 import { normalizeOpenAIUsage } from '@/features/apiUsage/apiUsageNormalizer';
 
@@ -16,12 +17,18 @@ export async function* streamOpenAI(
   const url = endpointUrl(baseUrl, config.chatEndpoint || '', 'chat/completions');
   const streaming = config.streamingEnabled !== false;
 
+  const reasoningModel = supportsChatReasoningEffort(config.providerType, config.model, url);
   const body = {
     model: config.model,
-    messages,
-    temperature: config.temperature,
-    max_tokens: config.maxTokens,
-    top_p: config.topP,
+    messages: reasoningModel
+      ? messages.map(message => message.role === 'system' ? { ...message, role: 'developer' } : message)
+      : messages,
+    ...(reasoningModel
+      ? {
+        max_completion_tokens: config.maxTokens,
+        ...(isChatReasoningEffort(config.reasoningEffort) ? { reasoning_effort: config.reasoningEffort } : {}),
+      }
+      : { temperature: config.temperature, max_tokens: config.maxTokens, top_p: config.topP }),
     stream: streaming,
     ...(streaming ? { stream_options: { include_usage: true } } : {}),
     ...(config.tools && config.tools.length > 0 ? { tools: config.tools, tool_choice: 'auto' } : {}),

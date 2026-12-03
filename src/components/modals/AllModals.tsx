@@ -62,7 +62,7 @@ function MenuModalContent({ onClose }: { onClose: () => void }) {
     {
       icon: <MoonIcon size={18} />,
       iconClass: 'period',
-      label: '記錄生理周期',
+      label: 'Selene · 記一下',
       hint: '記錄開始、結束日期與備註',
       action: () => {
         onClose();

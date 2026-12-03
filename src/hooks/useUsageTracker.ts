@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useUsageStore } from '@/store/useUsageStore';
+import { USAGE_CHECKPOINT_MS } from '@/features/usage/usageBoundary';
 import { resolveUsageModule } from '@/types/usage';
 import {
   createUsageOwnershipHandle,
@@ -49,7 +50,7 @@ export function useUsageTracker() {
     idleTimerRef.current = setTimeout(() => {
       isIdleRef.current = true;
       const s = store.getState();
-      if (s.currentSession) {
+      if (ownershipRef.current?.isOwner() && s.currentSession) {
         s.pauseSession();
       }
     }, idleThresholdMs());
@@ -63,6 +64,7 @@ export function useUsageTracker() {
     if (
       !ownershipRef.current?.isOwner()
       || !s.isTracking
+      || isIdleRef.current
       || s.isLocked()
       || document.visibilityState !== 'visible'
       || !document.hasFocus()
@@ -77,17 +79,22 @@ export function useUsageTracker() {
       || !document.hasFocus()
       || isIdleRef.current
     ) return;
-    ownershipRef.current?.acquire(async () => {
+    const ownership = ownershipRef.current;
+    ownership?.acquire(async () => {
       await store.persist.rehydrate();
       if (
-        document.visibilityState !== 'visible'
+        ownershipRef.current !== ownership
+        || !ownership.isOwner()
+        || document.visibilityState !== 'visible'
         || !document.hasFocus()
         || isIdleRef.current
       ) return;
       const s = store.getState();
-      if (!s.isLocked()) s.startTracking();
+      // Retain the lease while paused by a Boundary; startSession checks eligibility.
+      s.startTracking();
+      resetIdle();
     });
-  }, []);
+  }, [resetIdle]);
 
   const releaseOwnership = useCallback(() => {
     if (ownershipRef.current?.isOwner()) store.getState().stopTracking();
@@ -113,9 +120,12 @@ export function useUsageTracker() {
   // Window focus/blur
   useEffect(() => {
     const onFocus = () => {
+      isIdleRef.current = false;
+      resetIdle();
       acquireOwnership();
     };
     const onBlur = () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       releaseOwnership();
     };
     window.addEventListener('focus', onFocus);
@@ -124,13 +134,13 @@ export function useUsageTracker() {
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('blur', onBlur);
     };
-  }, [acquireOwnership, releaseOwnership]);
+  }, [acquireOwnership, releaseOwnership, resetIdle]);
 
   // Idle detection via user activity
   useEffect(() => {
     const onActivity = () => {
-      if (!ownershipRef.current?.isOwner()) acquireOwnership();
       resetIdle();
+      if (!ownershipRef.current?.isOwner()) acquireOwnership();
     };
     const opts = { passive: true, capture: true };
     window.addEventListener('pointerdown', onActivity, opts);
@@ -166,7 +176,16 @@ export function useUsageTracker() {
     const ownership = createUsageOwnershipHandle();
     ownershipRef.current = ownership;
     acquireOwnership();
+    // Persistence cadence only. Duration comes from the store's existing timestamp seam.
+    const checkpoint = window.setInterval(() => {
+      if (!ownership.isOwner()) return;
+      const s = store.getState();
+      s.checkpointUsage();
+      if (!isIdleRef.current && document.visibilityState === 'visible' && document.hasFocus()
+        && store.getState().getBoundaryDecision() === 'eligible') store.getState().resumeSession();
+    }, USAGE_CHECKPOINT_MS);
     return () => {
+      window.clearInterval(checkpoint);
       if (ownership.isOwner()) store.getState().stopTracking();
       ownership.dispose();
       ownershipRef.current = null;

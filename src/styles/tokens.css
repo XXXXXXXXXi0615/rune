@@ -599,3 +599,31 @@ body.ph-normal {
     --period-content-gutter: 14px;
   }
 }
+
+/* ── Selene (period column) warm palette + display face ── */
+:root {
+  --selene-cream: #f7efe4;
+  --selene-blush: #e8a5a0;
+  --selene-apricot: #e9b98a;
+  --selene-lilac: #a28fb8;
+  --selene-gold: #d9b36a;
+  --selene-ink: #4a3f3a;
+  --selene-danger: #c64545;
+  --selene-edge: color-mix(in srgb, var(--selene-apricot) 38%, transparent);
+  --selene-surface: color-mix(in srgb, var(--selene-cream) 62%, transparent);
+  --selene-surface-soft: color-mix(in srgb, var(--selene-cream) 40%, transparent);
+  --selene-ink-2: color-mix(in srgb, var(--selene-ink) 72%, transparent);
+  --font-selene-display: 'Playfair Display', 'Noto Sans TC', ui-serif, Georgia, serif;
+}
+[data-theme="dark"] {
+  --selene-cream: #2b2320;
+  --selene-blush: #f0b3ad;
+  --selene-apricot: #e5b489;
+  --selene-lilac: #c0aed6;
+  --selene-gold: #e3c07c;
+  --selene-ink: #f2e8df;
+  --selene-edge: color-mix(in srgb, var(--selene-apricot) 30%, transparent);
+  --selene-surface: color-mix(in srgb, var(--selene-cream) 72%, transparent);
+  --selene-surface-soft: color-mix(in srgb, var(--selene-cream) 46%, transparent);
+  --selene-ink-2: color-mix(in srgb, var(--selene-ink) 70%, transparent);
+}

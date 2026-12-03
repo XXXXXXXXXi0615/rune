@@ -1,3 +1,4 @@
+import type { LegacyCalendarCanvasElement, LegacyCalendarCanvasRevision, LegacyCalendarCanvasSnapshot } from '@/features/calendar/legacyCanvasArchive';
 import type { HolidayRegion } from '@/features/calendar/holiday/types';
 
 // ================================================================
@@ -133,6 +134,10 @@ export interface FocusSessionEntry {
   pauseCount?: number;
   modeId?: string;
   linkedQuestId?: string;
+  /** Step 5: present only for 正計時 records (absent = countdown). */
+  timerMode?: 'countdown' | 'countup';
+  /** Step 5: exact recorded seconds for 正計時 records. */
+  actualFocusSeconds?: number;
 }
 
 export type VoiceMessageRole = 'user' | 'assistant';
@@ -451,9 +456,10 @@ export interface AppData {
   calendarPermissions?: CalendarPermissions;
   momentsAgentPermissions?: MomentsAgentPermissions;
   lastSeenCalendarRevision?: number;
-  calendarDayElements?: CalendarDayElement[];
-  calendarDayRevisions?: CalendarDayRevision[];
-  calendarDaySnapshots?: CalendarDaySnapshot[];
+  /** Retired canvas archive: retained for recoverable legacy backups only. */
+  calendarDayElements?: LegacyCalendarCanvasElement[];
+  calendarDayRevisions?: LegacyCalendarCanvasRevision[];
+  calendarDaySnapshots?: LegacyCalendarCanvasSnapshot[];
   todos: TodoItem[];
   todoTicketSequence: number;
   countdowns: CountdownItem[];
@@ -541,7 +547,54 @@ export interface AppData {
   cacheRetentionDays: number;
 }
 
+/**
+ * S1A — Single-user local identity metadata. Owned by `AuthState` (single
+ * storage key `lunartide_data`); additive and absent on pre-S1A stores until
+ * the legacy backfill mints `sha256-legacy` metadata.
+ */
+export interface RuneLocalIdentity {
+  version: 1;
+  /** Local profile binding id minted with the identity (no profile-schema change). */
+  profileId: string;
+  /** Cryptographically random local identity label. Not a server account. */
+  accountId: string;
+  verifierScheme: 'sha256-legacy' | 'pbkdf2-sha256-v1';
+  /** PBKDF2 verifier for `pbkdf2-sha256-v1`; mirror of `passwordHash` for `sha256-legacy`. */
+  credentialVerifier: string;
+  /** Base64 salt for `pbkdf2-sha256-v1`; empty for `sha256-legacy` (unsalted legacy hash). */
+  credentialSalt: string;
+  createdAt: string;
+}
+
+/**
+ * S1C — metadata-only archive of a superseded identity verifier.
+ *
+ * Holds the *retired* verifier (a hash, never a plaintext credential) so a
+ * recovery can be audited or reversed by a later phase. Archived entries are
+ * never consulted for verification: once archived, a credential is retired.
+ */
+export interface RuneIdentityArchiveEntry {
+  /** Why the identity was superseded. */
+  reason: 'access-key-recovery';
+  /** The scheme that was retired. */
+  verifierScheme: RuneLocalIdentity['verifierScheme'];
+  /** The retired verifier — hash only, never a plaintext credential. */
+  credentialVerifier: string;
+  /** Retired salt; empty for `sha256-legacy`. */
+  credentialSalt: string;
+  accountId: string;
+  profileId: string;
+  /** When the retired identity was created. */
+  createdAt: string;
+  /** When it was superseded. */
+  archivedAt: string;
+}
+
 export interface AuthState {
+  /** Retained unsupported payload; never used as a credential or silently reset. */
+  quarantine?: { reason: 'unsupported' | 'corrupt'; payload: unknown };
+  /** Transient recovery lifecycle; excluded from persistence. */
+  recovering?: boolean;
   authEnabled: boolean;
   username: string;
   passwordHash: string;
@@ -552,6 +605,13 @@ export interface AuthState {
   onboardingComplete: boolean;
   /** True for legacy password users migrated to the Access String contract. */
   legacyOnboarded: boolean;
+  /** S1A — additive local identity metadata; absent until minted/backfilled. */
+  localIdentity?: RuneLocalIdentity;
+  /**
+   * S1C — additive metadata-only archive of superseded identities (recovery audit
+   * trail). Absent until a recovery happens; never holds credential plaintext.
+   */
+  identityHistory?: RuneIdentityArchiveEntry[];
 }
 
 export type MoonGateKeyState = 'available' | 'key_unavailable';
@@ -636,6 +696,17 @@ export interface AvatarImageMeta {
   updatedAt: number;
 }
 
+/** Avatar Shape v0.1 — mask applied to the photo, never to the frame overlay. */
+export type AvatarShape = 'circle' | 'square' | 'rounded-square';
+
+/** Display-size-independent crop ratios, shared by canvas and DOM renderers. */
+export interface AvatarCrop {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+  rotate: number;
+}
+
 export interface ProfileData {
   displayName: string;
   status: string;
@@ -646,6 +717,9 @@ export interface ProfileData {
   avatarColor?: string;
   avatarAssetId?: string;
   avatarImage?: AvatarImageMeta;
+  /** Additive Avatar Shape v0.1; absent ⇒ circle (legacy behaviour). */
+  avatarShape?: AvatarShape;
+  avatarCrop?: AvatarCrop;
   coverAssetId?: string;
   chatBackgroundAssetId?: string;
 }
@@ -865,7 +939,15 @@ export interface CalendarEvent {
   startTime?: string;
   endTime?: string;
   category?: 'general' | 'countdown' | 'anniversary' | 'birthday' | 'project' | 'personal' | 'renewal' | 'memory' | 'system';
-  repeat?: 'none' | 'yearly' | 'monthly';
+  repeat?: 'none' | 'daily' | 'weekdays' | 'weekly' | 'yearly' | 'monthly';
+  start?: number;
+  end?: number;
+  allDay?: boolean;
+  calendarId?: string;
+  location?: string;
+  notes?: string;
+  reminders?: number[];
+  isPrivate?: boolean;
   pinned?: boolean;
   reminderEnabled?: boolean;
   startsAt?: string;
@@ -903,39 +985,6 @@ export interface CalendarNote {
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
-}
-
-export type CalendarDayElementType = 'photo' | 'sticker';
-export interface CalendarDayElement {
-  id: string;
-  dateKey: string;
-  type: CalendarDayElementType;
-  assetId?: string;
-  stickerId?: 'crescent' | 'tide-wave' | 'star' | 'pearl' | 'stamp' | 'tape' | 'doodle';
-  frame?: 'plain' | 'polaroid';
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  rotation: number;
-  zIndex: number;
-  createdBy: Exclude<CalendarAuthor, 'auto'>;
-  createdAt: number;
-  updatedAt: number;
-  deletedAt?: number;
-}
-
-export interface CalendarDayRevision { dateKey: string; contentRevision: number }
-export interface CalendarDaySnapshot {
-  dateKey: string;
-  assetId: string;
-  contentRevision: number;
-  renderedRevision: number;
-  renderedAt: number;
-  width: number;
-  height: number;
-  mimeType: 'image/png' | 'image/webp';
-  renderError?: string;
 }
 
 export interface CalendarChangeCursor {
@@ -1222,6 +1271,7 @@ export interface ForumMention {
 
 export interface JournalEntry {
   id: string;
+  purpose?: 'daily-log';
   kind: JournalEntryKind;
   author: JournalAuthor;
   /** Content access. Kept separate from overview visibility. */
@@ -1592,6 +1642,8 @@ export interface ChatParticipant {
 }
 
 export interface BaseMessage {
+  /** Local user emoji reactions, saved with this message; absent in older backups. */
+  localReactions?: string[];
   id: string;
   sender: 'me' | 'friend' | 'assistant';
   senderId?: string;
@@ -1965,6 +2017,11 @@ export interface Conversation {
     expiresAt?: number;
     updatedAt: number;
   };
+  /**
+   * Per-conversation model override (ProviderConfig.id).
+   * Wins over the character profile and the global default for this conversation only.
+   */
+  providerId?: string;
   /** Soft delete (Daily Cache Phase 2). */
   deletedAt?: number;
   purgeAt?: number;

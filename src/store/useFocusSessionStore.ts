@@ -7,9 +7,9 @@ import { useFocusCareerStore } from '@/store/useFocusCareerStore';
 import { useTideRailStore } from '@/store/useTideRailStore';
 import { toLocalDateString } from '@/utils/date';
 import { todayEarnedBySource, todayLostBySource, settleFocusSession, CAP_RULES } from '@/utils/moonDewEngine';
-import { MINIMUM_VALID_FOCUS_SECONDS } from '@/features/focus/focusRuntimeConstants';
+import { COUNTUP_MAX_SECONDS, MINIMUM_VALID_FOCUS_SECONDS } from '@/features/focus/focusRuntimeConstants';
 import type { FocusSessionEntry, MemoryEntry, MoonDewLedgerEntry } from '@/types';
-import type { FocusRoomCategory, FocusRoomType } from '@/components/focus/types';
+import type { FocusRoomCategory, FocusRoomType, FocusTimerMode } from '@/components/focus/types';
 
 export type FocusEventType =
   | 'session_created'
@@ -140,6 +140,10 @@ export interface FocusSettlementResult {
   memorySaved?: boolean;
   memoryEntryId?: string;
   requestedTotal?: number;
+  /** Step 5: 'countup' marks a record-only 正計時 settlement (no Moon Dew). */
+  timerMode?: FocusTimerMode;
+  /** Step 5: recorded seconds for a 正計時 settlement. */
+  recordedSeconds?: number;
 }
 
 export interface FocusSession {
@@ -167,10 +171,16 @@ export interface FocusSession {
   sessionCategory: FocusRoomCategory;
   roomType: FocusRoomType;
   linkedQuestId?: string;
+  /** Step 5: countdown (default) or 正計時 count-up. */
+  timerMode: FocusTimerMode;
+  /** Count-up: seconds banked before the current running segment. */
+  countupBaseSeconds: number;
+  /** Count-up: wall-clock start of the current running segment; 0 while paused. */
+  countupAnchorAt: number;
 }
 
 interface FocusSessionActions {
-  startSession: (opts: { durationMinutes: number; restMinutes: number; rounds: number; task?: string; loopMode?: boolean; category?: FocusRoomCategory; roomType?: FocusRoomType; linkedQuestId?: string }) => void;
+  startSession: (opts: { durationMinutes: number; restMinutes: number; rounds: number; task?: string; loopMode?: boolean; category?: FocusRoomCategory; roomType?: FocusRoomType; linkedQuestId?: string; timerMode?: FocusTimerMode }) => void;
   setTask: (task: string) => void;
   changeDuration: (minutes: number) => void;
   pauseSession: () => void;
@@ -212,7 +222,22 @@ const initialState: FocusSession = {
   sessionCategory: 'focus',
   roomType: 'computer',
   linkedQuestId: undefined,
+  timerMode: 'countdown',
+  countupBaseSeconds: 0,
+  countupAnchorAt: 0,
 };
+
+/** Wall-clock count-up elapsed, capped. Pure: derived from base + running segment. */
+export function countupElapsedAt(s: Pick<FocusSession, 'countupBaseSeconds' | 'countupAnchorAt'>, now: number): number {
+  const base = Math.max(0, s.countupBaseSeconds || 0);
+  const segment = s.countupAnchorAt > 0 ? Math.max(0, Math.floor((now - s.countupAnchorAt) / 1000)) : 0;
+  return Math.min(COUNTUP_MAX_SECONDS, base + segment);
+}
+
+/** Wall-clock instant the running count-up segment reached the cap. */
+function countupCapReachedAt(s: Pick<FocusSession, 'countupBaseSeconds' | 'countupAnchorAt'>): number {
+  return s.countupAnchorAt + Math.max(0, COUNTUP_MAX_SECONDS - s.countupBaseSeconds) * 1000;
+}
 
 function genId(): string {
   return `focus_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -248,6 +273,15 @@ function buildSessionEntry(
   if (opts?.flags) entry.flags = { ...opts.flags };
   if (s.pauseCount > 0) entry.pauseCount = s.pauseCount;
   if (s.linkedQuestId) entry.linkedQuestId = s.linkedQuestId;
+  if (s.timerMode === 'countup') {
+    entry.plannedFocusMinutes = 0;
+    entry.plannedRounds = 0;
+    entry.roundsCompleted = 0;
+    entry.modeId = 'countup';
+    entry.timerMode = 'countup';
+    entry.actualFocusSeconds = s.elapsedFocusSeconds;
+    return entry;
+  }
   if (s.durationMinutes <= 8) entry.modeId = 'night';
   else if (s.durationMinutes <= 15) entry.modeId = 'espresso';
   else if (s.durationMinutes <= 30) entry.modeId = 'flow';
@@ -286,6 +320,8 @@ interface PersistedSettlement {
     rounds: number;
     pauseCount: number;
     flags: FocusFlags;
+    timerMode?: FocusTimerMode;
+    recordedSeconds?: number;
   };
   createdAt: string;
   dismissedAt?: string;
@@ -391,6 +427,9 @@ function rebuildSettlement(): FocusSettlementResult | null {
     memorySaved: true,
     memoryEntryId: persisted.memoryEntryId,
     requestedTotal: marker.requestedTotal,
+    ...(persisted.sessionSnapshot.timerMode === 'countup'
+      ? { timerMode: 'countup' as const, recordedSeconds: persisted.sessionSnapshot.recordedSeconds ?? 0 }
+      : {}),
   };
 }
 
@@ -438,6 +477,79 @@ export interface FinalFocusSnapshot {
   finishedAt: string;
 }
 
+type SetFocusSession = (partial: Partial<FocusSession>) => void;
+
+/** Count-up hit the 4h cap: freeze at exactly the cap, stop career time at the cap instant. */
+function capCountup(s: FocusSession, set: SetFocusSession) {
+  const capAt = countupCapReachedAt(s);
+  set({ status: 'paused', elapsedFocusSeconds: COUNTUP_MAX_SECONDS, countupBaseSeconds: COUNTUP_MAX_SECONDS, countupAnchorAt: 0 });
+  if (s.sessionId) useFocusCareerStore.getState().pauseTracking(s.sessionId, capAt);
+  dispatchFocusEvent('paused');
+}
+
+/**
+ * 正計時 finalize — record-only. Writes one history entry with the actual elapsed
+ * seconds and settles career time, but never touches the Moon Dew ledger
+ * (no reward, no abandonment penalty), memory vault, or quest links.
+ * Idempotent through the same settlement marker as countdown.
+ */
+function finalizeCountupRecord(s: FocusSession, set: SetFocusSession) {
+  if (s.status === 'idle' || !s.sessionId) return;
+  const sessionId = s.sessionId;
+  const now = Date.now();
+  const store = useAppStore.getState();
+  const seconds = s.status === 'running' ? countupElapsedAt(s, now) : Math.min(COUNTUP_MAX_SECONDS, s.countupBaseSeconds);
+
+  const existingMarker = readMarker();
+  if (existingMarker && existingMarker.sessionId === sessionId) {
+    set({
+      ...initialState,
+      lastSettlement: {
+        sessionId, outcome: existingMarker.outcome, entries: [], total: 0, timestamp: now,
+        balanceAfter: store.getMoonDewBalance(), timerMode: 'countup', recordedSeconds: seconds,
+      },
+    });
+    return;
+  }
+
+  const career = useFocusCareerStore.getState();
+  if (seconds < MINIMUM_VALID_FOCUS_SECONDS) {
+    career.pauseTracking(sessionId, now);
+    set({ ...initialState });
+    return;
+  }
+
+  // Stop career time at the true end (the cap instant if the cap was crossed while running).
+  const careerEnd = s.status === 'running' && s.countupAnchorAt > 0 ? Math.min(now, countupCapReachedAt(s)) : now;
+  if (s.status === 'running') career.pauseTracking(sessionId, careerEnd);
+  career.settleSession(sessionId, 'completed', careerEnd);
+
+  const entry = buildSessionEntry({ ...s, elapsedFocusSeconds: seconds }, sessionId, 'completed', undefined, { outcome: 'recorded' });
+  store.addFocusSessionEntry(entry);
+  if (entry.actualFocusMinutes > 0) store.addFocusTime(entry.actualFocusMinutes);
+
+  dispatchFocusEvent('completed');
+  writeMarker({
+    sessionId, outcome: 'completed', batchKey: `focus:${sessionId}:settlement`,
+    ledgerEntryIds: [], requestedTotal: 0, appliedTotal: 0, settledAt: new Date(now).toISOString(),
+  });
+
+  const result: FocusSettlementResult = {
+    sessionId, outcome: 'completed', entries: [], total: 0, timestamp: now,
+    balanceAfter: store.getMoonDewBalance(), timerMode: 'countup', recordedSeconds: seconds,
+  };
+  set({ ...initialState, lastSettlement: result });
+  useTideRailStore.getState().recordSessionClosure({ sessionId, outcome: 'completed', sessionTask: s.task });
+  writePersistedSettlement({
+    sessionId, outcome: 'completed', ledgerEntryIds: [],
+    sessionSnapshot: {
+      task: s.task, durationMinutes: 0, roundsCompleted: 0, rounds: 1, pauseCount: s.pauseCount,
+      flags: { ...s.flags }, timerMode: 'countup', recordedSeconds: seconds,
+    },
+    createdAt: new Date(now).toISOString(),
+  });
+}
+
 export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()(
   persist(
     (set, get) => ({
@@ -445,8 +557,30 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
 
       startSession: (opts) => {
         const now = Date.now();
-        const remaining = opts.durationMinutes * 60;
         const s = get();
+        if (opts.timerMode === 'countup') {
+          set({
+            ...initialState,
+            sessionId: genId(),
+            status: 'running',
+            startedAt: now,
+            durationMinutes: 0,
+            restMinutes: 0,
+            rounds: 1,
+            task: opts.task,
+            flags: defaultFlags(),
+            sessionCategory: 'focus',
+            roomType: opts.roomType || 'computer',
+            linkedQuestId: opts.linkedQuestId,
+            timerMode: 'countup',
+            countupBaseSeconds: 0,
+            countupAnchorAt: now,
+          });
+          useFocusCareerStore.getState().startTracking(get().sessionId!, now, opts.linkedQuestId);
+          dispatchFocusEvent('started');
+          return;
+        }
+        const remaining = opts.durationMinutes * 60;
         const fakePrep = s.durationChangeCount > 3 && s.status === 'idle';
         const safeRounds = Math.max(1, Number.isFinite(opts.rounds) ? opts.rounds : 1);
         set({
@@ -472,6 +606,9 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
           sessionCategory: opts.category || 'focus',
           roomType: opts.roomType || 'computer',
           linkedQuestId: opts.linkedQuestId,
+          timerMode: 'countdown',
+          countupBaseSeconds: 0,
+          countupAnchorAt: 0,
         });
         if ((opts.category || 'focus') === 'focus') useFocusCareerStore.getState().startTracking(get().sessionId!, now, opts.linkedQuestId);
         dispatchFocusEvent('started');
@@ -481,6 +618,7 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
 
       changeDuration: (minutes) => {
         const s = get();
+        if (s.timerMode === 'countup') return;
         const count = s.durationChangeCount + 1;
         set({
           durationMinutes: minutes,
@@ -492,6 +630,15 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
       pauseSession: () => {
         const s = get();
         if (s.status !== 'running') return;
+        if (s.timerMode === 'countup') {
+          const now = Date.now();
+          const elapsed = countupElapsedAt(s, now);
+          if (elapsed >= COUNTUP_MAX_SECONDS) { capCountup(s, set); return; }
+          set({ status: 'paused', elapsedFocusSeconds: elapsed, countupBaseSeconds: elapsed, countupAnchorAt: 0, pauseCount: s.pauseCount + 1 });
+          if (s.sessionId) useFocusCareerStore.getState().pauseTracking(s.sessionId, now);
+          dispatchFocusEvent('paused');
+          return;
+        }
         const remaining = Math.max(0, Math.round((s.endAt - Date.now()) / 1000));
         set({ status: 'paused', remainingSeconds: remaining, pauseCount: s.pauseCount + 1 });
         if (s.sessionId && s.phase === 'focus' && s.sessionCategory === 'focus') useFocusCareerStore.getState().pauseTracking(s.sessionId);
@@ -501,6 +648,14 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
       resumeSession: () => {
         const s = get();
         if (s.status !== 'paused') return;
+        if (s.timerMode === 'countup') {
+          if (s.countupBaseSeconds >= COUNTUP_MAX_SECONDS) return;
+          const now = Date.now();
+          set({ status: 'running', countupAnchorAt: now });
+          if (s.sessionId) useFocusCareerStore.getState().resumeTracking(s.sessionId, now);
+          dispatchFocusEvent('resumed');
+          return;
+        }
         set({ status: 'running', endAt: Date.now() + s.remainingSeconds * 1000 });
         if (s.sessionId && s.phase === 'focus' && s.sessionCategory === 'focus') useFocusCareerStore.getState().resumeTracking(s.sessionId);
         dispatchFocusEvent('resumed');
@@ -513,6 +668,7 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
           set({ ...initialState });
           return;
         }
+        if (s.timerMode === 'countup') { finalizeCountupRecord(s, set); return; }
         if (s.status !== 'completed') {
           const outcome: 'early_exit' | 'abandoned' = s.roundsCompleted > 0 ? 'early_exit' : 'abandoned';
           get().finalizeFocusSession(outcome);
@@ -528,6 +684,7 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
           set({ ...initialState });
           return;
         }
+        if (s.timerMode === 'countup') { finalizeCountupRecord(s, set); return; }
         if (selfReport) set({ selfReport });
         get().finalizeFocusSession('completed');
       },
@@ -547,6 +704,7 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
           set({ ...initialState });
           return;
         }
+        if (s.timerMode === 'countup') { finalizeCountupRecord(s, set); return; }
         const store = useAppStore.getState();
         const batchKey = `focus:${s.sessionId}:settlement`;
 
@@ -839,6 +997,13 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
       tick: () => {
         const s = get();
         if (s.status !== 'running') return;
+        if (s.timerMode === 'countup') {
+          const elapsed = countupElapsedAt(s, Date.now());
+          if (elapsed >= COUNTUP_MAX_SECONDS) { capCountup(s, set); return; }
+          if (s.sessionId) useFocusCareerStore.getState().checkpoint(s.sessionId);
+          if (elapsed !== s.elapsedFocusSeconds) set({ elapsedFocusSeconds: elapsed });
+          return;
+        }
         if (s.sessionId && s.phase === 'focus' && s.sessionCategory === 'focus') useFocusCareerStore.getState().checkpoint(s.sessionId);
         const remaining = Math.max(0, Math.round((s.endAt - Date.now()) / 1000));
         const delta = s.remainingSeconds - remaining;
@@ -855,6 +1020,7 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
 
       transitionPhase: () => {
         const s = get();
+        if (s.timerMode === 'countup') return;
         if (s.sessionCategory !== 'focus') {
           set({ ...initialState });
           return;
@@ -923,15 +1089,31 @@ export const useFocusSessionStore = create<FocusSession & FocusSessionActions>()
         roomType: state.roomType,
         linkedQuestId: state.linkedQuestId,
         elapsedFocusSeconds: state.elapsedFocusSeconds,
+        timerMode: state.timerMode,
+        countupBaseSeconds: state.countupBaseSeconds,
+        countupAnchorAt: state.countupAnchorAt,
       }),
       merge: (persisted, current) => {
         const merged = { ...current, ...(persisted as Partial<FocusSession>) };
         if (!merged.sessionId) {
           merged.sessionId = null;
         }
+        // Step 5: sessions persisted before 正計時 existed are countdown sessions.
+        merged.timerMode = merged.timerMode === 'countup' ? 'countup' : 'countdown';
+        merged.countupBaseSeconds = typeof merged.countupBaseSeconds === 'number' && merged.countupBaseSeconds > 0
+          ? Math.min(COUNTUP_MAX_SECONDS, merged.countupBaseSeconds) : 0;
+        merged.countupAnchorAt = typeof merged.countupAnchorAt === 'number' && merged.countupAnchorAt > 0 && merged.status === 'running'
+          ? merged.countupAnchorAt : 0;
+        if (merged.timerMode === 'countup' && merged.status === 'running' && merged.countupAnchorAt === 0) {
+          // A running count-up without an anchor cannot be timed; keep the banked time paused.
+          merged.status = 'paused';
+        }
         // Defensive fallback for old persisted sessions without elapsedFocusSeconds
         if (merged.elapsedFocusSeconds == null || typeof merged.elapsedFocusSeconds !== 'number') {
           merged.elapsedFocusSeconds = computeFallbackElapsed(merged);
+        }
+        if (merged.timerMode === 'countup') {
+          merged.elapsedFocusSeconds = countupElapsedAt(merged, Date.now());
         }
         return merged;
       },

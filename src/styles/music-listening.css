@@ -26,7 +26,10 @@
   --console-amber: #d89a65;
 }
 .im-page {
-  position: fixed; inset: 0; z-index: 100;
+  /* Anchor to the existing positioned App Shell. The Dock reserve is owned
+     here because this route sits outside app-main's normal flow. */
+  position: absolute; inset: 0; z-index: 100;
+  container: rune-bard / inline-size;
   display: flex; flex-direction: column;
   overflow: hidden;
   background: var(--console-page-bg);
@@ -34,15 +37,18 @@
   -webkit-backdrop-filter: blur(60px) saturate(1.1);
   color: var(--music-listen-text);
 }
+.im-music-dock { position:absolute; z-index:120; left:0; right:0; bottom:0; display:flex; justify-content:center; padding:0 var(--mobile-edge-inline,10px) var(--mtb-bottom-offset,calc(env(safe-area-inset-bottom,0px) + 6px)); pointer-events:none; }
+.im-music-dock > * { pointer-events:auto; }
+.im-content { padding-bottom:calc(var(--music-dock-height,64px) + env(safe-area-inset-bottom,0px) + 26px); }
 
 /* ════════════════════════════════════════
    Lunartide Hi-Fi Console
    ════════════════════════════════════════ */
-.im-content { max-width: 1160px; padding-inline: clamp(14px, 3vw, 32px); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.im-content { max-width: 1160px; padding-inline: clamp(14px, 3cqw, 32px); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 .hifi-console {
-  width: min(1080px, 100%); margin: 0 auto 24px; padding: clamp(14px, 2.2vw, 24px);
+  width: min(1080px, 100%); margin: 0 auto 24px; padding: clamp(14px, 2.2cqw, 24px);
   border: 1px solid color-mix(in srgb, var(--console-metal-mid) 32%, transparent);
-  border-radius: clamp(24px, 3vw, 34px); color: var(--console-text);
+  border-radius: clamp(24px, 3cqw, 34px); color: var(--console-text);
   background:
     radial-gradient(circle at 12% 8%, rgba(255,255,255,.25), transparent 22%),
     repeating-linear-gradient(90deg, transparent 0 3px, rgba(70,62,51,.012) 3px 4px),
@@ -52,9 +58,22 @@
 [data-theme="dark"] .hifi-console { box-shadow: 0 30px 80px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06); }
 .hifi-console__header { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 4px 10px; border-bottom: 1px solid color-mix(in srgb, var(--console-metal-mid) 22%, transparent); }
 .hifi-console__brand { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 12px; row-gap: 1px; min-width: 0; }
-.hifi-console__brand strong { grid-row: span 2; color: var(--console-text); font-size: clamp(22px, 2.4vw, 30px); line-height: 1; letter-spacing: .08em; }
+.hifi-console__brand strong { grid-row: span 2; color: var(--console-text); font-size: clamp(22px, 2.4cqw, 30px); line-height: 1; letter-spacing: .08em; }
 .hifi-console__brand span { color: var(--console-text-muted); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
 .hifi-console__brand small { color: var(--console-text-muted); font-size: 9px; letter-spacing: .04em; }
+.hifi-console__header-side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.hifi-console__header-actions { display: flex; align-items: center; gap: 5px; }
+.hifi-console__header-action {
+  width: 32px; height: 32px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, var(--console-metal-mid) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--console-display) 72%, transparent);
+  color: var(--console-text); text-decoration: none; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.46);
+}
+.hifi-console__header-action:hover { border-color: var(--console-accent); color: var(--console-accent); }
+.hifi-console__header-action:focus-visible { outline: 2px solid var(--console-accent); outline-offset: 2px; }
 .hifi-console__device-status { display: flex; align-items: center; flex-direction: row !important; gap: 6px !important; color: var(--console-text-muted); font-size: 9px; white-space: nowrap; }
 .hifi-console__device-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--console-metal-mid); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
 .hifi-console__device-status i.is-active { background: var(--console-accent); box-shadow: 0 0 8px var(--console-accent-soft); }
@@ -64,29 +83,66 @@
 @keyframes consolePulse { 50% { opacity: .35; transform: scale(1.35); transform-origin: center; } }
 .hifi-mode-switcher { width: min(360px, 100%); margin: 8px auto 14px; padding: 4px; display: grid; grid-template-columns: repeat(3,1fr); border: 1px solid color-mix(in srgb, var(--console-metal-mid) 26%, transparent); border-radius: 14px; background: var(--console-shell-deep); box-shadow: inset 0 2px 7px rgba(48,42,36,.18); }
 .hifi-mode-switcher .im-pager-nav-btn { width: auto; height: 36px; border: 0; border-radius: 10px; color: color-mix(in srgb, var(--console-text) 76%, var(--console-text-muted)); background: transparent; box-shadow: none; }.hifi-mode-switcher .im-pager-nav-btn[aria-selected="true"] { color: var(--console-text); background: var(--console-display); box-shadow: 0 2px 8px rgba(36,31,27,.16), inset 0 1px 0 rgba(255,255,255,.55); }
-.hifi-console__display { min-height: 365px; padding: clamp(14px, 2vw, 22px); border-radius: 22px; background: var(--console-display); border: 1px solid color-mix(in srgb, var(--console-metal-mid) 22%, transparent); box-shadow: inset 0 2px 12px rgba(65,55,45,.09); overflow: auto; }
-.player-console-pane { display: grid; grid-template-columns: minmax(190px, 32fr) minmax(180px, 32fr) minmax(260px, 36fr); gap: clamp(18px,2.5vw,30px); align-items: center; min-height: 320px; }
-.console-disc { position: relative; width: 100%; aspect-ratio: 1; padding: 0; border: 10px solid var(--console-metal-dark); border-radius: 24px; overflow: hidden; background: var(--console-shell-deep); box-shadow: 0 14px 26px rgba(45,38,31,.2), inset 0 0 0 1px rgba(255,255,255,.15); cursor: pointer; }.console-disc .music-cover { border-radius: 14px; }.console-disc.is-playing .music-cover { animation: consoleDisc 16s linear infinite; }.console-disc__hub { position: absolute; inset: 50% auto auto 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); border: 5px solid var(--console-metal-dark); border-radius: 50%; background: var(--console-shell); box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+.hifi-library { min-height:320px; display:grid; gap:24px; color:var(--console-text); }
+.hifi-library__section > header { display:flex; align-items:end; justify-content:space-between; gap:16px; padding:4px 2px 12px; border-bottom:1px solid color-mix(in srgb,var(--console-metal-mid) 20%,transparent); }
+.hifi-library__section > header span { color:var(--console-accent); font-size:9px; font-weight:800; letter-spacing:.18em; }.hifi-library__section > header h2 { margin:3px 0 0; font-size:20px; }.hifi-library__section > header > strong { color:var(--console-text-muted); font-size:11px; }
+.hifi-library__list { display:grid; }.hifi-library__row { display:grid; grid-template-columns:minmax(0,1fr) 38px; align-items:center; border-bottom:1px solid color-mix(in srgb,var(--console-metal-mid) 16%,transparent); }
+.hifi-library__track { min-width:0; min-height:58px; display:grid; grid-template-columns:34px minmax(0,1fr); align-items:center; gap:10px; padding:7px 4px; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }.hifi-library__track--full { width:100%; border-bottom:1px solid color-mix(in srgb,var(--console-metal-mid) 16%,transparent); }.hifi-library__track.is-current { color:var(--console-accent); }
+.hifi-library__track > span:last-child { min-width:0; }.hifi-library__track strong,.hifi-library__track small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.hifi-library__track strong { font-size:13px; }.hifi-library__track small { margin-top:4px; color:var(--console-text-muted); font-size:10px; }
+.hifi-library__index { color:var(--console-text-muted); font-size:10px; font-variant-numeric:tabular-nums; text-align:center; }.hifi-library__remove { width:34px; height:34px; border:0; border-radius:50%; background:transparent; color:var(--console-text-muted); font-size:20px; cursor:pointer; }.hifi-library__track:hover,.hifi-library__remove:hover { background:color-mix(in srgb,var(--console-accent) 8%,transparent); }
+.hifi-library__empty { min-height:86px; display:grid; place-content:center; color:var(--console-text-muted); font-size:11px; text-align:center; }
+.hifi-library__tools { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px 0 4px; }.hifi-library__tools label { min-width:0; min-height:42px; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px; padding:0 12px; border:1px solid color-mix(in srgb,var(--console-metal-mid) 24%,transparent); border-radius:12px; }.hifi-library__tools label span { color:var(--console-text-muted); font-size:10px; }.hifi-library__tools input { min-width:0; border:0; outline:0; background:transparent; color:var(--console-text); font:inherit; font-size:12px; }.hifi-library__tools > button { min-height:42px; padding:0 13px; border:1px solid color-mix(in srgb,var(--console-metal-mid) 24%,transparent); border-radius:12px; background:var(--console-display); color:var(--console-text); font:inherit; font-size:11px; cursor:pointer; }
+.hifi-console__display { min-height: 365px; padding: clamp(14px, 2cqw, 22px); border-radius: 22px; background: var(--console-display); border: 1px solid color-mix(in srgb, var(--console-metal-mid) 22%, transparent); box-shadow: inset 0 2px 12px rgba(65,55,45,.09); overflow: auto; }
+.player-console-pane { display: grid; grid-template-columns: minmax(190px, 32fr) minmax(180px, 32fr) minmax(260px, 36fr); gap: clamp(18px,2.5cqw,30px); align-items: center; min-height: 320px; }
+.console-disc {
+  position: relative; width: 100%; aspect-ratio: 1; padding: 0;
+  border: 1px solid #373b3e; border-radius: 50%; overflow: hidden;
+  background: #111315; cursor: pointer;
+  box-shadow: 0 7px 16px rgba(0,0,0,.24), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.console-disc::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background:
+    repeating-radial-gradient(circle, transparent 0 1.5px, rgba(255,255,255,.055) 1.7px 2px, transparent 2.2px 3.5px),
+    conic-gradient(from 25deg, #151719, #34383a 14%, #121416 29%, #090b0d 48%, #292d30 67%, #101214 83%, #151719);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.07), inset 0 0 8px rgba(0,0,0,.6);
+  pointer-events: none;
+}
+.console-disc .music-cover {
+  position: absolute; inset: 25%; width: 50%; height: 50%; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 0 2px rgba(255,255,255,.09);
+}
+.console-disc::before, .console-disc .music-cover {
+  animation: consoleDisc 24s linear infinite;
+  animation-play-state: paused;
+}
+.console-disc.is-playing::before, .console-disc.is-playing .music-cover { animation-play-state: running; }
+.console-disc__hub {
+  position: absolute; inset: 50% auto auto 50%; width: 10px; height: 10px;
+  transform: translate(-50%,-50%); border: 2px solid #c4c8ca; border-radius: 50%;
+  background: #111315; box-shadow: 0 0 0 1px #555b5e, 0 1px 3px rgba(0,0,0,.5);
+  pointer-events: none;
+}
 @keyframes consoleDisc { to { transform: rotate(360deg); } }
-.console-track-meta { min-width: 0; }.console-track-meta > span { color: var(--console-accent); font-size: 9px; font-weight: 700; letter-spacing: .18em; }.console-track-meta h1 { margin: 8px 0 5px; color: var(--console-text); font-size: clamp(22px,3vw,36px); line-height: 1.08; overflow-wrap: anywhere; }.console-track-meta p { margin: 0; color: var(--console-text-muted); font-size: 12px; }.console-track-details { display: grid; gap: 8px; margin: 18px 0 0; }.console-track-details div { min-width: 0; }.console-track-details dt { color: var(--console-text-muted); font-size: 9px; }.console-track-details dd { margin: 2px 0 0; color: var(--console-text); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.console-favorite { margin-top: 14px; min-height: 34px; padding: 0 11px; border: 1px solid color-mix(in srgb, var(--console-metal-mid) 28%, transparent); border-radius: 10px; background: transparent; color: var(--console-text-muted); cursor: pointer; }.console-favorite[aria-pressed="true"] { color: var(--console-accent); border-color: color-mix(in srgb, var(--console-accent) 58%, transparent); }
+.console-track-meta { min-width: 0; }.console-track-meta > span { color: var(--console-accent); font-size: 9px; font-weight: 700; letter-spacing: .18em; }.console-track-meta h1 { margin: 8px 0 5px; color: var(--console-text); font-size: clamp(22px,3cqw,36px); line-height: 1.08; overflow-wrap: anywhere; }.console-track-meta p { margin: 0; color: var(--console-text-muted); font-size: 12px; }.console-track-details { display: grid; gap: 8px; margin: 18px 0 0; }.console-track-details div { min-width: 0; }.console-track-details dt { color: var(--console-text-muted); font-size: 9px; }.console-track-details dd { margin: 2px 0 0; color: var(--console-text); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.console-favorite { margin-top: 14px; min-height: 34px; padding: 0 11px; border: 1px solid color-mix(in srgb, var(--console-metal-mid) 28%, transparent); border-radius: 10px; background: transparent; color: var(--console-text-muted); cursor: pointer; }.console-favorite[aria-pressed="true"] { color: var(--console-accent); border-color: color-mix(in srgb, var(--console-accent) 58%, transparent); }
 .console-parameters { display: flex; flex-direction: column; gap: 12px; padding: 15px; border: 1px solid color-mix(in srgb, var(--console-metal-mid) 16%, transparent); border-radius: 18px; background: var(--console-shell); box-shadow: inset 0 2px 8px rgba(50,43,36,.09); }.console-knob-row { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }.console-status-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }.console-status-item { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--console-display) 74%, transparent); }.console-status-grid span,.console-status-grid strong { display: block; }.console-status-grid span { color: var(--console-text-muted); font-size: 9px; }.console-status-grid strong { margin-top: 4px; font-size: 11px; }.console-secondary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }.console-secondary-actions button,.console-queue { min-height: 38px; border: 1px solid color-mix(in srgb, var(--console-metal-mid) 30%, transparent); border-radius: 10px; background: var(--console-display); color: var(--console-text); font: inherit; font-size: 10px; }.console-secondary-actions button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 10px; }.console-secondary-actions button b { color: var(--console-accent); font-size: 17px; font-weight: 400; }.console-secondary-actions button:not(:disabled) { cursor: pointer; }.console-secondary-actions button:not(:disabled):hover { border-color: color-mix(in srgb, var(--console-accent) 55%, transparent); }.console-secondary-actions button:disabled { color: var(--console-text-muted); opacity: .55; }.console-queue { display: flex; flex-direction: column; gap: 5px; padding: 8px; }.console-queue span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .metal-knob-control { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }.metal-knob { width: 76px; height: 76px; padding: 9px; border-radius: 50%; background: radial-gradient(circle, var(--console-shell-deep) 50%, var(--console-metal-mid) 53%, var(--console-shell-deep) 72%); box-shadow: inset 0 3px 8px rgba(0,0,0,.26), 0 2px 0 rgba(255,255,255,.3); cursor: ns-resize; touch-action: none; }.metal-knob:focus-visible { outline: 2px solid var(--console-accent); outline-offset: 3px; }.metal-knob__cap { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; transform: rotate(var(--knob-angle)); background: linear-gradient(145deg, color-mix(in srgb,var(--console-metal-mid) 45%,#fff), var(--console-metal-mid) 50%, var(--console-metal-dark)); box-shadow: inset 0 2px 2px rgba(255,255,255,.42), 0 4px 8px rgba(0,0,0,.3); }.metal-knob__cap i { position: absolute; width: 6px; height: 6px; top: 7px; left: calc(50% - 3px); border-radius: 50%; background: var(--console-accent); }.metal-knob__scale { width: 88px; display: flex; justify-content: space-between; color: var(--console-text-muted); font-size: 7px; line-height: 1; }.metal-knob__scale i { font-style: normal; }.metal-knob-control > strong { color: var(--console-text); font-size: 10px; }.metal-knob__value { min-height: 24px; border: 0; background: transparent; color: var(--console-text-muted); font: inherit; font-size: 10px; cursor: text; }.metal-knob__input { width: 70px; min-height: 24px; border: 1px solid var(--console-accent); border-radius: 6px; background: var(--console-display); color: var(--console-text); text-align: center; }
 .eq-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 18px; }.eq-presets button,.eq-secondary button,.eq-scope select { min-height: 36px; padding: 0 13px; border: 1px solid color-mix(in srgb,var(--console-metal-mid) 30%,transparent); border-radius: 10px; background: var(--console-shell); color: var(--console-text-muted); font: inherit; cursor: pointer; }.eq-presets button[aria-pressed="true"],.eq-secondary button.is-active { color: var(--console-text); border-color: var(--console-accent); background: var(--console-accent-soft); }
-.eq-primary-controls { display: flex; justify-content: center; gap: clamp(20px,6vw,64px); margin-bottom: 20px; }.eq-faders { display: grid; grid-template-columns: repeat(5,minmax(54px,1fr)); gap: clamp(5px,2vw,16px); padding: 16px 8px; border-radius: 18px; background: var(--console-shell-deep); box-shadow: inset 0 4px 12px rgba(0,0,0,.2); }.eq-fader { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }.eq-fader input { writing-mode: vertical-lr; direction: rtl; width: 44px; height: 150px; accent-color: var(--console-accent); cursor: ns-resize; }.eq-fader__value { color: var(--console-text-muted); font-size: 9px; font-variant-numeric: tabular-nums; }.eq-fader strong { color: var(--console-text-muted); font-size: 9px; white-space: nowrap; }
+.eq-primary-controls { display: flex; justify-content: center; gap: clamp(20px,6cqw,64px); margin-bottom: 20px; }.eq-faders { display: grid; grid-template-columns: repeat(5,minmax(54px,1fr)); gap: clamp(5px,2cqw,16px); padding: 16px 8px; border-radius: 18px; background: var(--console-shell-deep); box-shadow: inset 0 4px 12px rgba(0,0,0,.2); }.eq-fader { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }.eq-fader input { writing-mode: vertical-lr; direction: rtl; width: 44px; height: 150px; accent-color: var(--console-accent); cursor: ns-resize; }.eq-fader__value { color: var(--console-text-muted); font-size: 9px; font-variant-numeric: tabular-nums; }.eq-fader strong { color: var(--console-text-muted); font-size: 9px; white-space: nowrap; }
 .eq-secondary { display: grid; grid-template-columns: minmax(220px,1fr) auto auto minmax(150px,.6fr); align-items: end; gap: 9px; margin-top: 14px; }.eq-secondary > label:not(.eq-scope) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; color: var(--console-text-muted); font-size: 10px; }.eq-secondary input { width: 100%; accent-color: var(--console-accent); }.eq-scope { display: flex; flex-direction: column; gap: 4px; color: var(--console-text-muted); font-size: 9px; }.hifi-fallback,.hifi-audio-status { padding: 9px 12px; border-radius: 10px; background: color-mix(in srgb,var(--console-amber) 14%,transparent); color: var(--console-text); font-size: 11px; }.hifi-audio-status { width: min(1080px,100%); margin: 0 auto 8px; }.hifi-audio-status.is-error { color: var(--error); }
 .hifi-console__display--lyrics .im-lyrics-pane { height: 360px; min-height: 0; }.hifi-console__display--lyrics .im-lyrics-inner { max-height: 285px; }
 .hifi-console__footer { padding: 14px 8px 0; }.hifi-console__footer-divider { height: 1px; margin-bottom: 13px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--console-metal-mid) 44%, transparent) 14% 86%, transparent); }.hifi-console__footer .mc-playback { max-width: 680px; margin: auto; }.hifi-console__footer .mc-ctrl--play { background: var(--console-accent); color: #fff; }.hifi-console__footer .mc-seek { accent-color: var(--console-accent); }.hifi-console__footer .mc-seek:disabled { cursor: not-allowed; opacity: .45; }
 .eq-secondary { grid-template-columns: minmax(210px, 1fr) repeat(3, auto) minmax(140px, .6fr); }
 
-@media (max-width: 820px) {
+@container rune-bard (max-width: 820px) {
   .player-console-pane { grid-template-columns: minmax(150px,220px) minmax(0,1fr); }.console-parameters { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }.console-knob-row { grid-row: span 2; }.eq-secondary { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 520px) {
+@container rune-bard (max-width: 520px) {
   .im-content { padding: calc(env(safe-area-inset-top) + 12px) 10px max(16px,env(safe-area-inset-bottom)); align-items: stretch; }
-  .hifi-console { padding: 11px; border-radius: 22px; margin-bottom: 8px; }.hifi-console__header { min-height: 48px; padding: 1px 2px 8px; }.hifi-console__brand { grid-template-columns: auto 1fr; column-gap: 8px; }.hifi-console__brand strong { font-size: 21px; }.hifi-console__brand span { font-size: 7px; letter-spacing: .08em; }.hifi-console__brand small { display: none; }.hifi-console__device-status span { display: none; }.hifi-companion { width: 100%; grid-template-columns: 64px minmax(0,1fr) 64px; gap: 5px; }.hifi-companion__person { flex-direction: column; gap: 4px; font-size: 9px; text-align: center; }.hifi-companion__person:last-child { text-align: center; }.hifi-companion__person img,.hifi-companion__empty { width: 42px !important; height: 42px !important; }.hifi-companion__connection strong { font-size: 9px; }.hifi-mode-switcher { margin-bottom: 10px; }.hifi-console__display { min-height: 0; padding: 11px; border-radius: 16px; }.player-console-pane { grid-template-columns: 112px minmax(0,1fr); gap: 12px; }.console-disc { border-width: 6px; border-radius: 17px; }.console-track-meta h1 { font-size: 20px; }.console-track-meta p { font-size: 10px; }.console-track-details { margin-top: 10px; gap: 5px; }.console-track-details div:first-child { display: none; }.console-favorite { margin-top: 9px; min-height: 34px; font-size: 10px; }.console-parameters { grid-column: 1 / -1; display: flex; padding: 11px; }.metal-knob { width: 64px; height: 64px; }.eq-primary-controls { gap: 9px; }.eq-primary-controls .metal-knob { width: 62px; height: 62px; }.eq-faders { grid-template-columns: repeat(5,58px); overflow-x: auto; justify-content: start; padding-inline: 4px; }.eq-fader input { height: 128px; }.eq-secondary { grid-template-columns: 1fr 1fr; }.eq-secondary > label:not(.eq-scope),.eq-scope { grid-column: 1 / -1; }.hifi-console__footer { padding: 10px 2px 0; }.mc-controls-row { margin-block: 7px 5px; }.mc-ctrl--play { width: 50px; height: 50px; }
+  .hifi-console { padding: 11px; border-radius: 22px; margin-bottom: 8px; }.hifi-console__header { min-height: 48px; padding: 1px 2px 8px; }.hifi-console__brand { grid-template-columns: auto 1fr; column-gap: 8px; }.hifi-console__brand strong { font-size: 21px; }.hifi-console__brand span { font-size: 7px; letter-spacing: .08em; }.hifi-console__brand small { display: none; }.hifi-console__device-status span { display: none; }.hifi-companion { width: 100%; grid-template-columns: 64px minmax(0,1fr) 64px; gap: 5px; }.hifi-companion__person { flex-direction: column; gap: 4px; font-size: 9px; text-align: center; }.hifi-companion__person:last-child { text-align: center; }.hifi-companion__person img,.hifi-companion__empty { width: 42px !important; height: 42px !important; }.hifi-companion__connection strong { font-size: 9px; }.hifi-mode-switcher { margin-bottom: 10px; }.hifi-console__display { min-height: 0; padding: 11px; border-radius: 16px; }.player-console-pane { grid-template-columns: 112px minmax(0,1fr); gap: 12px; }.console-disc { border-width: 1px; border-radius: 50%; }.console-track-meta h1 { font-size: 20px; }.console-track-meta p { font-size: 10px; }.console-track-details { margin-top: 10px; gap: 5px; }.console-track-details div:first-child { display: none; }.console-favorite { margin-top: 9px; min-height: 34px; font-size: 10px; }.console-parameters { grid-column: 1 / -1; display: flex; padding: 11px; }.metal-knob { width: 64px; height: 64px; }.eq-primary-controls { gap: 9px; }.eq-primary-controls .metal-knob { width: 62px; height: 62px; }.eq-faders { grid-template-columns: repeat(5,58px); overflow-x: auto; justify-content: start; padding-inline: 4px; }.eq-fader input { height: 128px; }.eq-secondary { grid-template-columns: 1fr 1fr; }.eq-secondary > label:not(.eq-scope),.eq-scope { grid-column: 1 / -1; }.hifi-console__footer { padding: 10px 2px 0; }.mc-controls-row { margin-block: 7px 5px; }.mc-ctrl--play { width: 50px; height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hifi-companion.is-playing .hifi-companion__connection circle,.console-disc.is-playing .music-cover { animation: none !important; }
+  .hifi-companion.is-playing .hifi-companion__connection circle, .console-disc::before, .console-disc .music-cover { animation: none !important; }
   .metal-knob__cap,.hifi-console__display,.eq-fader input { transition: none !important; }
 }
 
@@ -159,9 +215,53 @@ body.immersive-music .focus-island:not(.focus-island--expanded) {
   position: relative; z-index: 1;
   display: flex; flex-direction: column; align-items: center;
   max-width: 1160px; width: 100%; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 0px) + var(--focus-island-reserved-height, 0px) + 24px) 20px 20px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 16px calc(var(--music-dock-height,64px) + env(safe-area-inset-bottom,0px) + 26px);
   overflow-y: auto; flex: 1;
   overscroll-behavior: contain;
+}
+
+/* One primary scroll surface. EQ controls reflow instead of creating a
+   second horizontal or vertical console viewport. */
+@container rune-bard (max-width: 520px) {
+  .im-content { align-items: stretch; }
+  .hifi-console { flex: 0 0 auto; width: 100%; min-width: 0; padding: 12px; border-radius: 22px; margin-bottom: 0; }
+  .hifi-console__display { overflow: visible; min-width: 0; }
+  .player-console-pane { min-height: 0; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+  .console-disc { width: 96px; height: 96px; }
+  .console-track-meta h1 { font-size: 20px; line-height: 1.2; margin-top: 4px; }
+  .console-track-meta p { font-size: 12px; overflow-wrap: anywhere; }
+  .console-track-details { margin-top: 8px; }
+  .console-parameters { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .console-knob-row { grid-row: auto; gap: 4px; align-items: start; }
+  .console-knob-row .metal-knob { width: 48px; height: 48px; padding: 6px; }
+  .console-knob-row .metal-knob__scale { width: 52px; }
+  .console-status-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .console-status-item { padding: 8px; }
+  .console-secondary-actions, .console-queue { grid-column: 1 / -1; min-width: 0; }
+  .console-secondary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .console-secondary-actions button { min-width: 0; min-height: 44px; }
+  .console-favorite, .hifi-mode-switcher .im-pager-nav-btn, .metal-knob__value { min-height: 44px; }
+  .hifi-console__footer { grid-column: 1 / -1; padding: 0; }
+  .hifi-console .mc-controls-row { gap: 6px; }
+  .hifi-console .mc-ctrl { min-width: 44px; min-height: 44px; }
+  .hifi-console .mc-seek { min-width: 0; height: 28px; margin: 0; background: linear-gradient(var(--console-metal-mid), var(--console-metal-mid)) center / 100% 3px no-repeat; }
+  .hifi-console .mc-time { min-width: 32px; }
+  .eq-presets { gap: 6px; margin-bottom: 12px; }
+  .eq-presets button, .eq-secondary button, .eq-scope select { min-height: 44px; }
+  .eq-primary-controls { gap: 6px; margin-bottom: 12px; }
+  .eq-primary-controls > * { flex: 1; min-width: 0; }
+  .eq-primary-controls .metal-knob__scale { width: 64px; }
+  .eq-faders { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible; padding: 12px 0; }
+  .eq-fader input { width: 44px; max-width: 100%; height: 112px; }
+  .eq-fader strong { font-size: 8px; }
+  .eq-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eq-secondary > *, .eq-secondary input { min-width: 0; }
+  .eq-secondary > label:not(.eq-scope), .eq-scope { grid-column: 1 / -1; }
+  .hifi-console__display--lyrics .im-lyrics-pane { height: auto; min-height: 220px; }
+  .hifi-console__display--lyrics .im-lyrics-inner { max-height: none; }
+  .hifi-console__header-side { gap: 5px; }
+  .hifi-console__header-actions { gap: 4px; }
+  .hifi-console__header-action { width: 30px; height: 30px; border-radius: 9px; }
 }
 
 /* ── Back & action buttons — glass pill ── */
@@ -301,7 +401,7 @@ body.immersive-music .focus-island:not(.focus-island--expanded) {
 
 /* ── Turntable / Vinyl ── */
 .moon-turntable {
-  position: relative; width: min(260px, calc(100vw - 80px));
+  position: relative; width: min(260px, calc(100cqw - 80px));
   aspect-ratio: 1; margin: 0 auto 14px;
 }
 .moon-turntable__platter {
@@ -473,10 +573,10 @@ body.immersive-music .focus-island:not(.focus-island--expanded) {
   border: 2px solid var(--music-listen-surface-strong);
 }
 
-@media (max-width: 640px) {
+@container rune-bard (max-width: 640px) {
   .mc-volume-row { display: none; }
 }
-@media (min-width: 641px) {
+@container rune-bard (min-width: 641px) {
   .mc-volume-row { display: flex; }
 }
 
@@ -600,7 +700,7 @@ body.immersive-music .mini-player { display: none !important; }
   display: flex; align-items: center; justify-content: center;
 }
 .im-edit-popover {
-  width: min(360px, calc(100vw - 32px));
+  width: min(360px, calc(100cqw - 32px));
   background: color-mix(in srgb, var(--music-listen-surface-strong) 85%, transparent);
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);

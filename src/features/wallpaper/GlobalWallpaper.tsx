@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useWallpaperStore } from '@/store/useWallpaperStore';
 import { getWallpaper } from '@/storage/wallpaperStorage';
@@ -49,6 +49,20 @@ export function GlobalWallpaper() {
     : settings.backgroundKind === 'gradient'
       ? `linear-gradient(${settings.gradientAngle}deg, ${settings.gradientFrom}, ${settings.gradientTo})`
       : undefined;
+  useLayoutEffect(() => {
+    // Interface surfaces are siblings of the wallpaper, so share their tokens
+    // from the common root while keeping image-only filters on the layer.
+    const root = document.documentElement;
+    const clarity = settings.interfaceClarity / 100;
+    const tokens = {
+      '--wallpaper-surface-opacity': `${(0.52 + clarity * 0.38) * 100}%`,
+      '--wallpaper-surface-strong-opacity': `${(0.68 + clarity * 0.27) * 100}%`,
+      '--wallpaper-interface-blur': `${12 + clarity * 22}px`,
+      '--wallpaper-border-contrast': `${(0.14 + clarity * 0.32) * 100}%`,
+    };
+    Object.entries(tokens).forEach(([name, value]) => root.style.setProperty(name, value));
+    return () => Object.keys(tokens).forEach((name) => root.style.removeProperty(name));
+  }, [settings.interfaceClarity]);
   const clarity = settings.interfaceClarity / 100;
   const style = {
     '--wallpaper-opacity': settings.imageOpacity,
@@ -60,10 +74,6 @@ export function GlobalWallpaper() {
     '--wallpaper-position-y': `${settings.positionY}%`,
     '--wallpaper-tint': settings.tintColor,
     '--wallpaper-scrim': settings.tintOpacity,
-    '--wallpaper-surface-opacity': `${(0.52 + clarity * 0.38) * 100}%`,
-    '--wallpaper-surface-strong-opacity': `${(0.68 + clarity * 0.27) * 100}%`,
-    '--wallpaper-interface-blur': `${12 + clarity * 22}px`,
-    '--wallpaper-border-contrast': `${(0.14 + clarity * 0.32) * 100}%`,
     '--wallpaper-clarity-tint': Math.min(0.34, settings.tintOpacity + clarity * 0.12),
   } as CSSProperties;
 

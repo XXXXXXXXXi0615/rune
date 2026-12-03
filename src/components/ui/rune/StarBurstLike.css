@@ -1,0 +1,11 @@
+.rune-star-like { --star-ink:#a6daf4;--star-fill:rgba(76,151,195,.15);--star-active:#65c9f1;position:relative;display:inline-grid;place-items:center;width:60px;height:60px;min-width:44px;min-height:44px;flex:0 0 auto;box-sizing:border-box;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--star-ink);cursor:pointer;isolation:isolate;-webkit-tap-highlight-color:transparent; }
+.rune-star-like__icon { width:32px;height:32px;fill:var(--star-fill);stroke:var(--star-ink);stroke-width:1.1;filter:drop-shadow(0 0 3px #65c9f144);pointer-events:none; }
+.rune-star-like__facet {fill:none;stroke-width:.6;opacity:.7;}
+.rune-star-like[aria-pressed='true'] .rune-star-like__icon {fill:var(--star-active);filter:drop-shadow(0 0 5px #65c9f166);}
+.rune-star-like__particles {position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit;}
+.rune-star-like__particle {position:absolute;left:50%;top:50%;width:5px;height:5px;background:var(--star-active);opacity:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);pointer-events:none;}
+.rune-star-like:focus-visible {outline:2px solid var(--star-ink);outline-offset:2px;}
+.rune-star-like:disabled {cursor:default;opacity:.5;}
+:root[data-theme='light'] .rune-star-like {--star-ink:#286481;--star-fill:rgba(57,129,172,.1);--star-active:#6cc6e8;}
+@media (hover:hover) and (pointer:fine) {.rune-star-like:not(:disabled):hover {background:rgba(101,201,241,.08);}}
+@media (prefers-reduced-motion:reduce) {.rune-star-like,.rune-star-like * {animation:none;transition:none;}.rune-star-like__icon {filter:none;}}

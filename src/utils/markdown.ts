@@ -20,20 +20,27 @@ function escapeHtml(input: string): string {
   return input.replace(/[&<>"']/g, (c) => ESCAPE_MAP[c]);
 }
 
-function isSafeUrl(url: string): boolean {
+function isSafeUrl(url: string, allowDataImages = true): boolean {
   const value = url.trim();
-  return /^(https?:\/\/|\/|\.\/|\.\.\/|data:image\/)/i.test(value);
+  return /^(https?:\/\/|\/|\.\/|\.\.\/)/i.test(value) || (allowDataImages && /^data:image\//i.test(value));
 }
 
-function renderInline(text: string): string {
+interface MarkdownRenderOptions {
+  allowImages?: boolean;
+  allowDataImages?: boolean;
+}
+
+function renderInline(text: string, options: MarkdownRenderOptions): string {
   let out = escapeHtml(text);
   out = out.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, alt: string, rawUrl: string) => {
     const url = rawUrl.trim();
-    return isSafeUrl(url) ? `<img src="${url}" alt="${alt}" loading="lazy" />` : alt;
+    return options.allowImages !== false && isSafeUrl(url, options.allowDataImages !== false)
+      ? `<img src="${url}" alt="${alt}" loading="lazy" />`
+      : alt;
   });
   out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, rawUrl: string) => {
     const url = rawUrl.trim();
-    return isSafeUrl(url)
+    return isSafeUrl(url, false)
       ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
       : label;
   });
@@ -49,7 +56,7 @@ const UL_PATTERN = /^\s*[-*]\s+/;
 const OL_PATTERN = /^\s*\d+[.)]\s+/;
 
 /** Render markdown source into safe HTML fragments (no wrapper element). */
-export function renderMarkdown(source: string): string {
+export function renderMarkdown(source: string, options: MarkdownRenderOptions = {}): string {
   const lines = (source ?? '').replace(/\r\n?/g, '\n').split('\n');
   const html: string[] = [];
   let i = 0;
@@ -62,6 +69,20 @@ export function renderMarkdown(source: string): string {
       continue;
     }
 
+    const fence = line.match(/^\s*```([\w-]*)\s*$/);
+    if (fence) {
+      const code: string[] = [];
+      i += 1;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+        code.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      const language = fence[1] ? ` class="language-${escapeHtml(fence[1])}"` : '';
+      html.push(`<pre><code${language}>${escapeHtml(code.join('\n'))}</code></pre>`);
+      continue;
+    }
+
     if (HR_PATTERN.test(line)) {
       html.push('<hr />');
       i += 1;
@@ -71,7 +92,7 @@ export function renderMarkdown(source: string): string {
     const heading = line.match(HEADING_PATTERN);
     if (heading) {
       const level = Math.min(heading[1].length + 1, 6);
-      html.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      html.push(`<h${level}>${renderInline(heading[2], options)}</h${level}>`);
       i += 1;
       continue;
     }
@@ -82,14 +103,14 @@ export function renderMarkdown(source: string): string {
         block.push(lines[i].slice(1).trimStart());
         i += 1;
       }
-      html.push(`<blockquote>${renderInline(block.join(' '))}</blockquote>`);
+      html.push(`<blockquote>${renderInline(block.join(' '), options)}</blockquote>`);
       continue;
     }
 
     if (UL_PATTERN.test(line)) {
       const items: string[] = [];
       while (i < lines.length && UL_PATTERN.test(lines[i])) {
-        items.push(renderInline(lines[i].replace(UL_PATTERN, '')));
+        items.push(renderInline(lines[i].replace(UL_PATTERN, ''), options));
         i += 1;
       }
       html.push(`<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`);
@@ -99,7 +120,7 @@ export function renderMarkdown(source: string): string {
     if (OL_PATTERN.test(line)) {
       const items: string[] = [];
       while (i < lines.length && OL_PATTERN.test(lines[i])) {
-        items.push(renderInline(lines[i].replace(OL_PATTERN, '')));
+        items.push(renderInline(lines[i].replace(OL_PATTERN, ''), options));
         i += 1;
       }
       html.push(`<ol>${items.map((item) => `<li>${item}</li>`).join('')}</ol>`);
@@ -114,13 +135,19 @@ export function renderMarkdown(source: string): string {
       !HEADING_PATTERN.test(lines[i]) &&
       !lines[i].startsWith('>') &&
       !UL_PATTERN.test(lines[i]) &&
-      !OL_PATTERN.test(lines[i])
+      !OL_PATTERN.test(lines[i]) &&
+      !/^\s*```/.test(lines[i])
     ) {
       paragraph.push(lines[i]);
       i += 1;
     }
-    html.push(`<p>${renderInline(paragraph.join('\u0000')).replace(/\u0000/g, '<br />')}</p>`);
+    html.push(`<p>${renderInline(paragraph.join('\u0000'), options).split('\u0000').join('<br />')}</p>`);
   }
 
   return html.join('\n');
+}
+
+/** Strict renderer for private Prompt Library content. */
+export function renderPromptMarkdown(source: string): string {
+  return renderMarkdown(source, { allowImages: false, allowDataImages: false });
 }

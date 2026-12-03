@@ -34,11 +34,11 @@ beforeEach(() => {
 });
 
 describe('read receipt — direct chat', () => {
-  it('outgoing message shows 未讀 when recipient has not read', () => {
+  it('outgoing message shows 已送出 when no recipient receipt exists', () => {
     const { convId, message } = setupDirectChat();
     const store = useAppStore.getState();
     const label = store.getMessageReadReceiptLabel(convId, message);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 
   it('outgoing message shows 已讀 when recipient cursor covers it', () => {
@@ -97,7 +97,7 @@ describe('read receipt — direct chat', () => {
     expect(label).toBe('傳送失敗');
   });
 
-  it('old sent messages without deliveryStatus show 未讀 (migration)', () => {
+  it('old sent messages without deliveryStatus show 已送出 (migration)', () => {
     const store = useAppStore.getState();
     const convId = store.createConversation();
     const oldMsg: TextMessage = {
@@ -109,10 +109,10 @@ describe('read receipt — direct chat', () => {
       status: 'sent',
     };
     const label = store.getMessageReadReceiptLabel(convId, oldMsg);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 
-  it('old delivered messages without deliveryStatus show 未讀 (migration)', () => {
+  it('old delivered messages without deliveryStatus show 已送出 (migration)', () => {
     const store = useAppStore.getState();
     const convId = store.createConversation();
     const oldMsg: TextMessage = {
@@ -124,7 +124,7 @@ describe('read receipt — direct chat', () => {
       status: 'delivered',
     };
     const label = store.getMessageReadReceiptLabel(convId, oldMsg);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 
   it('read state persists after refresh simulation (store reload)', () => {
@@ -144,7 +144,7 @@ describe('read receipt — direct chat', () => {
     const store = useAppStore.getState();
     store.markParticipantRead(convId, 'luna', 'nonexistent-msg-id');
     const label = store.getMessageReadReceiptLabel(convId, message);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 });
 
@@ -155,12 +155,12 @@ describe('read receipt — group chat', () => {
     { id: 'clawd', name: 'CLAWD', avatarInitial: 'C', controlMode: 'auto' },
   ];
 
-  it('no one has read → 未讀', () => {
+  it('no one has read → 已送出', () => {
     const { convId } = setupGroupChat(participants);
     const message = sendUserGroupMessage(convId);
     const store = useAppStore.getState();
     const label = store.getMessageReadReceiptLabel(convId, message);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 
   it('one of two recipients read → 已讀 1/2', () => {
@@ -217,12 +217,23 @@ describe('read receipt — group chat', () => {
     expect(label).toBeNull();
   });
 
+  it('a manually controlled non-self identity is not mislabeled as my outgoing message', () => {
+    const { convId } = setupGroupChat(participants);
+    const msgId = useAppStore.getState().sendGroupText('manual identity message', 'lunaris', 'user');
+    const state = useAppStore.getState();
+    const msg = state.conversations.find((c) => c.id === convId)!.messages.find((m) => m.id === msgId)!;
+
+    expect(msg.sender).not.toBe('me');
+    expect(msg.controlSource).toBe('user');
+    expect(state.getMessageReadReceiptLabel(convId, msg)).toBeNull();
+  });
+
   it('outgoing message from user identity shows read receipt after transition to sent', () => {
     const { convId } = setupGroupChat(participants);
     const message = sendUserGroupMessage(convId);
     const store = useAppStore.getState();
     const label = store.getMessageReadReceiptLabel(convId, message);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
     expect(message.deliveryStatus).not.toBe('sending');
   });
 
@@ -280,7 +291,7 @@ describe('read receipt — retry flow', () => {
     expect(label).toBe('傳送失敗');
   });
 
-  it('after retry, sent message shows 未讀', async () => {
+  it('after retry, sent message shows 已送出', async () => {
     const store = useAppStore.getState();
     const convId = store.createConversation();
     store.sendText('test retry');
@@ -291,7 +302,7 @@ describe('read receipt — retry flow', () => {
     await new Promise((r) => setTimeout(r, 10)); // wait for queueMicrotask
     const updatedMsg = useAppStore.getState().conversations.find((c) => c.id === convId)!.messages[0] as TextMessage;
     const label = useAppStore.getState().getMessageReadReceiptLabel(convId, updatedMsg);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 });
 
@@ -323,6 +334,6 @@ describe('read receipt — activeSpeakerIdentityId', () => {
     const message = sendUserGroupMessage(convId);
     const store = useAppStore.getState();
     const label = store.getMessageReadReceiptLabel(convId, message);
-    expect(label).toBe('未讀');
+    expect(label).toBe('已送出');
   });
 });

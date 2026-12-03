@@ -17,6 +17,9 @@ function ThemePresetAttribute({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const root = document.documentElement;
+    // T1 closure (decision b): the five appearance presets are live again.
+    // `data-appearance-preset` mirrors the draft while previewing and the
+    // committed preset otherwise, so theme cards change the app immediately.
     root.dataset.appearancePreset = draftPresetId ?? presetId;
     root.toggleAttribute('data-theme-preview', draftPresetId !== null || draftAccentOverride !== undefined);
     const accent = draftAccentOverride === undefined ? accentOverride : draftAccentOverride;

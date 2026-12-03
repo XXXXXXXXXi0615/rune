@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown } from './markdown';
+import { renderMarkdown, renderPromptMarkdown } from './markdown';
 
 describe('renderMarkdown', () => {
   it('escapes raw HTML and script tags', () => {
@@ -71,5 +71,18 @@ describe('renderMarkdown', () => {
   it('keeps plain text intact', () => {
     const html = renderMarkdown('今天天氣很好');
     expect(html).toContain('<p>今天天氣很好</p>');
+  });
+
+  it('renders fenced code without interpreting its HTML', () => {
+    const html = renderPromptMarkdown('```tsx\n<script>alert(1)</script>\nconst x = 1;\n```');
+    expect(html).toContain('<pre><code class="language-tsx">');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('keeps prompt images inert and rejects unsafe links', () => {
+    const html = renderPromptMarkdown('![secret](data:image/png;base64,AAAA) [bad](javascript:alert(1))');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('javascript:');
   });
 });

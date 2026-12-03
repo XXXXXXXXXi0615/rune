@@ -14,7 +14,7 @@ describe('usage event history persistence migration', () => {
     vi.useRealTimers();
   });
 
-  it('retains only today plus the previous 89 local dates', () => {
+  it('preserves existing history during v2 migration', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 13, 12));
     const event = (id: string, date: Date): UsageEvent => ({
@@ -26,7 +26,7 @@ describe('usage event history persistence migration', () => {
     const retained = event('retained', new Date(2026, 4, 16, 23, 59));
     const expired = event('expired', new Date(2026, 4, 15, 23, 59));
     const migrated = migrateUsageState({ usageEvents: [expired, retained], eventHistoryStartedAt: expired.occurredAt });
-    expect(migrated.usageEvents).toEqual([retained]);
+    expect(migrated.usageEvents).toEqual([expired, retained]);
     vi.useRealTimers();
   });
 });

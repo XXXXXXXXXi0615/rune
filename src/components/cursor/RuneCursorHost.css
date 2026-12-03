@@ -1,8 +1,11 @@
 @media (pointer: fine) {
   html[data-rune-cursor-enabled] {
-    --rune-cursor-default: url('../../assets/rune-cursor/rune-cursor-default.png') 7 2, default;
-    --rune-cursor-pointer: url('../../assets/rune-cursor/rune-cursor-pointer.png') 17 2, pointer;
-    --rune-cursor-wait: url('../../assets/rune-cursor/rune-cursor-wait.png') 22 22, wait;
+    --rune-cursor-bundled-default: url('../../assets/rune-cursor/rune-cursor-default.png') 4 4, default;
+    --rune-cursor-bundled-pointer: url('../../assets/rune-cursor/rune-cursor-pointer.png') 6 25, pointer;
+    --rune-cursor-bundled-wait: url('../../assets/rune-cursor/rune-cursor-wait.png') 24 24, wait;
+    --rune-cursor-default: var(--rune-cursor-bundled-default);
+    --rune-cursor-pointer: var(--rune-cursor-bundled-pointer);
+    --rune-cursor-wait: var(--rune-cursor-bundled-wait);
   }
 
   html[data-rune-cursor-enabled],
@@ -27,11 +30,11 @@
     select,
     label:has(input, select, textarea),
     [data-rune-cursor='pointer']
-  ):not(:disabled):not([aria-disabled='true']):not([data-rune-cursor='native']):not(.companion-pet):not(.rune-orb):not([class*='drag']):not([class*='resize']) {
+  ):where(:not(:disabled):not([aria-disabled='true']):not([data-rune-cursor='native']):not(.companion-pet):not(.rune-orb):not([class*='drag']):not([class*='resize'])) {
     cursor: var(--rune-cursor-pointer) !important;
   }
 
-  html[data-rune-cursor-enabled] :where([aria-busy='true'], [data-rune-cursor='wait']) {
+  html[data-rune-cursor-enabled] :where([aria-busy='true'], [data-rune-cursor='wait']):where(:not(:disabled):not([aria-disabled='true']):not([data-rune-cursor='native']):not(.companion-pet):not(.rune-orb):not([class*='drag']):not([class*='resize'])) {
     cursor: var(--rune-cursor-wait) !important;
   }
 

@@ -1,0 +1,51 @@
+/**
+ * 陪伴游標 V1。
+ *
+ * 這一層永遠是 `pointer-events: none`：它不可能攔截點擊、拖曳、文字選取或滾輪，
+ * 這是「不干擾互動」的結構性保證，而不是靠事件判斷避開。
+ *
+ * 精靈是業主提供之 RuneCursorCompanionIdle.png 的可見範圍派生圖（1x/2x/3x），
+ * 不使用也不改寫 Rune Room 的動畫圖集。
+ */
+.rune-cursor-companion {
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* 高於一般頁面內容與拖尾層（.rune-cursor-trail: 70），但遠低於對話框／overlay。 */
+  z-index: 72;
+  pointer-events: none;
+  contain: layout style;
+  will-change: transform;
+}
+
+.rune-cursor-companion[data-companion-visible='false'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.rune-cursor-companion__sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* 像素立繪：不讓瀏覽器做平滑插值。 */
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+/* 粗指標（觸控）沒有游標可跟，直接不渲染。 */
+@media (pointer: coarse), (hover: none) {
+  .rune-cursor-companion {
+    display: none;
+  }
+}
+
+/* Reduced Motion 下元件仍會跟隨，只是不做補間；不需要額外的位移動畫。 */
+@media (prefers-reduced-motion: reduce) {
+  .rune-cursor-companion {
+    will-change: auto;
+  }
+}

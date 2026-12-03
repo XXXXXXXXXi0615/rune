@@ -1,15 +1,16 @@
 import { Navigate, useLocation } from 'react-router-dom';
+import { MoonHealthPage } from '@/pages/MoonHealthPage';
 
 /** Legacy MoonHealth deep-link compatibility shim.
- *  MoonHealth content now lives inside the Calendar Health Hub
- *  (/calendar?view=overview|schedule|cycle|body). */
+ *  Body records keep their canonical Health owner; the remaining legacy
+ *  Health surfaces still forward to their current Calendar owners. */
 export function HealthHubRedirect() {
   const { pathname } = useLocation();
+  if (pathname === '/health/body') return <MoonHealthPage />;
   const mapped: Record<string, string> = {
     '/health': '/calendar?view=overview',
-    '/health/body': '/calendar?view=body',
-    '/health/period': '/calendar?action=period',
-    '/health/cycle': '/calendar?action=period',
+    '/health/period': '/period',
+    '/health/cycle': '/period',
     '/health/diet': '/calendar',
   };
   const target = mapped[pathname] ?? '/calendar?view=overview';

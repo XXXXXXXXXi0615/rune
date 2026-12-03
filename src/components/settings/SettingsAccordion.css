@@ -1,0 +1,171 @@
+/* Rune Settings UX S1 — accordion host.
+   Scoped to .settings-acc-* only: no global selectors, no nested blur,
+   no full-page glass. Motion values verified in
+   docs/reports/rune-settings-ux-s0.md §6 (press 100ms / expand 280ms /
+   collapse 200ms / content 180ms / chevron 220ms). */
+
+.settings-acc-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.settings-acc-group {
+  --sacc-press: 100ms;
+  --sacc-expand: 280ms;
+  --sacc-collapse: 200ms;
+  --sacc-content: 180ms;
+  --sacc-hairline: color-mix(in srgb, var(--border) 70%, transparent);
+  overflow: hidden;
+  border-radius: 24px;
+  scroll-margin: 12px 0 96px;
+}
+
+.settings-acc-group .rune-glass-surface__content {
+  display: grid;
+}
+
+/* ── Trigger ── */
+
+.settings-acc-trigger {
+  display: grid;
+  width: 100%;
+  min-height: 62px;
+  grid-template-columns: 34px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px 12px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--rune-motion-quick) var(--rune-spring-control),
+    transform var(--sacc-press) var(--rune-spring-control);
+}
+
+.settings-acc-group[data-open='true'] .settings-acc-trigger {
+  border-bottom-color: var(--sacc-hairline);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-acc-trigger:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+}
+
+/* The trigger spans the whole frame width, so the shared control press
+   scale (.97) reads as a jump; S0 verified .994 for group triggers. */
+.settings-acc-trigger:active { transform: scale(0.994); }
+
+.settings-acc-trigger:focus-visible {
+  outline: var(--rune-focus-ring-width) solid var(--rune-focus-ring-color);
+  outline-offset: calc(var(--rune-focus-ring-offset) * -1);
+  border-radius: 16px;
+}
+
+.settings-acc-glyph {
+  display: grid;
+  place-items: center;
+}
+
+.settings-acc-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.settings-acc-title {
+  overflow: hidden;
+  color: var(--text);
+  font-size: calc(15.5px * var(--font-scale));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-acc-desc {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: max(11px, calc(11.5px * var(--font-scale)));
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-acc-chevron {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: var(--text-3);
+  transition:
+    transform var(--rune-motion-standard) var(--rune-spring-surface),
+    color var(--rune-motion-quick) linear;
+}
+
+.settings-acc-chevron svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-acc-group[data-open='true'] .settings-acc-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+/* ── Panel ── */
+
+.settings-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--sacc-collapse) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.settings-acc-group[data-open='true'] .settings-acc-panel {
+  grid-template-rows: 1fr;
+  transition-duration: var(--sacc-expand);
+  transition-timing-function: var(--rune-spring-surface);
+}
+
+.settings-acc-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.settings-acc-body {
+  padding: 2px 6px 8px;
+  transform: translateY(-4px);
+  transition: transform var(--sacc-content) var(--rune-spring-control);
+}
+
+.settings-acc-group[data-open='true'] .settings-acc-body {
+  transform: none;
+}
+
+/* Rows keep their canonical inset-list geometry; only the outer cream
+   shell is retired, so separators stay full-width inside the glass. */
+.settings-acc-rows {
+  border-radius: 0;
+}
+
+/* ── Motion safety ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-acc-trigger,
+  .settings-acc-chevron,
+  .settings-acc-panel,
+  .settings-acc-body {
+    transition-duration: 0s !important;
+  }
+
+  .settings-acc-trigger:active { transform: none; }
+}

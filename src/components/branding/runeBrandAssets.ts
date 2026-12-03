@@ -13,10 +13,14 @@ export type RuneBrandMood =
 const assetPath = (fileName: string) => `${import.meta.env.BASE_URL}branding/rune/${fileName}`;
 
 export const RUNE_LOGIN_ASSETS = {
+  desktopWallpaper: `${import.meta.env.BASE_URL}assets/brand/rune-login-curious-glass-desktop-v1.png`,
+  /** Owner-provided adaptive Light wallpaper (1672 × 941). */
+  desktopWallpaperLight: `${import.meta.env.BASE_URL}assets/brand/rune-login-light.png`,
   portrait: {
     neutral: assetPath('rune-login-neutral.png'),
     soft: assetPath('rune-login-soft.png'),
   },
+  hero: assetPath('rune-login-hero-fullbody-v1-clean.png'),
   wordmark: assetPath('rune-wordmark.svg'),
   sourceWordmark: assetPath('rune-wordmark.png'),
   referenceBoard: assetPath('rune-login-reference-board.png'),
@@ -31,6 +35,10 @@ export type RuneLoginPortraitState = keyof typeof RUNE_LOGIN_ASSETS.portrait;
 
 export function resolveRuneLoginPortraitAsset(state: RuneLoginPortraitState = 'neutral'): string {
   return RUNE_LOGIN_ASSETS.portrait[state];
+}
+
+export function resolveRuneLoginHeroAsset(): string {
+  return RUNE_LOGIN_ASSETS.hero;
 }
 
 export const RUNE_BRAND_ASSET_MAP = {

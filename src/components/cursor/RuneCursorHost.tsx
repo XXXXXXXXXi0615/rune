@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import sparkleUrl from '@/assets/rune-cursor/rune-cursor-sparkle.png';
+import { resolveCursorPack, revokeResolvedCursorPack, type ResolvedCursorPack } from '@/features/cursor/cursorAssetResolver';
+import { BUILTIN_RUNE_CURSOR_PACK_ID, selectResolvedCursorPack, useRuneCursorStore } from '@/features/cursor/useRuneCursorStore';
+import { useRuneCursorCompanionStore } from '@/features/cursor/useRuneCursorCompanionStore';
 import './RuneCursorHost.css';
 
 const TRAIL_POOL_SIZE = 10;
@@ -19,8 +22,47 @@ function hasReducedMotion() {
 }
 
 export function RuneCursorHost() {
+  const selectedPack = useRuneCursorStore(selectResolvedCursorPack);
+  const companionEnabled = useRuneCursorCompanionStore((state) => state.enabled);
   const [trailMounted, setTrailMounted] = useState(() => supportsRuneCursor() && !hasReducedMotion());
   const layerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    let cancelled = false;
+    let resolved: ResolvedCursorPack | null = null;
+    const clearCustomPack = () => {
+      root.style.removeProperty('--rune-cursor-default');
+      root.style.removeProperty('--rune-cursor-pointer');
+      root.style.removeProperty('--rune-cursor-wait');
+      root.dataset.runeCursorPack = BUILTIN_RUNE_CURSOR_PACK_ID;
+    };
+
+    clearCustomPack();
+    if (!companionEnabled && selectedPack) {
+      void resolveCursorPack(selectedPack).then((next) => {
+        if (cancelled) { revokeResolvedCursorPack(next); return; }
+        resolved = next;
+        const css = (frame: ResolvedCursorPack['default'], fallback: string) => `url("${frame.url}") ${frame.hotspotX} ${frame.hotspotY}, ${fallback}`;
+        root.style.setProperty('--rune-cursor-default', css(next.default, 'default'));
+        root.style.setProperty('--rune-cursor-pointer', next.pointer ? css(next.pointer, 'pointer') : 'var(--rune-cursor-bundled-pointer)');
+        root.style.setProperty('--rune-cursor-wait', next.wait ? css(next.wait, 'wait') : 'var(--rune-cursor-bundled-wait)');
+        root.dataset.runeCursorPack = next.id;
+      }).catch(() => {
+        if (cancelled) return;
+        const state = useRuneCursorStore.getState();
+        if (state.activePackId !== selectedPack.id) return;
+        clearCustomPack();
+        state.resetToBundledCursor();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      revokeResolvedCursorPack(resolved);
+      clearCustomPack();
+    };
+  }, [companionEnabled, selectedPack]);
 
   useEffect(() => {
     const finePointer = window.matchMedia('(pointer: fine)');
@@ -28,7 +70,7 @@ export function RuneCursorHost() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const sync = () => {
-      const cursorEnabled = finePointer.matches && !noHover.matches;
+      const cursorEnabled = !companionEnabled && finePointer.matches && !noHover.matches;
       document.documentElement.toggleAttribute('data-rune-cursor-enabled', cursorEnabled);
       setTrailMounted(cursorEnabled && !reducedMotion.matches);
     };
@@ -42,8 +84,9 @@ export function RuneCursorHost() {
       noHover.removeEventListener('change', sync);
       reducedMotion.removeEventListener('change', sync);
       document.documentElement.removeAttribute('data-rune-cursor-enabled');
+      delete document.documentElement.dataset.runeCursorPack;
     };
-  }, []);
+  }, [companionEnabled]);
 
   useEffect(() => {
     const layer = layerRef.current;

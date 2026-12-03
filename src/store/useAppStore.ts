@@ -1,7 +1,12 @@
+import { toggleLocalReaction } from '@/features/chat/messageReactions';
+import { applyTimelinePatch, compatibleEvent, normalizeTimelineEvent } from '@/features/calendar/timelineModel';
+import { calendarBackupStorage } from '@/features/calendar/timelineStorage';
+import { recordCommittedText } from '@/features/tidewatch/activityLedgerStore';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { runeAuthPreservingStorage } from '@/features/auth/authStorage';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ForumMention } from '@/types';
-import type { AppData, UsageData, BaseMessage, TextMessage, ImageMessage, FileMessage, StickerMessage, Message, Conversation, ConversationSummary, MemoryEntry, DiaryEntry, ForumPost, ForumReply, ForumNotification, TodoItem, CountdownItem, MusicTrack, MemoryLocationPlace, HealthRecord, JournalEntry, ChatPresenceStatus, ActivityLogEntry, FocusConfig, FocusSessionEntry, ThemeConfig, CalendarEvent, TodayMood, SleepReceipt, TimelineEvent, SyncStatus, CustomFontEntry, StickerPack, StickerPackItem, TideCheckIn, TidePointLedger, ChatParticipant, GroupParticipant, GroupReplyPolicy, SenderSnapshot, VoiceMessagePayload, AvatarImageMeta, CharacterVoiceProfile, GroupAiParticipationMode, GroupRelationship, GroupRelationshipKind, WorldBookEntry } from '@/types';
+import type { AppData, UsageData, BaseMessage, TextMessage, ImageMessage, FileMessage, StickerMessage, Message, Conversation, ConversationSummary, MemoryEntry, DiaryEntry, ForumPost, ForumReply, ForumNotification, TodoItem, CountdownItem, MusicTrack, MemoryLocationPlace, HealthRecord, JournalEntry, ChatPresenceStatus, ActivityLogEntry, FocusConfig, FocusSessionEntry, ThemeConfig, CalendarEvent, TodayMood, SleepReceipt, TimelineEvent, SyncStatus, CustomFontEntry, StickerPack, StickerPackItem, TideCheckIn, TidePointLedger, ChatParticipant, GroupParticipant, GroupReplyPolicy, SenderSnapshot, VoiceMessagePayload, AvatarImageMeta, CharacterVoiceProfile, GroupAiParticipationMode, GroupRelationship, GroupRelationshipKind, WorldBookEntry, RuneIdentityArchiveEntry, RuneLocalIdentity } from '@/types';
 import { deleteAsset, deleteAssets } from '@/store/assets';
 import { useToastStore } from '@/store/useToastStore';
 import {
@@ -27,6 +32,14 @@ function newMentionNotifications(input: { postId: string; sourceId: string; auth
   return additions;
 }
 import { AUTH_UNLOCK_SESSION_KEY, STORAGE_KEY, createDefaultStore, diaryToJournalEntry, memoryToJournalEntry, normalizeStore } from '@/store/storage';
+import { createLegacyRuneLocalIdentity, createRuneLocalIdentity, verifyRuneCredential } from '@/features/auth/runeIdentity';
+import {
+  RUNE_IDENTITY_HISTORY_LIMIT,
+  createRuneRecoveryKit,
+  verifyRuneRecoveryOwnership,
+  type RuneRecoveryKit,
+  type RuneRecoveryOutcome,
+} from '@/features/auth/runeRecovery';
 import { DEFAULT_THEME_CONFIG } from '@/utils/themeConfig';
 import { t } from '@/i18n';
 import { lookupClawdSticker } from '@/data/defaultClawdStickers';
@@ -56,16 +69,6 @@ import { LEGACY_WORLDBOOK_STORAGE_KEY, WORLDBOOK_MIGRATION_VERSION, migrateLegac
 import type { HolidayRegion } from '@/features/calendar/holiday/types';
 
 let _abortController: AbortController | null = null;
-
-function incrementCalendarDayRevisions(state: AppData, dateKeys: string[]) {
-  const revisions = [...(state.calendarDayRevisions || [])];
-  for (const dateKey of [...new Set(dateKeys.filter(Boolean))]) {
-    const index = revisions.findIndex((item) => item.dateKey === dateKey);
-    if (index < 0) revisions.push({ dateKey, contentRevision: 1 });
-    else revisions[index] = { ...revisions[index], contentRevision: revisions[index].contentRevision + 1 };
-  }
-  return revisions;
-}
 
 /** Generate a short title from the first user message text. */
 function generateConvTitle(text: string): string {
@@ -439,11 +442,30 @@ const initialState: AppData & { aiTyping: boolean } = {
 
 interface AppActions {
   setupAuth: (username: string, passwordHash: string) => void;
-  unlockAuth: () => void;
+  unlockAuth: (credential: string) => Promise<boolean>;
+  migrateLegacyAuth: (input: { legacyCredential: string; accessKey: string; userConfirmed: boolean }) => Promise<boolean>;
   lockAuth: () => void;
   resetAuth: () => void;
   /** Rune Login Gate — commit the generated Access String and complete onboarding. */
   establishRuneAccess: (input: { username: string; passwordHash: string; accessString: string }) => void;
+  /** S1A — commit a single-user local identity (PBKDF2); persists no plaintext Access Key. */
+  establishRuneLocalIdentity: (input: { username: string; accessKey: string; accountId?: string }) => Promise<void>;
+  /** S1A — idempotent legacy backfill: mint identity metadata for pre-S1A credentials. */
+  ensureRuneLocalIdentity: () => void;
+  /**
+   * S1C — explicit, user-confirmed credential recovery.
+   *
+   * Rotates the local identity to a new PBKDF2 Access Key while preserving
+   * `accountId`, `profileId` and every other Rune record. Never automatic: it
+   * requires `userConfirmed === true` and verifies local identity ownership
+   * first. The retired credential is archived as metadata only, and the new
+   * plaintext Access Key is never persisted.
+   */
+  recoverRuneIdentity: (input: {
+    accessKey: string;
+    kit?: RuneRecoveryKit | null;
+    userConfirmed: boolean;
+  }) => Promise<RuneRecoveryOutcome>;
   setTheme: (theme: 'dark' | 'light' | 'system') => void;
   setAccentColor: (color: 'coral' | 'teal' | 'lavender' | 'amber' | 'rose') => void;
   setThemeConfig: (config: Partial<ThemeConfig>) => void;
@@ -466,8 +488,8 @@ interface AppActions {
   clearAllData: () => Promise<void>;
   /** Clear auto-generated Life Graph sources, keeping manual user data. */
   clearLifeGraphData: () => void;
-  sendText: (content: string, replyTo?: { id: string; senderName: string; textPreview: string }) => void;
-  sendStructuredText: (content: string, payload: Pick<TextMessage, 'interactive' | 'linkPreview'>, replyTo?: TextMessage['replyTo']) => string;
+  sendText: (content: string, replyTo?: { id: string; senderName: string; textPreview: string }, authoredText?: string) => void;
+  sendStructuredText: (content: string, payload: Pick<TextMessage, 'interactive' | 'linkPreview'>, replyTo?: TextMessage['replyTo'], authoredText?: string) => string;
   sendImage: (assetId: string, fileType: string, opts?: { fileName?: string; fileSize?: number; caption?: string }) => void;
   sendFile: (assetId: string, fileName: string, fileSize: number, fileType: string) => void;
   sendVoice: (payload: VoiceMessagePayload) => string;
@@ -484,6 +506,7 @@ interface AppActions {
   removeLastAssistantMessage: () => void;
   sendSticker: (opts: { url?: string; name?: string; stickerId?: string; source?: 'builtin' | 'user' }) => void;
   updateMessage: (id: string, patch: Partial<TextMessage>) => void;
+  toggleMessageReaction: (conversationId: string, messageId: string, emoji: string) => void;
   pinMessage: (id: string) => void;
   unpinMessage: (id: string) => void;
   archiveMessage: (id: string) => void;
@@ -523,6 +546,7 @@ interface AppActions {
   cleanupExpiredDeleted: () => void;
   updateConversationsBatch: (ids: string[], patch: Pick<Conversation, 'pinned' | 'archived'>) => number;
   renameConversation: (id: string, title: string) => void;
+  setConversationProvider: (id: string, providerId: string | undefined) => void;
   pinConversation: (id: string) => void;
   archiveConversation: (id: string) => void;
   setActiveConversation: (id: string) => void;
@@ -717,28 +741,28 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
       ...initialState,
       rhythmReceipts: [] as SleepReceipt[],
 
-      setupAuth: (username, passwordHash) => {
+      // Retired creation APIs remain inert for source compatibility.
+      setupAuth: () => {},
+      unlockAuth: async (credential) => {
+        const current = get().auth;
+        if (!await verifyRuneCredential(credential, current) || get().auth !== current) return false;
         try {
           sessionStorage.setItem(AUTH_UNLOCK_SESSION_KEY, 'true');
           sessionStorage.setItem('lunartide_session', 'true');
-        } catch { /* sessionStorage can be unavailable in private modes */ }
-        set((state) => ({
-          auth: {
-            ...state.auth,
-            authEnabled: true,
-            username,
-            passwordHash,
-            isUnlocked: true,
-          },
-        }));
+        } catch { /* In-memory unlock only; reload will require verification. */ }
+        set({ auth: { ...current, isUnlocked: true } });
+        return true;
       },
 
-      unlockAuth: () => {
-        try {
-          sessionStorage.setItem(AUTH_UNLOCK_SESSION_KEY, 'true');
-          sessionStorage.setItem('lunartide_session', 'true');
-        } catch { /* sessionStorage can be unavailable in private modes */ }
-        set((state) => ({ auth: { ...state.auth, isUnlocked: true } }));
+      migrateLegacyAuth: async ({ legacyCredential, accessKey, userConfirmed }) => {
+        const current = get().auth;
+        if (!userConfirmed || current.quarantine || current.recovering
+          || current.localIdentity?.verifierScheme === 'pbkdf2-sha256-v1'
+          || !await verifyRuneCredential(legacyCredential, current) || get().auth !== current) return false;
+        // Explicit rotation reuses recovery's sole commit path and retains identity IDs.
+        get().ensureRuneLocalIdentity();
+        const outcome = await get().recoverRuneIdentity({ accessKey, userConfirmed: true });
+        return outcome.ok;
       },
 
       lockAuth: () => {
@@ -750,6 +774,7 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
       },
 
       resetAuth: () => {
+        if (get().auth.quarantine || get().auth.recovering) return;
         try {
           sessionStorage.removeItem(AUTH_UNLOCK_SESSION_KEY);
           sessionStorage.removeItem('lunartide_session');
@@ -761,6 +786,7 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
             username: '',
             passwordHash: '',
             accessString: '',
+            localIdentity: undefined,
             onboardingComplete: false,
             legacyOnboarded: false,
             isUnlocked: false,
@@ -768,7 +794,13 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
         }));
       },
 
-      establishRuneAccess: ({ username, passwordHash, accessString }) => {
+      establishRuneAccess: () => {},
+
+      establishRuneLocalIdentity: async ({ username, accessKey, accountId }) => {
+        const current = get().auth;
+        if (current.quarantine || current.recovering || current.passwordHash) throw new Error('Auth establishment unavailable');
+        const localIdentity = await createRuneLocalIdentity(accessKey, accountId);
+        if (get().auth !== current) throw new Error('Auth establishment superseded');
         try {
           sessionStorage.setItem(AUTH_UNLOCK_SESSION_KEY, 'true');
           sessionStorage.setItem('lunartide_session', 'true');
@@ -778,13 +810,96 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
             ...state.auth,
             authEnabled: true,
             username,
-            passwordHash,
-            accessString,
+            /* Route gate (App.tsx) keyed off passwordHash; carries the pbkdf2 verifier. */
+            passwordHash: localIdentity.credentialVerifier,
+            accessString: '',
+            localIdentity,
             onboardingComplete: true,
             legacyOnboarded: false,
             isUnlocked: true,
           },
         }));
+      },
+
+      ensureRuneLocalIdentity: () => {
+        const { auth } = get();
+        if (auth.localIdentity || auth.quarantine || auth.recovering) return;
+        if (!auth.username || !auth.passwordHash) return;
+        set({ auth: { ...auth, localIdentity: createLegacyRuneLocalIdentity(auth.passwordHash) } });
+      },
+
+      recoverRuneIdentity: async ({ accessKey, kit, userConfirmed }) => {
+        /* S1C §4 — recovery is an explicit user action, never automatic. */
+        if (userConfirmed !== true) return { ok: false, reason: 'confirmation-required' };
+
+        const current = get().auth;
+        if (current.quarantine || current.recovering) return { ok: false, reason: 'commit-failed' };
+        const identity = current.localIdentity;
+        if (!identity) return { ok: false, reason: 'identity-missing' };
+
+        /* S1C §2 — verify local identity ownership before rotating anything. */
+        const ownership = verifyRuneRecoveryOwnership(current, kit ?? null);
+        if (!ownership.verified) return { ok: false, reason: 'ownership-mismatch' };
+
+        const recovering = { ...current, isUnlocked: false, recovering: true };
+        set({ auth: recovering });
+        let next: RuneLocalIdentity;
+        try {
+          /* Preserve accountId + profileId; only the credential material rotates. */
+          next = await createRuneLocalIdentity(accessKey, identity.accountId, identity.profileId);
+        } catch (error) {
+          if (get().auth === recovering) set({ auth: { ...current, isUnlocked: false } });
+          const message = error instanceof Error ? error.message : '';
+          return { ok: false, reason: message === 'Invalid Rune Access Key' ? 'invalid-access-key' : 'commit-failed' };
+        }
+
+        if (get().auth !== recovering) {
+          if (get().auth.recovering) set((state) => ({ auth: { ...state.auth, recovering: false } }));
+          return { ok: false, reason: 'commit-failed' };
+        }
+        const previousHistory = current.identityHistory || [];
+        const archived: RuneIdentityArchiveEntry = {
+          reason: 'access-key-recovery',
+          verifierScheme: identity.verifierScheme,
+          credentialVerifier: identity.credentialVerifier,
+          credentialSalt: identity.credentialSalt,
+          accountId: identity.accountId,
+          profileId: identity.profileId,
+          createdAt: identity.createdAt,
+          archivedAt: new Date().toISOString(),
+        };
+        const identityHistory = [...previousHistory, archived].slice(-RUNE_IDENTITY_HISTORY_LIMIT);
+
+        set((state) => ({
+          auth: {
+            ...state.auth,
+            authEnabled: true,
+            /* Route gate (App.tsx) is keyed off passwordHash; carries the new verifier. */
+            passwordHash: next.credentialVerifier,
+            /* S1C §3 — the plaintext legacy credential is retired, never kept. */
+            accessString: '',
+            localIdentity: next,
+            identityHistory,
+            recovering: false,
+            onboardingComplete: true,
+            legacyOnboarded: false,
+            /* S1C §4/§5 — recovery commits a credential but does not grant access. */
+            isUnlocked: false,
+          },
+        }));
+
+        /* Never leave a session unlock behind the previous credential. */
+        try {
+          sessionStorage.removeItem(AUTH_UNLOCK_SESSION_KEY);
+          sessionStorage.removeItem('lunartide_session');
+        } catch { /* sessionStorage can be unavailable in private modes */ }
+
+        return {
+          ok: true,
+          /* Sequence counts recoveries for this identity (monotonic, not capped by the archive limit). */
+          kit: createRuneRecoveryKit(next, { sequence: previousHistory.length + 1 }),
+          unlocked: false,
+        };
       },
 
       setTheme: (theme) => set({ theme }),
@@ -918,32 +1033,26 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           timelineEvents: [],
         })),
 
-      sendText: (content, replyTo) =>
-        set((s) => {
-          const msg: TextMessage = {
-            id: crypto.randomUUID(),
-            sender: 'me',
-            type: 'text',
-            content,
-            replyTo,
-            time: new Date().toISOString(),
-            status: 'sent',
-            deliveryStatus: 'sent',
-          };
-          return appendToActive(s, msg, usageDelta(s.usage, 1, 'chat:send'));
-        }),
+      sendText: (content, replyTo, authoredText = content) => {
+        const occurredAt = Date.now();
+        const msg: TextMessage = {
+          id: crypto.randomUUID(), sender: 'me', type: 'text', content, replyTo,
+          time: new Date(occurredAt).toISOString(), status: 'sent', deliveryStatus: 'sent',
+        };
+        set(s => appendToActive(s, msg, usageDelta(s.usage, 1, 'chat:send')));
+        if (get().conversations.some(c => c.messages.some(m => m.id === msg.id))) recordCommittedText('chat', msg.id, authoredText, occurredAt);
+      },
 
-      sendStructuredText: (content, payload, replyTo) => {
-        const id = crypto.randomUUID();
-        set((s) => {
-          const msg: TextMessage = {
-            id, sender: 'me', type: 'text', content, replyTo,
-            interactive: payload.interactive, linkPreview: payload.linkPreview,
-            time: new Date().toISOString(), status: 'sent', deliveryStatus: 'sent',
-          };
-          return appendToActive(s, msg, usageDelta(s.usage, 1, 'chat:send'));
-        });
-        return id;
+      sendStructuredText: (content, payload, replyTo, authoredText = content) => {
+        const occurredAt = Date.now();
+        const msg: TextMessage = {
+          id: crypto.randomUUID(), sender: 'me', type: 'text', content, replyTo,
+          interactive: payload.interactive, linkPreview: payload.linkPreview,
+          time: new Date(occurredAt).toISOString(), status: 'sent', deliveryStatus: 'sent',
+        };
+        set(s => appendToActive(s, msg, usageDelta(s.usage, 1, 'chat:send')));
+        if (get().conversations.some(c => c.messages.some(m => m.id === msg.id))) recordCommittedText('chat', msg.id, authoredText, occurredAt);
+        return msg.id;
       },
 
       sendImage: (assetId, fileType, opts) =>
@@ -1811,7 +1920,7 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           return ({
           customEvents: [
             {
-              ...event,
+              ...compatibleEvent(normalizeTimelineEvent({ ...event, id })),
               id,
               author: event.author || 'user',
               precision: event.precision || (event.isAllDay ? 'day' : 'minute'),
@@ -1822,7 +1931,6 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
             ...(s.customEvents || []),
           ],
           calendarChanges: [...(s.calendarChanges || []), { id: revision, entityType: 'event', entityId: id, changedBy: 'user', changedAt: now, revision }],
-          calendarDayRevisions: incrementCalendarDayRevisions(s, [event.date]),
           activityLogs: [
             makeActivityLog('system', `新增日程：${event.title}`, { route: '/calendar', level: 'info' }),
             ...(s.activityLogs || []),
@@ -1837,10 +1945,9 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           const previous = (s.customEvents || []).find((event) => event.id === id);
           return ({
           customEvents: (s.customEvents || []).map((event) =>
-            event.id === id ? { ...event, ...patch, author: patch.author || 'user', revision: (event.revision || 1) + 1, updatedAt: now } : event
+            event.id === id ? { ...compatibleEvent(applyTimelinePatch(event, patch)), author: patch.author || 'user', revision: (event.revision || 1) + 1, updatedAt: now } : event
           ),
           calendarChanges: [...(s.calendarChanges || []), { id: changeRevision, entityType: 'event', entityId: id, changedBy: 'user', changedAt: now, revision: changeRevision }],
-          calendarDayRevisions: incrementCalendarDayRevisions(s, [previous?.date || '', patch.date || previous?.date || '']),
         });
         }),
 
@@ -1852,7 +1959,6 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           return {
             customEvents: (s.customEvents || []).map((event) => event.id === id ? { ...event, deletedAt: now, updatedAt: now, revision: (event.revision || 1) + 1 } : event),
             calendarChanges: [...(s.calendarChanges || []), { id: revision, entityType: 'event', entityId: id, changedBy: 'user', changedAt: now, revision }],
-            calendarDayRevisions: incrementCalendarDayRevisions(s, [previous?.date || '']),
           };
         }),
 
@@ -2157,6 +2263,17 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           return appendToActive(s, msg, {});
         }),
 
+      toggleMessageReaction: (conversationId, messageId, emoji) => {
+        const before = get();
+        const patch = toggleLocalReaction(before, conversationId, messageId, emoji);
+        if (!patch.conversations) return;
+        try { set(patch); }
+        catch (error) {
+          // Zustand updates memory before its synchronous persistence write. Restore on failure.
+          try { set({ conversations: before.conversations, messages: before.messages }); } catch { /* original error is reported by the caller */ }
+          throw error;
+        }
+      },
       updateMessage: (id, patch) =>
         set((s) => patchInConversations(s, id, (m) => ({ ...m, ...patch } as Message))),
 
@@ -2599,7 +2716,7 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
         return id;
       },
 
-      setMessageDeliveryStatus: (id, deliveryStatus, readByParticipantIds) =>
+      setMessageDeliveryStatus: (id, deliveryStatus, readByParticipantIds) => {
         set((state) =>
           patchInConversations(state, id, (message) => ({
             ...message,
@@ -2607,7 +2724,10 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
             status: deliveryStatus === 'read' ? 'read' : deliveryStatus === 'delivered' ? 'delivered' : 'sent',
             readByParticipantIds: readByParticipantIds ?? message.readByParticipantIds,
           })),
-        ),
+        );
+        const message = get().messages.find(item => item.id === id);
+        if (message?.type === 'text' && message.controlSource === 'user' && ['sent', 'delivered', 'read'].includes(deliveryStatus)) recordCommittedText('chat', id, message.content, Date.parse(message.time));
+      },
 
       retryMessageDelivery: (id) => {
         set((state) => patchInConversations(state, id, (message) =>
@@ -2616,11 +2736,7 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
             : message,
         ));
         queueMicrotask(() => {
-          set((state) => patchInConversations(state, id, (message) =>
-            message.deliveryStatus === 'sending'
-              ? { ...message, deliveryStatus: 'sent', status: 'sent' }
-              : message,
-          ));
+          if (get().messages.find(message => message.id === id)?.deliveryStatus === 'sending') get().setMessageDeliveryStatus(id, 'sent');
         });
       },
 
@@ -2744,6 +2860,13 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           ),
         })),
 
+      setConversationProvider: (id, providerId) =>
+        set((s) => ({
+          conversations: s.conversations.map((c) =>
+            c.id === id ? { ...c, providerId, updatedAt: Date.now() } : c,
+          ),
+        })),
+
       pinConversation: (id) =>
         set((s) => ({
           conversations: s.conversations.map((c) =>
@@ -2846,27 +2969,24 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
       },
 
       getMessageReadReceiptLabel: (conversationId, message): string | null => {
+        // Manual control means the local user triggered an identity; it does
+        // not make that identity the current user. Only canonical self-sent
+        // messages may expose delivery/read metadata in this user's view.
+        const isOutgoing = message.sender === 'me';
+        if (!isOutgoing) return null;
+
         const delivery = message.deliveryStatus;
         if (delivery === 'sending') return '傳送中';
         if (delivery === 'failed') return '傳送失敗';
 
-        const isMe = message.sender === 'me';
-        const isMyIdentity = Boolean(
-          message.controlSource === 'user' &&
-          message.senderParticipantId &&
-          message.senderParticipantId !== 'narrator',
-        );
-        const isOutgoing = isMe || isMyIdentity;
-        if (!isOutgoing) return null;
-
         const s = get();
         const conv = s.conversations.find((c) => c.id === conversationId);
-        if (!conv) return '未讀';
+        if (!conv) return '已送出';
 
         if (conv.kind === 'group') {
           const { total, read: readCount } = s.getOutgoingMessageReadSummary(conversationId, message.id);
-          if (total === 0) return '未讀';
-          if (readCount === 0) return '未讀';
+          if (total === 0) return '已送出';
+          if (readCount === 0) return '已送出';
           if (readCount >= total) return '全部已讀';
           return `已讀 ${readCount}/${total}`;
         }
@@ -2874,12 +2994,12 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
         // Direct chat
         const directRecipientKey = 'luna';
         const cursor = conv.participantReadCursors?.[directRecipientKey];
-        if (!cursor) return '未讀';
+        if (!cursor) return '已送出';
 
         const msgIdx = conv.messages.findIndex((m) => m.id === message.id);
         const cursorIdx = conv.messages.findIndex((m) => m.id === cursor.lastReadMessageId);
         if (msgIdx >= 0 && cursorIdx >= 0 && msgIdx <= cursorIdx) return '已讀';
-        return '未讀';
+        return '已送出';
       },
 
 
@@ -3713,6 +3833,7 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
     }),
     {
       name: STORAGE_KEY,
+      storage: createJSONStorage(() => calendarBackupStorage(runeAuthPreservingStorage)),
       version: 3,
       migrate: (persisted) => normalizeStore(persisted as Partial<AppData>),
       merge: (persisted, current) => {
@@ -3745,12 +3866,16 @@ export const useAppStore = create<AppData & AppActions & { aiTyping: boolean; rh
           providers: sanitizedProviders,
           auth: {
             ...state.auth,
+            recovering: undefined,
             isUnlocked: false,
           },
         };
       },
       onRehydrateStorage: () => (state, error) => {
-        if (!error) state?.migrateLegacyWorldBook();
+        if (!error) {
+          state?.migrateLegacyWorldBook();
+          state?.ensureRuneLocalIdentity();
+        }
       },
     }
   )

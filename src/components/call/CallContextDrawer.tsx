@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { isOrdinaryShareableJournal } from '@/features/journal/dailyLog';
 import { useAppStore } from '@/store/useAppStore';
 import { useCallStore } from '@/store/useCallStore';
 import { saveAsset } from '@/store/assets';
@@ -29,7 +30,7 @@ export function CallContextDrawer({ onClose }: CallContextDrawerProps) {
     } catch { /* toast handled globally */ }
   };
 
-  const journals = journalEntries.filter((entry) => !entry.archived).slice(0, 8);
+  const journals = journalEntries.filter(isOrdinaryShareableJournal).slice(0, 8);
   const memories = memoryEntries.slice(0, 8);
 
   return (

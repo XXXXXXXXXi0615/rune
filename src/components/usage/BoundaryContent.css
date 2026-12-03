@@ -1,0 +1,49 @@
+.boundary-details { display:grid;gap:18px;min-width:0;color:var(--text);--accent:#d87c4c; }
+.boundary-details h3 {font-size:12px;letter-spacing:.08em;margin:0 0 12px;}
+.boundary-episode {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:12px;border-block:1px solid var(--border);}
+.boundary-rules-list {margin:0 0 12px;display:grid;gap:8px;font-size:13px;}
+.boundary-rules-list>div {display:flex;justify-content:space-between;gap:12px;}
+.boundary-rules-list dt,.boundary-secondary {color:var(--text-2);}
+.boundary-rules-list dd {margin:0;text-align:right;}
+.boundary-details button,.boundary-extension button {min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;}
+.boundary-details button:focus-visible,.boundary-editor input:focus-visible,.boundary-extension button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.boundary-details button:disabled,.boundary-extension button:disabled {opacity:.5;}
+.boundary-editor {display:grid;gap:12px;margin-top:12px;}
+.boundary-editor label {display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;min-height:44px;}
+.boundary-editor input[type=time] {min-height:44px;width:100%;max-width:160px;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface);color:var(--text);font:inherit;box-sizing:border-box;}
+.boundary-time-fields,.boundary-reasons {display:flex;flex-wrap:wrap;gap:8px;}
+.boundary-pending {border-left:2px solid var(--accent);padding-left:12px;margin:12px 0;font-size:13px;}
+.boundary-extension {display:grid;gap:10px;font-size:13px;}
+.boundary-status {text-align:center;font-size:13px;margin:0 0 16px;}
+.boundary-status[data-state=warn],.boundary-status[data-state=prepareToStop] {color:#8f6227;}
+.boundary-status[data-state=dailyLimitReached],.boundary-status[data-state=breakRequired],.boundary-status[data-state=lateNightRestricted] {color:#9d503f;}
+
+:root[data-theme='dark'] .boundary-status:is([data-state=warn],[data-state=prepareToStop]) {color:#d8b36b;}
+:root[data-theme='dark'] .boundary-status:is([data-state=dailyLimitReached],[data-state=breakRequired],[data-state=lateNightRestricted]) {color:#dba18f;}
+
+/* ── Rule editor: one label row per rule, value control on the right. ── */
+.boundary-field {display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;min-height:44px;}
+.boundary-field-label {font-size:13px;color:var(--text);}
+.boundary-field-value {display:flex;align-items:center;gap:12px;}
+.input-with-unit {display:inline-flex;align-items:center;gap:8px;}
+.boundary-editor input.limit-input {width:80px;max-width:none;min-height:44px;padding:8px 10px;text-align:center;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-variant-numeric:tabular-nums;box-sizing:border-box;}
+.boundary-editor input.limit-input:disabled {opacity:.45;}
+.input-unit {font-size:12px;letter-spacing:.08em;color:var(--text-2);}
+.pill-group {display:flex;flex-wrap:wrap;gap:8px;}
+.boundary-details .pill-option {min-height:44px;min-width:56px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .2s ease,color .2s ease,border-color .2s ease;}
+.boundary-details .pill-option:hover {border-color:var(--accent);color:var(--text);}
+.boundary-details .pill-option.selected {background:var(--accent);border-color:var(--accent);color:var(--on-accent, #241c12);}
+.pill-unit {font-size:10px;margin-left:2px;opacity:.75;}
+
+/* ── Collapsible groups (rule summary + rule editor) ──────────────────────
+   Disclosure only. The shared AppAccordion owns the outer spacing; the inner
+   lists, fields and controls keep their existing layout, values and semantics.
+   Collapsing never unmounts the editor, so an unsaved draft survives. */
+.boundary-rules-accordion,
+.boundary-editor-group { min-width: 0; }
+.boundary-rules-accordion .boundary-rules-list { margin-bottom: 12px; }
+.boundary-editor-group .boundary-field:first-child { padding-top: 2px; }
+.boundary-editor-group .boundary-field { min-width: 0; }
+/* Long setting summaries wrap instead of pushing the chevron out. */
+.boundary-rules-accordion .app-accordion__summary,
+.boundary-editor-group .app-accordion__summary { flex: 1 1 100%; }

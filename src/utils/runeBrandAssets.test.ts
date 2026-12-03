@@ -3,6 +3,7 @@ import {
   RUNE_BRAND_ASSET_MAP,
   RUNE_LOGIN_ASSETS,
   resolveRuneBrandAsset,
+  resolveRuneLoginHeroAsset,
   resolveRuneLoginPortraitAsset,
   resolveRuneWordmarkAsset,
   type RuneBrandMood,
@@ -32,6 +33,7 @@ describe('Rune brand assets', () => {
   it('owns every production and reference Login asset in one manifest', () => {
     expect(resolveRuneLoginPortraitAsset()).toBe(RUNE_LOGIN_ASSETS.portrait.neutral);
     expect(resolveRuneLoginPortraitAsset('soft')).toMatch(/branding\/rune\/rune-login-soft\.png$/);
+    expect(resolveRuneLoginHeroAsset()).toMatch(/branding\/rune\/rune-login-hero-fullbody-v1-clean\.png$/);
     expect(RUNE_LOGIN_ASSETS.referenceBoard).toMatch(/rune-login-reference-board\.png$/);
     expect(RUNE_LOGIN_ASSETS.characterMaster).toMatch(/rune-character-master\.png$/);
     expect(RUNE_LOGIN_ASSETS.sourceWordmark).toMatch(/rune-wordmark\.png$/);

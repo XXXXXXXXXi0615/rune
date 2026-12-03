@@ -30,13 +30,15 @@ describe('generic companion pet runtime adapter', () => {
     expect(COMPANION_PET_PACKS.logos.visuals.filter((visual) => visual.quickAccess).map((visual) => visual.id)).toEqual(['logos-idle', 'logos-waving', 'logos-jumping', 'logos-failed', 'logos-waiting']);
   });
 
-  it('keeps named pack checks out of CompanionPetHost', () => {
+  it('keeps named pack checks and primary-press menu timers out of CompanionPetHost', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/components/pet/CompanionPetHost.tsx'), 'utf8');
     expect(source).not.toMatch(/selectedPackId\s*(?:===|!==)\s*['"](?:clawd|logos)['"]/);
     expect(source).not.toMatch(/['"](?:clawd|logos)['"]\s*(?:===|!==)\s*selectedPackId/);
     expect(source).not.toMatch(/useAgentActivityStore|clawdRuntimeController|idleBehaviorPlanner|ClawdRestController|setInterval/);
-    expect(source).toContain('const LONG_PRESS_MS = 550');
-    expect(source).toContain('longPressRef.current = window.setTimeout');
+    expect(source).not.toContain('LONG_PRESS_MS');
+    expect(source).not.toContain('longPressRef');
+    expect(source).toContain("event.key === 'ContextMenu'");
+    expect(source).not.toContain("event.key === 'Enter' || event.key === 'ContextMenu'");
     expect(source).toContain('data-timer-owner="none"');
   });
 });

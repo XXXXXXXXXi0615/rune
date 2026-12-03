@@ -1,6 +1,11 @@
 export interface PetRect { left: number; top: number; right: number; bottom: number; width: number; height: number }
 export const PET_SAFE_GAP_PX = 20;
 export const PET_FOCUS_COMPANION_SLOT_SELECTOR = '[data-focus-companion-slot]';
+export const PET_SAFE_REGIONS_CHANGED_EVENT = 'lunartide:pet-safe-regions-changed';
+
+export function notifyPetSafeRegionsChanged(): void {
+  window.dispatchEvent(new Event(PET_SAFE_REGIONS_CHANGED_EVENT));
+}
 
 export const PET_RESERVED_REGION_SELECTORS = [
   '.system-top-bar', '.stb-header', '.desktop-sidebar', '.mobile-tab-bar',

@@ -1012,7 +1012,7 @@
   z-index: 1;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--ritual-mobile-surface);
-  border-top: 1px solid var(--dt-term-line-strong);
+  border-top: 2px solid var(--dt-frame-top);
   backdrop-filter: blur(28px) saturate(1.08);
   -webkit-backdrop-filter: blur(28px) saturate(1.08);
 }
@@ -1110,19 +1110,21 @@
 .dt-window,
 .dt-sheet {
   /* Palette */
-  --dt-term-void: rgba(5, 13, 10, 0.88);
-  --dt-term-depth: linear-gradient(180deg, rgba(14, 33, 25, 0.55), rgba(3, 9, 7, 0.6));
-  --dt-term-panel: rgba(8, 20, 15, 0.55);
-  --dt-term-panel-2: rgba(12, 28, 21, 0.62);
-  --dt-term-line: rgba(122, 214, 160, 0.2);
-  --dt-term-line-strong: rgba(140, 226, 178, 0.4);
-  --dt-term-green: #8fe3b0;
-  --dt-term-green-bright: #a9f3c7;
-  --dt-term-green-dim: #6cbb92;
-  --dt-term-green-faint: #46705c;
-  --dt-term-ink: #d7efe1;
-  --dt-term-ink-2: #a6c6b5;
-  --dt-term-ink-3: #7d9c8c;
+  --dt-term-void: rgba(25, 21, 19, 0.96);
+  --dt-term-depth: linear-gradient(180deg, rgba(47, 36, 28, 0.55), rgba(20, 17, 15, 0.6));
+  --dt-term-panel: rgba(52, 43, 35, 0.55);
+  --dt-term-panel-2: rgba(62, 49, 38, 0.62);
+  --dt-term-line: rgba(191, 164, 131, 0.2);
+  --dt-term-line-strong: rgba(191, 164, 131, 0.36);
+  /* Capsule frame: one hairline shell + a single warm accent on the top edge. */
+  --dt-frame-top: rgba(216, 124, 76, 0.45);
+  --dt-term-accent: var(--clock-gold);
+  --dt-term-accent-bright: var(--clock-gold);
+  --dt-term-accent-dim: var(--dt-term-ink-2);
+  --dt-term-accent-faint: var(--dt-term-ink-3);
+  --dt-term-ink: #eee4d5;
+  --dt-term-ink-2: #c5b7a6;
+  --dt-term-ink-3: #a49787;
   --dt-term-ok: #8fe3b0;
   --dt-term-miss: #e08a80;
   --dt-term-warn: #d9b26a;
@@ -1132,23 +1134,23 @@
   --text: var(--dt-term-ink);
   --text-2: var(--dt-term-ink-2);
   --text-3: var(--dt-term-ink-3);
-  --text-4: #5f7d6d;
+  --text-4: #887b6b;
   --border: var(--dt-term-line);
-  --surface: rgba(10, 23, 18, 0.86);
-  --surface-2: rgba(13, 29, 22, 0.7);
-  --surface-3: rgba(16, 34, 26, 0.66);
-  --glass-bg: rgba(10, 23, 18, 0.6);
-  --glass-bg-strong: rgba(10, 23, 18, 0.88);
+  --surface: rgba(37, 30, 24, 0.86);
+  --surface-2: rgba(48, 38, 30, 0.7);
+  --surface-3: rgba(58, 46, 35, 0.66);
+  --glass-bg: rgba(37, 30, 24, 0.6);
+  --glass-bg-strong: rgba(37, 30, 24, 0.88);
   --shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
   --glass-shadow-soft: 0 8px 22px rgba(0, 0, 0, 0.38);
-  --accent: var(--dt-term-green-bright);
-  --on-accent: #04120c;
-  --teal: var(--dt-term-green);
+  --accent: var(--dt-term-accent-bright);
+  --on-accent: #241c12;
+  --teal: var(--dt-term-accent);
   --amber: var(--dt-term-warn);
   --red-mark: var(--dt-term-miss);
   --danger: var(--dt-term-miss);
   --coral: #d99a8b;
-  --success: var(--dt-term-green-dim);
+  --success: var(--dt-term-accent-dim);
   --ritual-surface: var(--dt-term-void);
   --ritual-mark: var(--dt-term-miss);
 
@@ -1166,8 +1168,8 @@
   border-radius: inherit;
   background-image: repeating-linear-gradient(
     180deg,
-    rgba(173, 255, 214, 0.032) 0,
-    rgba(173, 255, 214, 0.032) 1px,
+    color-mix(in srgb, var(--dt-term-accent) 3.2%, transparent) 0,
+    color-mix(in srgb, var(--dt-term-accent) 3.2%, transparent) 1px,
     transparent 1px,
     transparent 3px
   );
@@ -1184,7 +1186,7 @@
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--dt-term-green-dim);
+  color: var(--dt-term-accent-dim);
   line-height: 1.2;
 }
 
@@ -1192,8 +1194,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--dt-term-green);
-  box-shadow: 0 0 8px rgba(143, 227, 176, 0.5);
+  background: var(--dt-term-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--dt-term-accent) 50%, transparent);
   opacity: 0.85;
   flex-shrink: 0;
 }
@@ -1207,6 +1209,67 @@
   white-space: nowrap;
 }
 
+/* Full-width desktop titlebar: independently anchored controls and centered title. */
+.dt-term-chrome__title { display: flex; align-items: center; gap: 8px; }
+.dt-term-chrome.has-lights {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 18px;
+}
+.dt-term-chrome.has-lights .dt-term-chrome__lights { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); z-index: 1; display: flex; flex-direction: row; align-items: center; }
+.dt-term-chrome.has-lights .dt-term-chrome__title { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.dt-term-chrome.has-lights .dt-term-chrome__log { margin-left: 0; }
+
+/* Red close, Yellow collapse, Green expand/restore: 12px dots, 28px hit targets. */
+.dt-term-lights { --dt-light-size: 12px; display: flex; flex-direction: row; align-items: center; }
+.dt-window .dt-term-lights .dt-light {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.dt-window .dt-term-lights .dt-light.dt-dock-close {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 50%;
+}
+.dt-window .dt-term-lights .dt-light + .dt-light { margin-left: 0; }
+.dt-term-lights { gap: 8px; }
+.dt-window .dt-term-lights .dt-light::before {
+  content: "";
+  width: var(--dt-light-size);
+  height: var(--dt-light-size);
+  border-radius: 50%;
+  background: var(--dt-light-color);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .22);
+}
+.dt-window .dt-term-lights .dt-light--close { --dt-light-color: #e0605a; }
+.dt-window .dt-term-lights .dt-light--min { --dt-light-color: #dfb15f; }
+.dt-window .dt-term-lights .dt-light--zoom { --dt-light-color: #5cb87a; }
+.dt-window .dt-term-lights .dt-light:hover { background: color-mix(in srgb, var(--dt-term-accent) 10%, transparent); }
+.dt-window .dt-term-lights .dt-light:active::before { filter: brightness(.86); }
+.dt-window .dt-term-lights .dt-light:focus-visible { outline: 2px solid var(--dt-term-accent-bright); outline-offset: 2px; }
+
+/* Collapsed shell: header only. The body and the resize handle are hidden, the
+   geometry key is untouched, and header dragging stays available. */
+.dt-window.is-collapsed .dt-dock-body { display: none; }
+.dt-window.is-collapsed .dt-term-resize { display: none; }
+
 /* Header: chrome line + tabs row (tabs + window controls). */
 .dt-dock-header {
   display: flex;
@@ -1216,11 +1279,21 @@
   background: rgba(8, 20, 15, 0.5);
   border-bottom: 1px solid var(--dt-term-line);
 }
+.dt-window .dt-dock-header { gap: 0; padding: 0; flex: 0 0 auto; }
+.dt-window .dt-dock-header-row {
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: center;
+  height: 56px;
+  padding: 0 14px;
+}
+.dt-window .dt-dock-tabs { width: min(100%, 380px); }
+.dt-window.is-collapsed .dt-dock-header-row { display: none; }
 
 /* Body surface */
-.dt-dock-body { scrollbar-color: rgba(143, 227, 176, 0.22) transparent; }
-.dt-dock-body::-webkit-scrollbar-thumb { background: rgba(143, 227, 176, 0.22); border-radius: 12px; }
-.dt-dock-body::-webkit-scrollbar-thumb:hover { background: rgba(143, 227, 176, 0.36); }
+.dt-dock-body { scrollbar-color: color-mix(in srgb, var(--dt-term-accent) 22%, transparent) transparent; }
+.dt-dock-body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--dt-term-accent) 22%, transparent); border-radius: 12px; }
+.dt-dock-body::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--dt-term-accent) 36%, transparent); }
 
 /* Missed-day consequence — restrained warm red on the terminal surface. */
 .dt-consequence {
@@ -1239,7 +1312,7 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: var(--dt-term-green);
+  color: var(--dt-term-accent);
 }
 
 /* Calendar: unchanged 7-column geometry; terminal cursor/status grammar. */
@@ -1262,11 +1335,11 @@
 .dt-calendar-cell--missed .dt-calendar-cell-mark { opacity: 0.6; }
 .dt-calendar-cell--missed .dt-calendar-cell-mark line { stroke: var(--dt-term-miss); }
 
-.dt-calendar-cell--today { color: var(--dt-term-green-bright); }
+.dt-calendar-cell--today { color: var(--dt-term-accent-bright); }
 
 .dt-calendar-cell--today::after {
-  border: 1.5px solid var(--dt-term-green-bright);
-  box-shadow: 0 0 10px rgba(143, 227, 176, 0.18);
+  border: 1.5px solid var(--dt-term-accent-bright);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--dt-term-accent) 18%, transparent);
 }
 
 /* Terminal focus ring (thin phosphor green) — never hidden, never reduced. */
@@ -1275,7 +1348,7 @@
 .dt-dock-tab:focus-visible,
 .dt-calendar-cell:focus-visible,
 .dt-report-btn:focus-visible {
-  outline: 2px solid var(--dt-term-green-bright);
+  outline: 2px solid var(--dt-term-accent-bright);
   outline-offset: 2px;
 }
 
@@ -1285,10 +1358,10 @@
 
 .dt-window .hyd-tab,
 .dt-sheet .hyd-tab {
-  --hyd-accent: var(--dt-term-green);
-  --hyd-tint: rgba(143, 227, 176, 0.1);
-  --hyd-border: rgba(143, 227, 176, 0.26);
-  --hyd-level: linear-gradient(180deg, rgba(143, 227, 176, 0.5), rgba(108, 187, 146, 0.24));
+  --hyd-accent: var(--dt-term-accent);
+  --hyd-tint: color-mix(in srgb, var(--dt-term-accent) 10%, transparent);
+  --hyd-border: color-mix(in srgb, var(--dt-term-accent) 26%, transparent);
+  --hyd-level: linear-gradient(180deg, rgba(86, 156, 214, 0.78), rgba(48, 110, 184, 0.42));
 }
 
 .dt-window .hyd-summary,
@@ -1299,17 +1372,17 @@
 }
 
 .dt-window .hyd-summary__total span,
-.dt-sheet .hyd-summary__total span { font-family: var(--dt-term-mono); color: var(--dt-term-green-bright); font-weight: 700; }
+.dt-sheet .hyd-summary__total span { font-family: var(--dt-term-mono); color: var(--dt-term-accent-bright); font-weight: 700; }
 .dt-window .hyd-summary__total small,
 .dt-sheet .hyd-summary__total small { font-family: var(--dt-term-mono); color: var(--dt-term-ink-3); }
 .dt-window .hyd-summary__remaining,
-.dt-sheet .hyd-summary__remaining { font-family: var(--dt-term-mono); color: var(--dt-term-green); }
+.dt-sheet .hyd-summary__remaining { font-family: var(--dt-term-mono); color: var(--dt-term-accent); }
 
 .dt-window .hyd-progress,
 .dt-sheet .hyd-progress {
   background: linear-gradient(100deg, rgba(9, 22, 17, 0.86), rgba(14, 32, 24, 0.62));
   border: 2px solid var(--dt-term-line-strong);
-  box-shadow: inset 7px 0 17px rgba(143, 227, 176, 0.06), inset -8px 0 18px rgba(0, 12, 8, 0.32), 0 10px 26px rgba(0, 0, 0, 0.28);
+  box-shadow: inset 7px 0 17px color-mix(in srgb, var(--dt-term-accent) 6%, transparent), inset -8px 0 18px rgba(0, 12, 8, 0.32), 0 10px 26px rgba(0, 0, 0, 0.28);
 }
 
 .dt-window .hyd-vessel::before,
@@ -1327,15 +1400,15 @@
 .dt-window .hyd-vessel__complete,
 .dt-sheet .hyd-vessel__complete {
   font-family: var(--dt-term-mono);
-  color: var(--dt-term-green-bright);
+  color: var(--dt-term-accent-bright);
   background: rgba(6, 15, 12, 0.82);
 }
 
 .dt-window .hyd-section__title,
-.dt-sheet .hyd-section__title { font-family: var(--dt-term-mono); letter-spacing: 0.1em; color: var(--dt-term-green-dim); }
+.dt-sheet .hyd-section__title { font-family: var(--dt-term-mono); letter-spacing: 0.1em; color: var(--dt-term-accent-dim); }
 
 .dt-window .hyd-section__link,
-.dt-sheet .hyd-section__link { font-family: var(--dt-term-mono); color: var(--dt-term-green); }
+.dt-sheet .hyd-section__link { font-family: var(--dt-term-mono); color: var(--dt-term-accent); }
 .dt-window .hyd-section__link--danger,
 .dt-sheet .hyd-section__link--danger { color: var(--dt-term-miss); }
 
@@ -1343,14 +1416,14 @@
 .dt-sheet .hyd-quick-btn {
   border-radius: 8px;
   border: 1px solid var(--dt-term-line-strong);
-  background: rgba(143, 227, 176, 0.09);
-  color: var(--dt-term-green-bright);
+  background: color-mix(in srgb, var(--dt-term-accent) 9%, transparent);
+  color: var(--dt-term-accent-bright);
   font-family: var(--dt-term-mono);
   font-weight: 600;
 }
 
 .dt-window .hyd-quick-btn:hover,
-.dt-sheet .hyd-quick-btn:hover { background: rgba(143, 227, 176, 0.18); }
+.dt-sheet .hyd-quick-btn:hover { background: color-mix(in srgb, var(--dt-term-accent) 18%, transparent); }
 
 .dt-window .hyd-quick-btn--custom,
 .dt-sheet .hyd-quick-btn--custom {
@@ -1370,7 +1443,7 @@
 }
 
 .dt-window .hyd-custom-row input:focus,
-.dt-sheet .hyd-custom-row input:focus { outline: 2px solid var(--dt-term-green-bright); border-color: transparent; }
+.dt-sheet .hyd-custom-row input:focus { outline: 2px solid var(--dt-term-accent-bright); border-color: transparent; }
 
 .dt-window .hyd-quick-chip,
 .dt-sheet .hyd-quick-chip {
@@ -1382,7 +1455,7 @@
 }
 
 .dt-window .hyd-quick-chip:hover,
-.dt-sheet .hyd-quick-chip:hover { background: rgba(143, 227, 176, 0.12); }
+.dt-sheet .hyd-quick-chip:hover { background: color-mix(in srgb, var(--dt-term-accent) 12%, transparent); }
 
 .dt-window .hyd-goal-option,
 .dt-sheet .hyd-goal-option {
@@ -1396,14 +1469,14 @@
 .dt-window .hyd-goal-option.is-active,
 .dt-sheet .hyd-goal-option.is-active {
   border-color: var(--dt-term-line-strong);
-  background: rgba(143, 227, 176, 0.12);
-  color: var(--dt-term-green-bright);
+  background: color-mix(in srgb, var(--dt-term-accent) 12%, transparent);
+  color: var(--dt-term-accent-bright);
 }
 
 .dt-window .hyd-mini-btn,
 .dt-sheet .hyd-mini-btn { border-radius: 8px; border-color: var(--dt-term-line); font-family: var(--dt-term-mono); }
 .dt-window .hyd-mini-btn--primary,
-.dt-sheet .hyd-mini-btn--primary { background: var(--dt-term-green); border-color: var(--dt-term-green); color: var(--on-accent); }
+.dt-sheet .hyd-mini-btn--primary { background: var(--dt-term-accent); border-color: var(--dt-term-accent); color: var(--on-accent); }
 
 .dt-window .hyd-entry-row,
 .dt-sheet .hyd-entry-row {
@@ -1427,7 +1500,7 @@
 .dt-sheet .hyd-settings { border-top-color: var(--dt-term-line); }
 
 .dt-window .hyd-settings__toggle,
-.dt-sheet .hyd-settings__toggle { font-family: var(--dt-term-mono); letter-spacing: 0.1em; color: var(--dt-term-green-dim); }
+.dt-sheet .hyd-settings__toggle { font-family: var(--dt-term-mono); letter-spacing: 0.1em; color: var(--dt-term-accent-dim); }
 
 .dt-window .hyd-settings-back,
 .dt-sheet .hyd-settings-back { font-family: var(--dt-term-mono); color: var(--dt-term-ink-2); }
@@ -1439,15 +1512,15 @@
 .dt-window .usage-ctrl-content,
 .dt-sheet .usage-ctrl-content {
   --usage-surface: var(--dt-term-panel-2);
-  --usage-surface-elevated: rgba(143, 227, 176, 0.12);
+  --usage-surface-elevated: color-mix(in srgb, var(--dt-term-accent) 12%, transparent);
   --usage-text-primary: var(--dt-term-ink);
   --usage-text-secondary: var(--dt-term-ink-3);
   --usage-border: var(--dt-term-line);
-  --usage-divider: rgba(122, 214, 160, 0.14);
-  --usage-chart-muted: rgba(122, 214, 160, 0.22);
-  --usage-chart-primary: var(--dt-term-green);
+  --usage-divider: color-mix(in srgb, var(--dt-term-ink-3) 14%, transparent);
+  --usage-chart-muted: color-mix(in srgb, var(--dt-term-ink-3) 22%, transparent);
+  --usage-chart-primary: var(--dt-term-accent);
   --usage-chart-peak: var(--dt-term-warn);
-  --usage-button-surface: rgba(143, 227, 176, 0.08);
+  --usage-button-surface: color-mix(in srgb, var(--dt-term-accent) 8%, transparent);
   --usage-button-border: var(--dt-term-line);
 }
 
@@ -1455,17 +1528,17 @@
 .dt-window .usage-ring-block,
 .dt-sheet .usage-ring-block { border-bottom: 1px solid var(--dt-term-line); }
 .dt-window .usage-ring-label,
-.dt-sheet .usage-ring-label { font-family: var(--dt-term-mono); text-transform: uppercase; letter-spacing: 0.18em; color: var(--dt-term-green-dim); }
+.dt-sheet .usage-ring-label { font-family: var(--dt-term-mono); text-transform: uppercase; letter-spacing: 0.18em; color: var(--dt-term-accent-dim); }
 .dt-window .usage-ring-value,
-.dt-sheet .usage-ring-value { font-family: var(--dt-term-mono); color: var(--dt-term-green-bright); text-shadow: 0 0 14px rgba(143, 227, 176, 0.35); }
+.dt-sheet .usage-ring-value { font-family: var(--dt-term-mono); color: var(--dt-term-accent-bright); }
 .dt-window .usage-ring.is-over .usage-ring-value,
-.dt-sheet .usage-ring.is-over .usage-ring-value { color: var(--dt-term-miss); text-shadow: 0 0 14px rgba(224, 138, 128, 0.35); }
+.dt-sheet .usage-ring.is-over .usage-ring-value { color: var(--dt-term-miss); }
 .dt-window .usage-ring-ticks,
-.dt-sheet .usage-ring-ticks { stroke: rgba(122, 214, 160, 0.24); }
+.dt-sheet .usage-ring-ticks { stroke: color-mix(in srgb, var(--dt-term-ink-3) 24%, transparent); }
 .dt-window .usage-ring-track,
-.dt-sheet .usage-ring-track { stroke: rgba(122, 214, 160, 0.18); }
+.dt-sheet .usage-ring-track { stroke: color-mix(in srgb, var(--dt-term-ink-3) 18%, transparent); }
 .dt-window .usage-ring-progress,
-.dt-sheet .usage-ring-progress { stroke: var(--dt-term-green); filter: drop-shadow(0 0 5px rgba(143, 227, 176, 0.55)); }
+.dt-sheet .usage-ring-progress { stroke: var(--dt-term-accent); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dt-term-accent) 55%, transparent)); }
 .dt-window .usage-ring.is-over .usage-ring-progress,
 .dt-sheet .usage-ring.is-over .usage-ring-progress { stroke: var(--dt-term-miss); filter: drop-shadow(0 0 5px rgba(224, 138, 128, 0.5)); }
 .dt-window .usage-ring-caption,
@@ -1476,51 +1549,40 @@
 .dt-window .usage-ctrl-section-label,
 .dt-window .usage-ctrl-modules-title,
 .dt-sheet .usage-ctrl-section-label,
-.dt-sheet .usage-ctrl-modules-title { font-family: var(--dt-term-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dt-term-green-dim); }
+.dt-sheet .usage-ctrl-modules-title { font-family: var(--dt-term-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dt-term-accent-dim); }
 
-.dt-window .usage-ctrl-chart span,
-.dt-sheet .usage-ctrl-chart span { border-radius: 3px 3px 1px 1px; }
+/* Phase 1.1 — fixed 7-slot rhythm, ranked share bar and the Time Lock block all
+   stay inside the terminal language: mono type, thin radii, phosphor green. */
+.dt-window .usage-ctrl-chart-track,
+.dt-sheet .usage-ctrl-chart-track { border-radius: 3px; }
+.dt-window .usage-ctrl-chart-fill,
+.dt-sheet .usage-ctrl-chart-fill { border-radius: 3px 3px 0 0; }
+.dt-window .usage-ctrl-chart-day,
+.dt-sheet .usage-ctrl-chart-day { font-family: var(--dt-term-mono); color: var(--dt-term-ink-3); }
+.dt-window .usage-ctrl-chart-slot.is-today .usage-ctrl-chart-day,
+.dt-sheet .usage-ctrl-chart-slot.is-today .usage-ctrl-chart-day { color: var(--dt-term-accent); }
 
 .dt-window .usage-ctrl-module-row,
 .dt-sheet .usage-ctrl-module-row { font-family: var(--dt-term-mono); font-size: 13px; }
-.dt-window .usage-ctrl-module-row span:last-child,
-.dt-sheet .usage-ctrl-module-row span:last-child { color: var(--dt-term-ink-3); }
+.dt-window .usage-ctrl-module-duration,
+.dt-sheet .usage-ctrl-module-duration { color: var(--dt-term-ink-3); }
 
-.dt-window .usage-ctrl-lock,
-.dt-sheet .usage-ctrl-lock { border-top: 1px solid var(--dt-term-line); }
-.dt-window .usage-ctrl-lock-row,
-.dt-sheet .usage-ctrl-lock-row { font-family: var(--dt-term-mono); color: var(--dt-term-ink-3); }
-.dt-window .usage-ctrl-lock-status,
-.dt-sheet .usage-ctrl-lock-status { color: var(--dt-term-ink); }
-.dt-window .usage-ctrl-lock-dot,
-.dt-sheet .usage-ctrl-lock-dot { background: var(--dt-term-ink-3); }
-.dt-window .usage-ctrl-lock-dot.is-on,
-.dt-sheet .usage-ctrl-lock-dot.is-on { background: var(--dt-term-green); box-shadow: 0 0 8px rgba(143, 227, 176, 0.5); }
-
-.dt-window .usage-ctrl-btn,
-.dt-sheet .usage-ctrl-btn {
-  border-radius: 8px;
-  border: 1px solid var(--dt-term-line-strong);
-  background: rgba(143, 227, 176, 0.09);
-  color: var(--dt-term-green-bright);
-  font-family: var(--dt-term-mono);
-  letter-spacing: 0.08em;
-}
-.dt-window .usage-ctrl-btn:hover,
-.dt-sheet .usage-ctrl-btn:hover { background: rgba(143, 227, 176, 0.18); }
+/* Daily Status chrome cleanup — the Time Lock block, its 每日上限 / 剩餘
+   metrics and the 設定時間鎖 CTA were retired from the Usage presentation, so
+   their terminal-skin rules are gone with them. */
 
 .dt-window .usage-ctrl-empty,
 .dt-sheet .usage-ctrl-empty { color: var(--dt-term-ink-3); font-family: var(--dt-term-mono); }
 
 .dt-window .usage-ctrl-content :is(button, input):focus-visible,
-.dt-sheet .usage-ctrl-content :is(button, input):focus-visible { outline: 2px solid var(--dt-term-green-bright); outline-offset: 2px; }
+.dt-sheet .usage-ctrl-content :is(button, input):focus-visible { outline: 2px solid var(--dt-term-accent-bright); outline-offset: 2px; }
 
 .dt-dock-tabs {
   display: flex;
   gap: 4px;
   padding: 3px;
   border-radius: 8px;
-  background: rgba(3, 10, 7, 0.55);
+  background: var(--dt-term-panel);
   border: 1px solid var(--dt-term-line);
   min-width: 0;
 }
@@ -1544,15 +1606,15 @@
   transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
 }
 .dt-dock-tab-label { font-family: var(--dt-term-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; white-space: nowrap; }
-.dt-dock-tab:hover { background: rgba(143, 227, 176, .07); color: var(--dt-term-ink); }
+.dt-dock-tab:hover { background: color-mix(in srgb, var(--dt-term-accent) 7%, transparent); color: var(--dt-term-ink); }
 .dt-dock-tab.is-active {
-  background: rgba(143, 227, 176, .10);
-  color: var(--dt-term-green-bright);
+  background: color-mix(in srgb, var(--dt-term-accent) 10%, transparent);
+  color: var(--dt-term-accent-bright);
   border-color: var(--dt-term-line-strong);
-  box-shadow: inset 0 0 12px rgba(143, 227, 176, .10), 0 0 10px rgba(143, 227, 176, .05);
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--dt-term-accent) 10%, transparent), 0 0 10px color-mix(in srgb, var(--dt-term-accent) 5%, transparent);
 }
 .dt-dock-tab:focus-visible {
-  outline: 2px solid var(--dt-term-green-bright);
+  outline: 2px solid var(--dt-term-accent-bright);
   outline-offset: 2px;
 }
 .dt-dock-tab-badge {
@@ -1595,7 +1657,7 @@
   transition: background .15s, color .15s, border-color .15s;
 }
 .dt-dock-close:hover,
-.dt-dock-reset:hover { background: rgba(143, 227, 176, .08); border-color: var(--dt-term-line); color: var(--dt-term-green-bright); }
+.dt-dock-reset:hover { background: color-mix(in srgb, var(--dt-term-accent) 8%, transparent); border-color: var(--dt-term-line); color: var(--dt-term-accent-bright); }
 
 .dt-dock-body {
   flex: 1;
@@ -1735,10 +1797,10 @@
 
 /* ── Hydration tab (今日飲水) — palette resolved by the Rune Terminal scope below ── */
 .hyd-tab {
-  --hyd-accent: var(--dt-term-green, var(--teal, #4e9b92));
-  --hyd-tint: rgba(143, 227, 176, 0.10);
-  --hyd-border: rgba(143, 227, 176, 0.26);
-  --hyd-level: linear-gradient(180deg, rgba(143, 227, 176, 0.5), rgba(108, 187, 146, 0.24));
+  --hyd-accent: var(--dt-term-accent, var(--teal, #4e9b92));
+  --hyd-tint: color-mix(in srgb, var(--dt-term-accent) 10%, transparent);
+  --hyd-border: color-mix(in srgb, var(--dt-term-accent) 26%, transparent);
+  --hyd-level: linear-gradient(180deg, rgba(86, 156, 214, 0.78), rgba(48, 110, 184, 0.42));
 }
 
 .hyd-summary {
@@ -1792,16 +1854,17 @@
 
 /* ── Moon-tide water vessel ── */
 .hyd-vessel-stage { display:grid;justify-items:center;gap:10px;padding:4px 8px 6px; }
+/* P6a — faint blue interior at 0%: the vessel reads as water even when empty. */
 .hyd-progress {
   position: relative;
   width:118px;
   height:158px;
   border-radius:24px 24px 34px 34px / 14px 14px 30px 30px;
   clip-path:polygon(2% 3%,98% 3%,92% 94%,84% 100%,16% 100%,8% 94%);
-  background:linear-gradient(100deg,color-mix(in srgb,var(--surface) 72%,transparent),color-mix(in srgb,var(--surface) 42%,transparent));
-  border:2px solid color-mix(in srgb,var(--text) 16%,transparent);
+  background:linear-gradient(100deg,rgba(86,156,214,.14),rgba(48,110,184,.07));
+  border:2px solid color-mix(in srgb,#2f6eb8 22%,transparent);
   overflow: hidden;
-  box-shadow:inset 8px 0 18px rgba(255,255,255,.12),inset -8px 0 18px rgba(32,83,92,.08),0 10px 24px rgba(23,68,75,.08);
+  box-shadow:inset 8px 0 18px rgba(86,156,214,.10),inset -8px 0 18px rgba(32,83,92,.05),0 10px 24px rgba(23,68,75,.08);
 }
 .hyd-vessel::before { content:'';position:absolute;left:4px;right:4px;top:3px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,var(--text) 18%,rgba(255,255,255,.7));background:color-mix(in srgb,var(--surface) 28%,transparent);box-shadow:inset 0 2px 3px rgba(255,255,255,.28);z-index:4; }
 .hyd-vessel__shine { position:absolute;z-index:3;left:12px;top:18px;width:7px;height:92px;border-radius:999px;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,0));opacity:.55;pointer-events:none; }
@@ -1855,6 +1918,8 @@
   }
 }
 
+/* Readable intake label across themes: theme text colour + soft halo so
+   the number stays legible over the blue water fill at any fill level. */
 .hyd-progress b {
   position: absolute;
   inset: 0;
@@ -2230,8 +2295,8 @@
   .hyd-quick-btn { min-width:0;padding:0 8px; }
 }
 
-[data-theme='dark'] .hyd-progress { background:linear-gradient(105deg,rgba(23,39,43,.86),rgba(35,57,62,.58));border-color:rgba(190,225,224,.25);box-shadow:inset 7px 0 17px rgba(215,244,241,.08),inset -8px 0 18px rgba(0,12,16,.3),0 10px 26px rgba(0,0,0,.22); }
-[data-theme='dark'] .hyd-tab { --hyd-accent:#6faeaa;--hyd-tint:rgba(76,137,145,.13);--hyd-border:rgba(130,185,188,.23);--hyd-level:linear-gradient(180deg,rgba(78,157,165,.78),rgba(40,111,122,.62)); }
+[data-theme='dark'] .hyd-progress { background:linear-gradient(105deg,rgba(14,38,58,.85),rgba(28,58,82,.55));border-color:rgba(140,185,224,.25);box-shadow:inset 7px 0 17px rgba(120,170,220,.10),inset -8px 0 18px rgba(0,12,16,.3),0 10px 26px rgba(0,0,0,.22); }
+[data-theme='dark'] .hyd-tab { --hyd-accent:#6faeaa;--hyd-tint:rgba(76,137,145,.13);--hyd-border:rgba(130,185,188,.23);--hyd-level:linear-gradient(180deg,rgba(86,156,214,.78),rgba(48,110,184,.55)); }
 [data-theme='dark'] .hyd-vessel__shine { opacity:.3; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2245,8 +2310,8 @@
   padding: 11px 16px;
   border: 1px solid var(--dt-term-line-strong);
   border-radius: 8px;
-  background: rgba(143, 227, 176, 0.1);
-  color: var(--dt-term-green-bright);
+  background: color-mix(in srgb, var(--dt-term-accent) 10%, transparent);
+  color: var(--dt-term-accent-bright);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -2254,7 +2319,7 @@
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
-.dt-report-btn:hover { background: rgba(143, 227, 176, 0.18); }
+.dt-report-btn:hover { background: color-mix(in srgb, var(--dt-term-accent) 18%, transparent); }
 .dt-report-btn:active { transform: translateY(1px); }
 .dt-report-btn:disabled { opacity: 0.6; cursor: default; }
 
@@ -2288,7 +2353,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--dt-term-green-dim);
+  color: var(--dt-term-accent-dim);
   cursor: nwse-resize;
   touch-action: none;
   user-select: none;
@@ -2296,9 +2361,30 @@
   transition: background 140ms ease, color 140ms ease;
 }
 
-.dt-term-resize:hover { color: var(--dt-term-green-bright); background: rgba(143, 227, 176, 0.08); }
-.dt-term-resize:active { background: rgba(143, 227, 176, 0.14); }
-.dt-term-resize:focus-visible { outline: 2px solid var(--dt-term-green-bright); outline-offset: 2px; }
+body.dt-window-resizing,
+body.dt-window-resizing * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+.dt-term-resize--top-left,
+.dt-term-resize--top-right,
+.dt-term-resize--bottom-left {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  color: transparent;
+  background: transparent;
+}
+.dt-term-resize--top-left { top: 0; left: 0; right: auto; bottom: auto; cursor: nwse-resize; }
+.dt-term-resize--top-right { top: 0; right: 0; bottom: auto; cursor: nesw-resize; }
+.dt-term-resize--bottom-left { left: 0; right: auto; bottom: 0; cursor: nesw-resize; }
+.dt-term-resize--invisible:hover,
+.dt-term-resize--invisible:active { color: transparent; background: transparent; }
+
+.dt-term-resize:hover { color: var(--dt-term-accent-bright); background: color-mix(in srgb, var(--dt-term-accent) 8%, transparent); }
+.dt-term-resize:active { background: color-mix(in srgb, var(--dt-term-accent) 14%, transparent); }
+.dt-term-resize:focus-visible { outline: 2px solid var(--dt-term-accent-bright); outline-offset: 2px; }
 .dt-term-resize svg { display: block; opacity: 0.85; }
 .dt-term-resize:hover svg,
 .dt-term-resize:focus-visible svg { opacity: 1; }
@@ -2308,18 +2394,19 @@
 }
 
 /* TodayStatusFloat: one compact shell; the month calendar is permanent 報備 content. */
-.dt-window { width:min(var(--dt-window-width,640px),calc(100vw - 32px));height:auto;max-height:min(var(--dt-window-max-height,72dvh),72dvh);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(18px) saturate(1.12);-webkit-backdrop-filter:blur(18px) saturate(1.12);border:1px solid var(--dt-term-line-strong);box-shadow:0 24px 64px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.3),0 0 26px rgba(70,160,120,.10); }
-.dt-window,.dt-sheet { max-width:calc(100vw - 24px); }
+.dt-window { width:min(var(--dt-window-width,760px),calc(100vw - 48px));height:auto;max-height:min(var(--dt-window-max-height,72dvh),calc(100dvh - 24px));border-radius:20px;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(18px) saturate(1.12);-webkit-backdrop-filter:blur(18px) saturate(1.12);border:1px solid var(--dt-term-line);border-top:2px solid var(--dt-frame-top);box-shadow:0 8px 32px rgba(0,0,0,.45); }
+.dt-window { max-width:calc(100vw - 48px); }
+.dt-sheet { max-width:calc(100vw - 24px); }
 .dt-checkin-content.dt-dock-content { gap:7px;padding:5px 0 8px; }
 /* 報備摘要：terminal 資訊列（STATUS / TIME / STREAK 為裝飾性鍵；值全部沿用既有資料） */
 .dt-status-summary { display:grid;gap:3px;padding:10px 12px;border:1px solid var(--dt-term-line);border-radius:8px;background:var(--dt-term-panel);color:var(--dt-term-ink);font-family:var(--dt-term-mono); }
 .dt-status-summary > :not(.dt-report-btn) { display:grid;grid-template-columns:58px minmax(0,1fr);align-items:baseline;gap:10px; }
-.dt-status-summary > :not(.dt-report-btn)::before { font-size:9.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--dt-term-green-dim); }
-.dt-status-summary strong::before { content:'STATUS'; }
-.dt-status-summary time::before { content:'TIME'; }
-.dt-status-summary span[data-testid='report-streak']::before { content:'STREAK'; }
+.dt-status-summary > :not(.dt-report-btn)::before { font-size:10px;font-weight:500;letter-spacing:.08em;color:var(--dt-term-accent-dim); }
+.dt-status-summary strong::before { content:'狀態'; }
+.dt-status-summary time::before { content:'簽到時刻'; }
+.dt-status-summary span[data-testid='report-streak']::before { content:'連續'; }
 .dt-status-summary strong { font-size:14px;font-weight:600; }
-.dt-status-summary time { font-size:20px;font-weight:700;color:var(--dt-term-green-bright);font-variant-numeric:tabular-nums; }
+.dt-status-summary time { font-size:20px;font-weight:700;color:var(--dt-term-accent-bright);font-variant-numeric:tabular-nums; }
 .dt-status-summary span { color:var(--dt-term-ink-2);font-size:12px; }
 .dt-status-summary .dt-report-btn { grid-column:1 / -1;margin-top:6px; }
 /* 月曆標頭：月份 + 本月報備次數／漏簽天數（這兩個數字的唯一呈現處） */
@@ -2329,10 +2416,10 @@
 .dt-checkin-content .dt-calendar-grid { row-gap:0; }
 .dt-calendar-metrics { display:flex;flex-wrap:wrap;gap:8px;font-size:10.5px;color:var(--dt-term-ink-3);white-space:nowrap;font-family:var(--dt-term-mono);letter-spacing:.06em; }
 .dt-calendar-metrics span { font-variant-numeric:tabular-nums; }
-.dt-calendar-metrics span + span::before { content:'·';margin-right:8px;color:var(--dt-term-green-faint); }
+.dt-calendar-metrics span + span::before { content:'·';margin-right:8px;color:var(--dt-term-accent-faint); }
 /* 選取日明細（月曆下方的當日檢視，非第二個 modal） */
 .dt-calendar-selection { display:flex;gap:12px;align-items:center;min-height:28px;margin-top:4px;padding:4px 2px;border-top:1px solid var(--dt-term-line);font-size:12px;color:var(--dt-term-ink-2);font-variant-numeric:tabular-nums;font-family:var(--dt-term-mono); }
-.dt-calendar-selection strong { color:var(--dt-term-green);font-weight:600; }
+.dt-calendar-selection strong { color:var(--dt-term-accent);font-weight:600; }
 .dt-calendar-selection time { min-width:4ch; }
 .dt-checkin-content .dt-calendar-legend { gap:10px;margin-top:0;padding:2px 2px 0;font-size:10px;opacity:.78;color:var(--dt-term-ink-3);font-family:var(--dt-term-mono); }
 .dt-checkin-content .dt-legend-item { gap:3px; }
@@ -2341,12 +2428,12 @@
 .dt-calendar-cell { border:0;padding:0;font:inherit;cursor:pointer; }
 /* 日期數字永遠是主體：mono、tabular，標記只在數字之後。 */
 .dt-calendar-cell { font-family:var(--dt-term-mono);font-variant-numeric:tabular-nums; }
-.dt-calendar-cell[aria-pressed='true'] { background:rgba(143,227,176,.09);box-shadow:inset 0 0 0 1px var(--dt-term-line); }
+.dt-calendar-cell[aria-pressed='true'] { background:color-mix(in srgb, var(--dt-term-accent) 9%, transparent);box-shadow:inset 0 0 0 1px var(--dt-term-line); }
 .dt-calendar-cell--today[aria-pressed='true'] { background:transparent;box-shadow:none; }
 .dt-dock-body { overflow-x:hidden; }
 .dt-window .usage-ctrl-content,.dt-sheet .usage-ctrl-content { min-width:0; }
 /* Focus stays clearly visible; C.1A focus restoration is unchanged. */
-.dt-dock-close:focus-visible,.dt-dock-reset:focus-visible,.dt-calendar-cell:focus-visible,.dt-report-btn:focus-visible { outline:2px solid var(--dt-term-green-bright, var(--accent));outline-offset:2px; }
+.dt-dock-close:focus-visible,.dt-dock-reset:focus-visible,.dt-calendar-cell:focus-visible,.dt-report-btn:focus-visible { outline:2px solid var(--dt-term-accent-bright, var(--accent));outline-offset:2px; }
 
 /* Check-in heatmap: seven weekday columns with alternating honeycomb rows. */
 .dt-honeycomb-heatmap { display:grid;gap:0;min-width:0;width:100%;padding:2px 6px 3px;overflow:hidden; }
@@ -2354,41 +2441,41 @@
 .dt-honeycomb-week:nth-child(odd) { transform:translateX(5px); }
 .dt-honeycomb-heatmap .dt-calendar-cell { min-width:0;height:44px;background:transparent;box-shadow:none;border-radius:0;color:var(--dt-term-ink-2); }
 .dt-honeycomb-frame { position:absolute;left:50%;top:50%;width:min(100%,48px);height:auto;aspect-ratio:48 / 44;transform:translate(-50%,-50%);pointer-events:none; }
-.dt-honeycomb-frame polygon { fill:rgba(143,227,176,.035);stroke:var(--dt-term-line);stroke-width:1;vector-effect:non-scaling-stroke; }
+.dt-honeycomb-frame polygon { fill:color-mix(in srgb, var(--dt-term-accent) 3.5%, transparent);stroke:var(--dt-term-line);stroke-width:1;vector-effect:non-scaling-stroke; }
 .dt-honeycomb-heatmap .dt-calendar-cell--checked .dt-honeycomb-frame polygon { fill:rgba(104,203,151,.24);stroke:var(--dt-term-ok); }
-.dt-honeycomb-heatmap .dt-calendar-cell--checked { color:var(--dt-term-green-bright);font-weight:700; }
+.dt-honeycomb-heatmap .dt-calendar-cell--checked { color:var(--dt-term-accent-bright);font-weight:700; }
 .dt-honeycomb-heatmap .dt-calendar-cell--late .dt-honeycomb-frame polygon { fill:rgba(214,160,83,.15);stroke:rgba(228,178,103,.82); }
 .dt-honeycomb-heatmap .dt-calendar-cell--late { color:#f0c785; }
 .dt-honeycomb-heatmap .dt-calendar-cell--late::before { content:'';position:absolute;z-index:1;top:6px;left:50%;width:4px;height:4px;border-radius:50%;background:#e4b267;transform:translateX(-50%);pointer-events:none; }
 .dt-honeycomb-heatmap .dt-calendar-cell--missed .dt-honeycomb-frame polygon { fill:rgba(224,138,128,.045);stroke:rgba(224,138,128,.32); }
 .dt-honeycomb-heatmap .dt-calendar-cell--missed { color:var(--dt-term-ink); }
 .dt-honeycomb-heatmap .dt-calendar-cell--future { color:var(--dt-term-ink-3); }
-.dt-honeycomb-heatmap .dt-calendar-cell--future .dt-honeycomb-frame polygon { fill:transparent;stroke:rgba(143,227,176,.12); }
-.dt-honeycomb-heatmap .dt-calendar-cell--today .dt-honeycomb-frame polygon { stroke:var(--dt-term-green-bright);stroke-width:2;fill:rgba(143,227,176,.11); }
+.dt-honeycomb-heatmap .dt-calendar-cell--future .dt-honeycomb-frame polygon { fill:transparent;stroke:color-mix(in srgb, var(--dt-term-accent) 12%, transparent); }
+.dt-honeycomb-heatmap .dt-calendar-cell--today .dt-honeycomb-frame polygon { stroke:var(--dt-term-accent-bright);stroke-width:2;fill:color-mix(in srgb, var(--dt-term-accent) 11%, transparent); }
 .dt-honeycomb-heatmap .dt-calendar-cell--today.dt-calendar-cell--checked .dt-honeycomb-frame polygon { fill:rgba(104,203,151,.27); }
 .dt-honeycomb-heatmap .dt-calendar-cell--today.dt-calendar-cell--late .dt-honeycomb-frame polygon { fill:rgba(214,160,83,.15); }
 .dt-honeycomb-heatmap .dt-calendar-cell--today::after { display:none; }
 .dt-honeycomb-heatmap .dt-calendar-cell[aria-pressed='true'] { background:transparent;box-shadow:none; }
-.dt-honeycomb-heatmap .dt-calendar-cell[aria-pressed='true'] .dt-calendar-cell-num { text-decoration:underline;text-decoration-color:var(--dt-term-green-dim);text-underline-offset:3px; }
+.dt-honeycomb-heatmap .dt-calendar-cell[aria-pressed='true'] .dt-calendar-cell-num { text-decoration:underline;text-decoration-color:var(--dt-term-accent-dim);text-underline-offset:3px; }
 .dt-honeycomb-heatmap .dt-calendar-cell-mark { max-width:29px;max-height:29px;opacity:.55; }
 .dt-honeycomb-heatmap .dt-calendar-cell--checked .dt-calendar-cell-mark { display:none; }
 .dt-honeycomb-heatmap .dt-calendar-cell--missed .dt-calendar-cell-mark { width:11px;height:11px;top:76%;max-width:none;max-height:none;opacity:.58; }
 .dt-honeycomb-heatmap .dt-calendar-cell--missed .dt-calendar-cell-mark line { stroke-width:1.2; }
 .dt-honeycomb-heatmap .dt-calendar-cell:focus-visible { outline:none; }
-.dt-honeycomb-heatmap .dt-calendar-cell:focus-visible .dt-honeycomb-frame polygon { stroke:var(--dt-term-green-bright);stroke-width:2.5;filter:drop-shadow(0 0 3px rgba(143,227,176,.55)); }
+.dt-honeycomb-heatmap .dt-calendar-cell:focus-visible .dt-honeycomb-frame polygon { stroke:var(--dt-term-accent-bright);stroke-width:2.5;filter:drop-shadow(0 0 3px color-mix(in srgb, var(--dt-term-accent) 55%, transparent)); }
 .dt-honeycomb-heatmap .dt-calendar-cell--empty { pointer-events:none; }
 .dt-checkin-content .dt-calendar-head { flex-wrap:wrap;align-items:baseline;gap:2px 12px; }
 .dt-checkin-content .dt-calendar-metrics { justify-content:flex-start;margin-top:0;white-space:normal; }
 .dt-checkin-content .dt-calendar-selection { margin-top:1px; }
 .dt-daily-mood { container:dt-mood / inline-size;display:grid;gap:7px;min-width:0;padding:9px 2px 2px;border-top:1px solid var(--dt-term-line);font-family:var(--dt-term-mono);color:var(--dt-term-ink-2); }
 .dt-daily-mood__head { display:flex;align-items:baseline;gap:9px;font-size:11px; }
-.dt-daily-mood__head > span { color:var(--dt-term-green-dim);font-size:9px;letter-spacing:.16em; }
+.dt-daily-mood__head > span { color:var(--dt-term-accent-dim);font-size:9px;letter-spacing:.16em; }
 .dt-daily-mood__head > strong { font-weight:500; }
 .dt-daily-mood__choices { display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));gap:5px;min-width:0; }
 .dt-daily-mood__button { display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid var(--dt-term-line);border-radius:8px;background:var(--dt-term-panel);font:20px/1 system-ui,sans-serif;cursor:pointer; }
-.dt-daily-mood__button[aria-pressed='true'] { border-color:var(--dt-term-green-bright);background:color-mix(in srgb,var(--dt-term-green-bright) 12%,transparent);box-shadow:inset 0 0 0 1px var(--dt-term-green-bright); }
-.dt-daily-mood__button:focus-visible { outline:2px solid var(--dt-term-green-bright);outline-offset:2px; }
-@media (hover:hover) and (pointer:fine) { .dt-daily-mood__button:hover { border-color:var(--dt-term-green-dim); } }
+.dt-daily-mood__button[aria-pressed='true'] { border-color:var(--dt-term-accent-bright);background:color-mix(in srgb,var(--dt-term-accent-bright) 12%,transparent);box-shadow:inset 0 0 0 1px var(--dt-term-accent-bright); }
+.dt-daily-mood__button:focus-visible { outline:2px solid var(--dt-term-accent-bright);outline-offset:2px; }
+@media (hover:hover) and (pointer:fine) { .dt-daily-mood__button:hover { border-color:var(--dt-term-accent-dim); } }
 .dt-daily-mood__readonly { display:flex;align-items:center;gap:7px;min-height:28px;font-size:12px;color:var(--dt-term-ink-3); }
 .dt-daily-mood__readonly > span:first-child { font:18px/1 system-ui,sans-serif; }
 @container dt-mood (max-width:430px) { .dt-daily-mood__choices { grid-template-columns:repeat(3,minmax(44px,1fr)); } }
@@ -2402,34 +2489,35 @@
 /* Appearance Sync: the existing html[data-theme] owner selects the Light terminal palette. */
 :root[data-theme='light'] .dt-window,
 :root[data-theme='light'] .dt-sheet {
-  --dt-term-void: rgba(250, 247, 234, .95);
-  --dt-term-depth: linear-gradient(180deg, rgba(255, 253, 244, .68), rgba(235, 240, 225, .46));
-  --dt-term-panel: rgba(247, 246, 232, .76);
-  --dt-term-panel-2: rgba(234, 240, 224, .78);
-  --dt-term-line: rgba(59, 104, 78, .25);
-  --dt-term-line-strong: rgba(49, 106, 75, .48);
-  --dt-term-green: #286f52;
-  --dt-term-green-bright: #225f48;
-  --dt-term-green-dim: #3b7359;
-  --dt-term-green-faint: #6e927b;
-  --dt-term-ink: #20342a;
-  --dt-term-ink-2: #40574a;
-  --dt-term-ink-3: #596f60;
+  --dt-term-void: rgba(250, 245, 235, .97);
+  --dt-term-depth: linear-gradient(180deg, rgba(255, 253, 244, .68), rgba(236, 225, 207, .46));
+  --dt-term-panel: rgba(247, 240, 228, .76);
+  --dt-term-panel-2: rgba(238, 228, 212, .78);
+  --dt-term-line: rgba(115, 90, 62, .25);
+  --dt-term-line-strong: rgba(115, 90, 62, .38);
+  --dt-frame-top: rgba(184, 106, 58, .5);
+  --dt-term-accent: var(--clock-gold);
+  --dt-term-accent-bright: var(--clock-gold);
+  --dt-term-accent-dim: var(--dt-term-ink-2);
+  --dt-term-accent-faint: var(--dt-term-ink-3);
+  --dt-term-ink: #392f25;
+  --dt-term-ink-2: #625342;
+  --dt-term-ink-3: #7a6a57;
   --dt-term-ok: #2b7455;
   --dt-term-miss: #a64e40;
   --dt-term-warn: #92672d;
-  --text-4: #768b7c;
+  --text-4: #92816c;
   --surface: rgba(250, 248, 238, .9);
-  --surface-2: rgba(240, 243, 229, .83);
+  --surface-2: rgba(240, 232, 218, .83);
   --surface-3: rgba(255, 253, 244, .94);
   --glass-bg: rgba(248, 247, 235, .7);
   --glass-bg-strong: rgba(250, 248, 238, .9);
-  --shadow: 0 8px 22px rgba(39, 66, 44, .13);
-  --glass-shadow-soft: 0 8px 22px rgba(39, 66, 44, .13);
+  --shadow: 0 8px 22px rgba(75, 60, 43, .13);
+  --glass-shadow-soft: 0 8px 22px rgba(75, 60, 43, .13);
   --on-accent: #fffdf6;
   --coral: #a65b48;
   --success: #2b7455;
-  box-shadow: 0 20px 52px rgba(48, 75, 49, .18), 0 2px 10px rgba(48, 75, 49, .12);
+  box-shadow: 0 20px 52px rgba(75, 60, 43, .18), 0 2px 10px rgba(75, 60, 43, .12);
 }
 
 :root[data-theme='light'] .dt-sheet-overlay {
@@ -2437,28 +2525,742 @@
   --ritual-mobile-backdrop: rgba(57, 73, 58, .28);
 }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-term-scanlines {
-  background-image: repeating-linear-gradient(180deg, rgba(45, 91, 64, .018) 0, rgba(45, 91, 64, .018) 1px, transparent 1px, transparent 4px);
+  background-image: repeating-linear-gradient(180deg, color-mix(in srgb, var(--dt-term-accent) 1.8%, transparent) 0, color-mix(in srgb, var(--dt-term-accent) 1.8%, transparent) 1px, transparent 1px, transparent 4px);
   opacity: .55;
 }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-dock-header { background: rgba(240, 245, 230, .72); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-dock-tabs { background: rgba(230, 238, 222, .54); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-dock-tab:hover { background: rgba(42, 115, 78, .09); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-dock-tab.is-active { background: rgba(42, 115, 78, .12); box-shadow: inset 0 0 12px rgba(42, 115, 78, .08); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) :is(.dt-dock-close, .dt-dock-reset):hover { background: rgba(42, 115, 78, .08); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-dock-tab:hover { background: color-mix(in srgb, var(--dt-term-accent) 9%, transparent); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-dock-tab.is-active { background: color-mix(in srgb, var(--dt-term-accent) 12%, transparent); box-shadow: inset 0 0 12px color-mix(in srgb, var(--dt-term-accent) 8%, transparent); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) :is(.dt-dock-close, .dt-dock-reset):hover { background: color-mix(in srgb, var(--dt-term-accent) 8%, transparent); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-consequence { background: rgba(166, 78, 64, .07); border-color: rgba(166, 78, 64, .3); border-left-color: rgba(166, 78, 64, .66); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-report-btn { background: rgba(42, 115, 78, .09); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-report-btn:hover { background: rgba(42, 115, 78, .16); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-honeycomb-frame polygon { fill: rgba(42, 115, 78, .035); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-report-btn { background: color-mix(in srgb, var(--dt-term-accent) 9%, transparent); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-report-btn:hover { background: color-mix(in srgb, var(--dt-term-accent) 16%, transparent); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-honeycomb-frame polygon { fill: color-mix(in srgb, var(--dt-term-accent) 3.5%, transparent); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--checked .dt-honeycomb-frame polygon { fill: rgba(43, 116, 85, .16); stroke: var(--dt-term-ok); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--missed .dt-honeycomb-frame polygon { fill: rgba(166, 78, 64, .045); stroke: rgba(166, 78, 64, .45); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--late { color: var(--dt-term-warn); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--late .dt-honeycomb-frame polygon { fill: rgba(146, 103, 45, .13); stroke: rgba(146, 103, 45, .8); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--late::before { background: var(--dt-term-warn); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--future .dt-honeycomb-frame polygon { fill: transparent; stroke: rgba(59, 104, 78, .2); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--today .dt-honeycomb-frame polygon { fill: rgba(42, 115, 78, .1); stroke: var(--dt-term-green-bright); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--today .dt-honeycomb-frame polygon { fill: color-mix(in srgb, var(--dt-term-accent) 10%, transparent); stroke: var(--dt-term-accent-bright); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell--today.dt-calendar-cell--late .dt-honeycomb-frame polygon { fill: rgba(146, 103, 45, .13); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell:focus-visible .dt-honeycomb-frame polygon { stroke: var(--dt-term-green-bright); filter: drop-shadow(0 0 2px rgba(34, 95, 72, .3)); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-calendar-cell:focus-visible .dt-honeycomb-frame polygon { stroke: var(--dt-term-accent-bright); filter: drop-shadow(0 0 2px color-mix(in srgb, var(--dt-term-accent) 30%, transparent)); }
 :root[data-theme='light'] :is(.dt-window, .dt-sheet) .dt-honeycomb-heatmap .dt-calendar-cell--future { color: var(--dt-term-ink-3); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .hyd-tab { --hyd-accent: var(--dt-term-green); --hyd-tint: rgba(42, 115, 78, .08); --hyd-border: rgba(42, 115, 78, .28); --hyd-level: linear-gradient(180deg, rgba(82, 157, 114, .62), rgba(42, 115, 78, .35)); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .hyd-progress { background: linear-gradient(105deg, rgba(253, 252, 242, .88), rgba(233, 241, 225, .68)); box-shadow: inset 0 1px 12px rgba(42, 115, 78, .08), 0 8px 20px rgba(48, 75, 49, .13); }
-:root[data-theme='light'] :is(.dt-window, .dt-sheet) .usage-ctrl-content { --usage-surface: var(--dt-term-panel-2); --usage-surface-elevated: var(--dt-term-panel); --usage-text-primary: var(--dt-term-ink); --usage-text-secondary: var(--dt-term-ink-3); --usage-border: var(--dt-term-line); --usage-divider: var(--dt-term-line); --usage-chart-primary: var(--dt-term-green); --usage-chart-peak: var(--dt-term-warn); --usage-button-surface: rgba(42, 115, 78, .07); --usage-button-border: var(--dt-term-line); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .hyd-tab { --hyd-accent: #2f6eb8; --hyd-tint: rgba(86, 156, 214, 0.08); --hyd-border: color-mix(in srgb, #2f6eb8 28%, transparent); --hyd-level: linear-gradient(180deg, rgba(86, 156, 214, 0.78), rgba(48, 110, 184, 0.42)); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .hyd-progress { background: linear-gradient(105deg, rgba(233, 240, 250, 0.88), rgba(214, 226, 244, 0.68)); box-shadow: inset 0 1px 12px rgba(86, 156, 214, 0.10), 0 8px 20px rgba(43, 60, 75, 0.13); }
+:root[data-theme='light'] :is(.dt-window, .dt-sheet) .usage-ctrl-content { --usage-surface: var(--dt-term-panel-2); --usage-surface-elevated: var(--dt-term-panel); --usage-text-primary: var(--dt-term-ink); --usage-text-secondary: var(--dt-term-ink-3); --usage-border: var(--dt-term-line); --usage-divider: var(--dt-term-line); --usage-chart-muted: color-mix(in srgb, var(--dt-term-accent) 18%, transparent); --usage-chart-primary: var(--dt-term-accent); --usage-chart-peak: var(--dt-term-warn); --usage-button-surface: color-mix(in srgb, var(--dt-term-accent) 7%, transparent); --usage-button-border: var(--dt-term-line); }
+
+/* Phase 2: one anchored status surface; no desktop window geometry. */
+.dt-window.dt-status-popover {
+  position: fixed;
+  z-index: 120;
+  width: min(460px, calc(100vw - 24px));
+  min-width: 0;
+  height: auto;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform-origin: center;
+  will-change: transform, opacity, border-radius;
+}
+.dt-status-popover .dt-dock-header { padding: 8px 12px; cursor: default; flex-shrink: 0; }
+.dt-status-popover .dt-dock-header-row { padding: 0; min-height: 44px; }
+.dt-status-popover .dt-dock-tabs { width: 100%; }
+.dt-status-popover .dt-dock-tab { min-height: 44px; flex: 1; }
+.dt-status-popover .dt-dock-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 16px 16px; }
+.dt-status-popover .dt-status-summary { padding: 10px 12px; gap: 4px 12px; }
+.dt-status-popover .dt-status-summary time { font-size: 24px; }
+.dt-status-popover .dt-honeycomb-heatmap { max-width: 360px; margin-inline: auto; }
+.dt-status-popover .dt-calendar-cell { font-size: 12px; }
+.dt-status-popover .dt-daily-mood__button { min-width: 44px; min-height: 44px; }
+.dt-status-popover:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dt-sheet { transform-origin: center; will-change: transform, opacity, border-radius; }
+:is(.dt-status-popover, .dt-sheet)[data-motion='closing'] { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { :is(.dt-status-popover, .dt-sheet) { will-change: auto; } }
+
+/* Rune capsule harmony: presentation mappings shared by both appearance modes.
+   Status success remains distinct from neutral chrome and current-day gold. */
+:root[data-theme] :is(.dt-window, .dt-sheet) {
+  border-color: var(--dt-term-line);
+  border-top-color: var(--dt-frame-top);
+  border-top-width: 2px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --success: var(--dt-term-ok);
+}
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-term-scanlines { opacity: .3; }
+:root[data-theme] :is(.dt-window, .dt-sheet) :is(.dt-dock-header, .dt-dock-tabs) { background: var(--dt-term-panel); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-dock-tab.is-active {
+  color: var(--dt-term-accent);
+  border-color: color-mix(in srgb, var(--dt-term-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--dt-term-accent) 10%, transparent);
+  box-shadow: none;
+}
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-honeycomb-frame polygon { fill: var(--dt-term-panel); stroke: var(--dt-term-line); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--future .dt-honeycomb-frame polygon { fill: transparent; stroke: var(--dt-term-line); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--checked { color: var(--dt-term-ok); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--checked .dt-honeycomb-frame polygon { fill: color-mix(in srgb, var(--dt-term-ok) 16%, transparent); stroke: var(--dt-term-ok); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--missed .dt-honeycomb-frame polygon { fill: color-mix(in srgb, var(--dt-term-miss) 4%, transparent); stroke: color-mix(in srgb, var(--dt-term-miss) 40%, transparent); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--late .dt-honeycomb-frame polygon { fill: color-mix(in srgb, var(--dt-term-warn) 13%, transparent); stroke: var(--dt-term-warn); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--late { color: var(--dt-term-warn); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--today { color: var(--dt-term-accent); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell--today .dt-honeycomb-frame polygon { stroke: var(--dt-term-accent); stroke-width: 2; }
+:root[data-theme] :is(.dt-window, .dt-sheet) .dt-calendar-cell:focus-visible .dt-honeycomb-frame polygon { filter: none; }
+:root[data-theme] :is(.dt-window, .dt-sheet) .hyd-tab {
+  --hyd-accent: var(--dt-term-accent);
+  --hyd-tint: color-mix(in srgb, var(--dt-term-accent) 10%, transparent);
+  --hyd-border: var(--dt-term-line-strong);
+  --hyd-level: linear-gradient(180deg, rgba(86, 156, 214, 0.78), rgba(48, 110, 184, 0.42));
+}
+:root[data-theme] :is(.dt-window, .dt-sheet) .hyd-progress { background: var(--dt-term-panel); box-shadow: none; }
+:root[data-theme] :is(.dt-window, .dt-sheet) .hyd-vessel::before { background: var(--dt-term-panel-2); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .hyd-vessel__complete { color: var(--dt-term-ok); background: var(--dt-term-panel-2); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .hyd-custom-row input { background: var(--dt-term-panel); }
+:root[data-theme] .dt-sheet { background: var(--dt-term-void); background-image: var(--dt-term-depth); }
+:root[data-theme] .dt-sheet-overlay { --ritual-mobile-backdrop: rgba(20, 17, 15, .68); }
+:root[data-theme='light'] .dt-sheet-overlay { --ritual-mobile-backdrop: rgba(75, 60, 43, .28); }
+:root[data-theme] :is(.dt-window, .dt-sheet) .usage-ctrl-content {
+  --usage-divider: var(--dt-term-line);
+  --usage-chart-muted: color-mix(in srgb, var(--dt-term-ink-3) 22%, transparent);
+}
+:root[data-theme] :is(.dt-window, .dt-sheet) :is(.usage-ring-ticks, .usage-ring-track) { stroke: var(--dt-term-line-strong); }
+
+/* Mood Spectrum: inline row — 偏低 [——o——] 偏高. The track keeps a visible
+   rail at every state so the control reads as draggable; an unrecorded day
+   shows a hollow knob instead of faking a midpoint value. */
+.dt-mood-spectrum { display:flex;align-items:center;gap:10px;min-width:0;--mood-accent:#d87c4c; }
+.dt-mood-spectrum__label { flex:0 0 auto;font-size:10px;letter-spacing:.08em;color:var(--dt-term-ink-3); }
+.dt-mood-spectrum input { display:block;box-sizing:border-box;flex:1 1 auto;min-width:0;width:100%;height:44px;margin:0;padding:0;background:transparent;cursor:pointer;appearance:none;-webkit-appearance:none;border-radius:999px; }
+.dt-mood-spectrum input::-webkit-slider-runnable-track { height:6px;border-radius:999px;background:linear-gradient(to right,var(--mood-accent) calc(var(--mood-fill,0) * 1%),var(--dt-term-line-strong) calc(var(--mood-fill,0) * 1%)); }
+.dt-mood-spectrum input::-moz-range-track { height:6px;border-radius:999px;background:var(--dt-term-line-strong); }
+.dt-mood-spectrum input::-moz-range-progress { height:6px;border-radius:999px;background:var(--mood-accent); }
+.dt-mood-spectrum input::-webkit-slider-thumb { appearance:none;-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:2px solid var(--dt-term-void);border-radius:50%;background:var(--mood-accent);box-shadow:0 2px 6px rgba(216,124,76,.45); }
+.dt-mood-spectrum input::-moz-range-thumb { width:16px;height:16px;border:2px solid var(--dt-term-void);border-radius:50%;background:var(--mood-accent);box-shadow:0 2px 6px rgba(216,124,76,.45); }
+.dt-mood-spectrum[data-recorded='false'] input::-webkit-slider-thumb { background:var(--dt-term-void);border-color:var(--dt-term-line-strong);box-shadow:none; }
+.dt-mood-spectrum[data-recorded='false'] input::-moz-range-thumb { background:var(--dt-term-void);border-color:var(--dt-term-line-strong);box-shadow:none; }
+.dt-mood-spectrum[data-recorded='false'] input::-webkit-slider-runnable-track { background:var(--dt-term-line-strong); }
+.dt-mood-spectrum input:focus-visible { outline:2px solid var(--mood-accent);outline-offset:2px; }
+.dt-mood-spectrum input:disabled { cursor:not-allowed;opacity:.55; }
+.dt-mood-spectrum__footer { display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0; }
+.dt-mood-spectrum__footer output { display:grid;gap:3px;min-width:0;font-size:11px;color:var(--dt-term-ink-2); }
+.dt-mood-spectrum__footer output strong { color:var(--dt-term-accent);font-size:13px;font-weight:600; }
+.dt-mood-clear { flex-shrink:0;min-height:44px;min-width:44px;padding:0 8px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--dt-term-ink-2);font:inherit;font-size:11px;cursor:pointer; }
+.dt-mood-clear:focus-visible { outline:2px solid var(--dt-term-accent);outline-offset:2px; }
+.dt-mood-clear:disabled { opacity:.5;cursor:not-allowed; }
+.dt-mood-legacy { display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11px;color:var(--dt-term-ink-2); }
+.dt-mood-legacy small { flex-basis:100%;color:var(--dt-term-ink-3);font-size:10px; }
+.dt-mood-notice { margin:0;font-size:10px;line-height:1.5;color:var(--dt-term-warn); }
+.dt-daily-mood__readonly > span:first-child { font:inherit; }
+
+/* CUI-1: check-in-only crystal material; business and other view tokens stay owned. */
+:root[data-theme] .dt-crystal-checkin {
+  --crystal-ink: #dceeff;
+  --crystal-muted: #a9c0d5;
+  --crystal-edge: #81bfe7;
+  --crystal-today: #ead3a3;
+  --crystal-fill: rgba(100, 193, 255, .22);
+  background: linear-gradient(145deg, rgba(22, 41, 63, .97), rgba(13, 23, 39, .96));
+  border: 1px solid color-mix(in srgb, var(--crystal-edge) 65%, transparent);
+  box-shadow: inset 0 1px 0 rgba(219, 239, 255, .25), 0 8px 24px rgba(5, 15, 29, .3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-sizing: border-box;
+}
+:root[data-theme='light'] .dt-crystal-checkin {
+  --crystal-ink: #243e59;
+  --crystal-muted: #49627a;
+  --crystal-edge: #256da4;
+  --crystal-today: #85602c;
+  --crystal-fill: rgba(67, 143, 200, .16);
+  background: linear-gradient(145deg, rgba(255, 251, 242, .98), rgba(231, 241, 247, .98));
+}
+.dt-crystal-checkin .dt-dock-body { padding-inline: 8px; }
+.dt-crystal-checkin .dt-term-scanlines { display: none; }
+.dt-crystal-checkin .dt-checkin-content { color: var(--crystal-ink); }
+.dt-crystal-checkin .dt-status-summary { border-color: var(--crystal-edge); background: var(--crystal-fill); color: var(--crystal-ink); }
+.dt-crystal-checkin .dt-status-summary strong,
+.dt-crystal-checkin .dt-status-summary time { color: var(--crystal-ink); }
+.dt-crystal-checkin .dt-status-summary time small { display: block; font: 11px/1.5 var(--font-body); color: var(--crystal-muted); }
+.dt-crystal-date { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--crystal-muted); font-size: 12px; }
+.dt-crystal-checkin .dt-honeycomb-heatmap { box-sizing: border-box; padding: 4px 0; overflow: visible; gap: 2px; }
+.dt-crystal-checkin .dt-honeycomb-weekdays,
+.dt-crystal-checkin .dt-honeycomb-week { grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 1px; max-width: 378px; transform: none; }
+.dt-crystal-checkin .dt-honeycomb-heatmap .dt-calendar-cell { position: relative; min-width: 44px; height: 48px; color: var(--crystal-ink); border-radius: 3px; }
+:root[data-theme] .dt-crystal-checkin .dt-honeycomb-frame polygon { fill: transparent; stroke: var(--crystal-edge); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--checked .dt-honeycomb-frame polygon { fill: var(--crystal-fill); stroke: var(--crystal-edge); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--checked .dt-calendar-cell-mark { display: block; width: 12px; height: 12px; top: 78%; opacity: 1; }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--checked .dt-calendar-cell-mark circle { stroke: var(--crystal-edge); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--late { color: var(--dt-term-warn); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--late .dt-honeycomb-frame polygon { stroke: var(--dt-term-warn); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--missed .dt-honeycomb-frame polygon { stroke: var(--dt-term-miss); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--future { color: var(--crystal-muted); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--today .dt-honeycomb-frame polygon { stroke: var(--crystal-today); stroke-width: 2; }
+.dt-crystal-checkin .dt-calendar-cell[aria-pressed='true'] .dt-calendar-cell-num { text-decoration: underline; text-underline-offset: 3px; }
+.dt-crystal-checkin .dt-honeycomb-heatmap .dt-calendar-cell:focus-visible { outline: 2px solid var(--crystal-edge); outline-offset: -2px; }
+.dt-crystal-rail { padding: 12px 8px; border: 1px solid var(--crystal-edge); border-radius: 8px; color: var(--crystal-ink); }
+.dt-crystal-rail__heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 12px; }
+.dt-crystal-rail__heading > span { font-size: 10px; letter-spacing: .08em; color: var(--crystal-muted); }
+.dt-crystal-rail progress { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.dt-crystal-rail__track { margin: 12px 4px 4px; height: 10px; border: 1px solid var(--crystal-edge); border-radius: 3px; background: rgba(94, 162, 204, .08); }
+.dt-crystal-rail__track > span { position: relative; display: block; height: 100%; background: linear-gradient(90deg, #3c86b9, #9ee0ff); box-shadow: 0 0 5px rgba(100, 195, 255, .25); }
+.dt-crystal-rail__track i { position: absolute; right: -4px; top: -3px; width: 8px; height: 14px; background: var(--crystal-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .dt-crystal-checkin, .dt-crystal-checkin * { animation: none !important; transition: none !important; }
+}
+/* Explicit labels replace the legacy receipt-time pseudo label. */
+.dt-crystal-checkin .dt-status-summary time::before { content: none; }
+.dt-crystal-checkin .dt-status-summary span[data-testid='report-streak']::before { content: '紀錄'; }
+:root[data-theme] .dt-crystal-checkin .dt-dock-header,
+:root[data-theme] .dt-crystal-checkin .dt-dock-tabs { background: rgba(104, 159, 196, .08); }
+:root[data-theme] .dt-crystal-checkin .dt-dock-tab { color: var(--crystal-muted); }
+:root[data-theme] .dt-crystal-checkin .dt-dock-tab.is-active { color: var(--crystal-ink); border-color: var(--crystal-edge); background: var(--crystal-fill); box-shadow: inset 0 0 8px rgba(108, 192, 245, .08); }
+.dt-crystal-checkin .dt-calendar-legend .dt-legend-item:first-child circle { stroke: var(--crystal-today); }
+.dt-crystal-checkin .dt-calendar-legend .dt-legend-item:nth-child(2) circle { stroke: var(--crystal-edge); }
+
+/* CUI-2: reuse the frozen CUI-1 material class; scope content to these views. */
+:root[data-theme] :is(.dt-crystal-hydration, .dt-crystal-usage) {
+  --text: var(--crystal-ink);
+  --text-2: var(--crystal-muted);
+  --text-3: var(--crystal-muted);
+  --accent: var(--crystal-edge);
+  --border: color-mix(in srgb, var(--crystal-edge) 35%, transparent);
+  --surface: color-mix(in srgb, var(--crystal-fill) 45%, transparent);
+  --surface-2: var(--crystal-fill);
+}
+:root[data-theme] .dt-crystal-hydration .hyd-tab {
+  --hyd-accent: var(--crystal-edge);
+  --hyd-tint: var(--crystal-fill);
+  --hyd-border: var(--border);
+  --hyd-level: linear-gradient(180deg, color-mix(in srgb, var(--crystal-edge) 72%, transparent), color-mix(in srgb, var(--crystal-edge) 30%, transparent));
+  gap: 16px;
+}
+:root[data-theme] .dt-crystal-hydration .hyd-summary {
+  border-radius: 10px;
+  padding: 16px 12px;
+  background: var(--crystal-fill);
+}
+:root[data-theme] .dt-crystal-hydration .hyd-summary__total span {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  color: var(--crystal-ink);
+}
+
+/* Borderless Moonveil interaction closure.
+   This layer intentionally sits after the Crystal skin: it changes only
+   material and interaction states while the canonical tab/date/store owners
+   above remain untouched. */
+:root[data-theme] :is(.dt-window, .dt-sheet).dt-crystal-checkin {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(120, 198, 246, .13), transparent 44%),
+    linear-gradient(145deg, rgba(20, 38, 57, .94), rgba(12, 22, 36, .92));
+}
+
+:root[data-theme='light'] :is(.dt-window, .dt-sheet).dt-crystal-checkin {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(94, 174, 222, .14), transparent 46%),
+    linear-gradient(145deg, rgba(255, 251, 242, .96), rgba(231, 241, 247, .94));
+}
+
+:root[data-theme] .dt-crystal-checkin .dt-dock-header {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+:root[data-theme] .dt-crystal-checkin .dt-dock-tabs {
+  justify-content: center;
+  gap: clamp(18px, 8vw, 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dt-crystal-checkin .dt-dock-tab {
+  flex: 0 0 52px;
+  width: 52px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--crystal-muted);
+  background: transparent;
+  transition:
+    color var(--rune-motion-quick) ease-out,
+    background var(--rune-motion-quick) ease-out,
+    box-shadow var(--rune-motion-standard) ease-out,
+    transform var(--rune-motion-instant) ease-out;
+}
+
+.dt-crystal-checkin .dt-dock-tab-label { display: none; }
+.dt-crystal-checkin .dt-dock-tab svg { width: 21px; height: 21px; }
+
+:root[data-theme] .dt-crystal-checkin .dt-dock-tab.is-active {
+  color: var(--crystal-ink);
+  border: 0;
+  background: radial-gradient(circle, rgba(121, 202, 251, .2), rgba(121, 202, 251, .05) 56%, transparent 72%);
+  box-shadow: 0 0 18px rgba(108, 192, 245, .24);
+}
+
+.dt-crystal-checkin .dt-dock-tab:active { transform: scale(.96); }
+.dt-crystal-checkin .dt-dock-tab:focus-visible {
+  outline: 2px solid var(--crystal-edge);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dt-crystal-checkin .dt-dock-tab:hover {
+    color: var(--crystal-ink);
+    background: radial-gradient(circle, rgba(121, 202, 251, .14), transparent 70%);
+  }
+}
+
+.dt-crystal-checkin .dt-status-summary {
+  position: relative;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(91, 154, 198, .09);
+  box-shadow: inset 0 1px 0 rgba(220, 240, 255, .08), 0 10px 26px rgba(43, 135, 194, .08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Phase A — Status Overview owns the compact report/month/mood composition.
+   Its breakpoints follow the available content width, not the viewport, so the
+   same layout remains valid when a future free window is narrower than desktop. */
+.dt-checkin-content {
+  container: dt-status-overview / inline-size;
+}
+
+.dt-status-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.dt-status-overview > * { min-width: 0; }
+
+.dt-status-overview__insights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dt-status-overview__action,
+.dt-status-overview > .dt-daily-mood {
+  grid-column: 1 / -1;
+}
+
+.dt-status-overview__action { margin-top: 0; }
+
+.dt-crystal-checkin .dt-crystal-rail--compact {
+  padding: 8px 9px;
+  border-color: color-mix(in srgb, var(--crystal-edge) 28%, transparent);
+  background: rgba(91, 154, 198, .055);
+}
+
+.dt-crystal-rail--compact .dt-crystal-rail__heading {
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.dt-crystal-rail--compact .dt-crystal-rail__heading > span {
+  letter-spacing: .06em;
+}
+
+.dt-crystal-rail--compact .dt-crystal-rail__track {
+  height: 6px;
+  margin: 7px 1px 5px;
+}
+
+.dt-crystal-rail--compact .dt-crystal-rail__track i {
+  right: -3px;
+  top: -3px;
+  width: 6px;
+  height: 10px;
+}
+
+.dt-status-overview__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  color: var(--crystal-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-mood-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: rgba(91, 154, 198, .055);
+  color: var(--crystal-ink);
+  font-family: var(--dt-term-mono);
+}
+
+.dt-mood-summary__label,
+.dt-mood-summary__meaning {
+  overflow: hidden;
+  color: var(--crystal-muted);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dt-mood-summary strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dt-mood-summary__toggle {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: stretch;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--crystal-edge) 35%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--crystal-edge) 8%, transparent);
+  color: var(--crystal-ink);
+  font: 11px/1.35 var(--font-body);
+  cursor: pointer;
+}
+
+.dt-mood-summary__toggle:focus-visible {
+  outline: 2px solid var(--crystal-edge);
+  outline-offset: 2px;
+}
+
+.dt-mood-summary__toggle:active { transform: scale(.97); }
+
+.dt-status-overview > .dt-daily-mood {
+  padding: 10px 2px 2px;
+}
+
+@container dt-status-overview (min-width: 370px) {
+  .dt-status-overview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@container dt-status-overview (min-width: 460px) {
+  .dt-status-overview {
+    grid-template-columns: minmax(210px, .92fr) minmax(230px, 1.08fr);
+    gap: 14px;
+  }
+
+  .dt-status-overview__insights { gap: 10px; }
+  .dt-crystal-checkin .dt-crystal-rail--compact,
+  .dt-mood-summary { padding: 10px 12px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dt-mood-summary__toggle:hover {
+    background: color-mix(in srgb, var(--crystal-edge) 14%, transparent);
+  }
+}
+
+:root[data-theme='light'] .dt-crystal-checkin .dt-status-summary {
+  background: rgba(255, 255, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 10px 24px rgba(55, 113, 151, .08);
+}
+
+.dt-crystal-checkin .dt-report-btn {
+  border-color: color-mix(in srgb, var(--crystal-edge) 55%, transparent);
+  background: color-mix(in srgb, var(--crystal-edge) 14%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--crystal-edge) 10%, transparent);
+  transition:
+    background var(--rune-motion-quick) ease-out,
+    box-shadow var(--rune-motion-standard) ease-out,
+    transform var(--rune-motion-instant) ease-out;
+}
+
+.dt-crystal-checkin .dt-report-btn:active { transform: scale(.985) translateY(1px); }
+
+.dt-crystal-checkin .dt-honeycomb-weekdays,
+.dt-crystal-checkin .dt-honeycomb-week {
+  grid-template-columns: repeat(7, 44px);
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+}
+
+.dt-crystal-checkin .dt-honeycomb-heatmap .dt-calendar-cell {
+  width: 44px;
+  min-width: 44px;
+  height: 48px;
+  transition:
+    color var(--rune-motion-quick) ease-out,
+    transform var(--rune-motion-instant) ease-out,
+    filter var(--rune-motion-standard) ease-out;
+}
+
+:root[data-theme] .dt-crystal-checkin .dt-honeycomb-frame polygon,
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--checked .dt-honeycomb-frame polygon,
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--missed .dt-honeycomb-frame polygon,
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--late .dt-honeycomb-frame polygon,
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--future .dt-honeycomb-frame polygon {
+  fill: transparent;
+  stroke: transparent;
+  transition:
+    fill var(--rune-motion-standard) ease-out,
+    stroke var(--rune-motion-quick) ease-out,
+    filter var(--rune-motion-standard) ease-out;
+}
+
+/* Status remains readable without default tile chrome: completed uses a ring,
+   missed keeps its cross, late keeps the warm marker, future is muted. */
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--checked { color: var(--dt-term-ok); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--missed { color: var(--dt-term-miss); }
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--future { color: var(--crystal-muted); }
+
+/* Today owns the pale-gold hex. Selection owns the ice-blue veil/glow, so the
+   two signals remain independent even when today is selected. */
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--today .dt-honeycomb-frame polygon {
+  fill: rgba(234, 211, 163, .07);
+  stroke: var(--crystal-today);
+  stroke-width: 1.5;
+}
+
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell[aria-pressed='true'] {
+  transform: scale(1.03);
+  filter: drop-shadow(0 0 7px rgba(108, 192, 245, .34));
+}
+
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell[aria-pressed='true'] .dt-honeycomb-frame polygon {
+  fill: rgba(108, 192, 245, .13);
+  stroke: color-mix(in srgb, var(--crystal-edge) 72%, transparent);
+  stroke-width: 1.25;
+}
+
+:root[data-theme] .dt-crystal-checkin .dt-calendar-cell--today[aria-pressed='true'] .dt-honeycomb-frame polygon {
+  stroke: var(--crystal-today);
+  stroke-width: 1.75;
+}
+
+.dt-crystal-checkin .dt-calendar-cell:active { transform: scale(.97); }
+.dt-crystal-checkin .dt-honeycomb-heatmap .dt-calendar-cell:focus-visible {
+  outline: none;
+  transform: scale(1.03);
+}
+:root[data-theme] .dt-crystal-checkin .dt-honeycomb-heatmap .dt-calendar-cell:focus .dt-honeycomb-frame polygon,
+:root[data-theme] .dt-crystal-checkin .dt-honeycomb-heatmap .dt-calendar-cell:focus-visible .dt-honeycomb-frame polygon {
+  fill: rgba(108, 192, 245, .1);
+  stroke: var(--crystal-edge);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px rgba(108, 192, 245, .36));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dt-crystal-checkin .dt-calendar-cell:hover { color: var(--crystal-ink); }
+  :root[data-theme] .dt-crystal-checkin .dt-calendar-cell:hover .dt-honeycomb-frame polygon {
+    fill: rgba(108, 192, 245, .07);
+    stroke: color-mix(in srgb, var(--crystal-edge) 68%, transparent);
+  }
+  :root[data-theme] .dt-crystal-checkin .dt-calendar-cell--today:hover .dt-honeycomb-frame polygon { stroke: var(--crystal-today); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-crystal-checkin :is(.dt-dock-tab, .dt-report-btn, .dt-calendar-cell, .dt-honeycomb-frame polygon) {
+    transition-duration: .01ms !important;
+  }
+}
+:root[data-theme] .dt-crystal-hydration .hyd-progress {
+  border-color: var(--crystal-edge);
+  background: var(--crystal-fill);
+  box-shadow: inset 0 1px 12px var(--crystal-fill), 0 4px 14px color-mix(in srgb, var(--crystal-edge) 12%, transparent);
+}
+:root[data-theme] .dt-crystal-hydration :is(.hyd-quick-btn, .hyd-quick-chip, .hyd-custom-row input, .hyd-quick-picker) {
+  border-radius: 10px;
+}
+:root[data-theme] .dt-crystal-hydration :is(.hyd-entry-row, .hyd-settings-section) {
+  border-color: var(--border);
+}
+:root[data-theme] .dt-crystal-usage .usage-ctrl-content {
+  --usage-surface: var(--surface);
+  --usage-surface-elevated: var(--crystal-fill);
+  --usage-text-primary: var(--crystal-ink);
+  --usage-text-secondary: var(--crystal-muted);
+  --usage-border: var(--border);
+  --usage-divider: var(--border);
+  --usage-chart-muted: color-mix(in srgb, var(--crystal-edge) 20%, transparent);
+  --usage-chart-primary: var(--crystal-edge);
+  --usage-chart-peak: var(--crystal-today);
+  --usage-button-surface: var(--crystal-fill);
+  --usage-button-border: var(--border);
+}
+:root[data-theme] .dt-crystal-usage .boundary-details { --accent: var(--crystal-edge); }
+:root[data-theme] .dt-crystal-usage :is(.boundary-episode, .usage-ctrl-chart-section, .usage-ctrl-modules) {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+:root[data-theme] .dt-crystal-usage .boundary-details > .boundary-rules-section {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+:root[data-theme] .dt-crystal-usage .boundary-rules-list { line-height: 1.6; }
+:root[data-theme] :is(.dt-crystal-hydration, .dt-crystal-usage) :is(button, input, select):focus-visible {
+  outline: 2px solid var(--crystal-edge);
+  outline-offset: 2px;
+}
+:root[data-theme] :is(.dt-crystal-hydration, .dt-crystal-usage) {
+  --dt-term-ink: var(--crystal-ink);
+  --dt-term-ink-2: var(--crystal-muted);
+  --dt-term-ink-3: var(--crystal-muted);
+  --dt-term-accent: var(--crystal-edge);
+  --dt-term-accent-bright: var(--crystal-edge);
+  --dt-term-accent-dim: var(--crystal-muted);
+  --dt-term-line: var(--border);
+  --dt-term-line-strong: color-mix(in srgb, var(--crystal-edge) 45%, transparent);
+  --dt-term-panel: var(--surface);
+  --dt-term-panel-2: var(--crystal-fill);
+}
+:root[data-theme] :is(.dt-crystal-hydration, .dt-crystal-usage) button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ════════════════════════════════════════
+   RUNE TERMINAL — Daily Status Phase C: anchored / free window runtime
+   Presentation only. One geometry owner stays in the component; this block adds
+   the explicit drag grip (free mode only), the minimal mode switch inside the
+   existing header chrome, and the free-window viewport box. No resize affordance
+   and no resize grip is introduced here (Phase D owns that contract).
+   ════════════════════════════════════════ */
+
+.dt-window.dt-status-popover[data-window-mode='free'] {
+  /* The free box is already clamped to the 12px viewport margin on every side,
+     so the shell may use the same margin instead of the anchored 48px inset. */
+  max-width: calc(100vw - 24px);
+}
+
+/* Explicit drag handle: full-width grip strip, free mode only. Tabs, calendar
+   cells, the mood editor, hydration/boundary controls and the scroll body never
+   start a drag. */
+.dt-window-grip {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: transparent;
+}
+.dt-window-grip:active { cursor: grabbing; }
+.dt-window-grip::before {
+  content: '';
+  width: 34px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-term-accent) 24%, transparent);
+  transition: background 140ms ease;
+}
+.dt-window-grip:hover::before { background: color-mix(in srgb, var(--dt-term-accent) 52%, transparent); }
+@media (prefers-reduced-motion: reduce) { .dt-window-grip::before { transition: none; } }
+
+/* Selection is suppressed for the whole gesture; the class never persists. */
+body.dt-window-dragging,
+body.dt-window-dragging * { user-select: none !important; -webkit-user-select: none !important; }
+body.dt-window-dragging { cursor: grabbing; }
+
+/* The tabs keep the header row and share it with the mode switch. */
+.dt-status-popover .dt-dock-tabs { flex: 1 1 auto; width: auto; min-width: 0; }
+.dt-dock-mode {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dt-term-ink-3);
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.dt-dock-mode:hover { background: color-mix(in srgb, var(--dt-term-accent) 8%, transparent); border-color: var(--dt-term-line); color: var(--dt-term-accent-bright); }
+.dt-dock-mode[aria-pressed='true'] { background: color-mix(in srgb, var(--dt-term-accent) 10%, transparent); border-color: var(--dt-term-line-strong); color: var(--dt-term-accent-bright); }
+.dt-dock-mode:focus-visible { outline: 2px solid var(--dt-term-accent-bright); outline-offset: 2px; }
+
+/* ════════════════════════════════════════
+   RUNE TERMINAL — Daily Status Phase D: bottom-right corner resize
+   One minimal diagonal grip inside the free window’s bottom-right corner. Free mode
+   only: anchored never renders it and the mobile sheet is untouched. Presentation
+   only — the box stays owned by TodayStatusFloat + windowGeometry.ts, and the grip
+   never covers a dock-body control (see the reserved corner gutter below).
+   ════════════════════════════════════════ */
+
+.dt-window-resize {
+  position: absolute;
+  /* 2px clear of the 6px `.dt-dock-body` scrollbar, inside the 20px shell radius. */
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  display: grid;
+  place-items: end;
+  /* >= 44x44 pointer target; the visible glyph stays a 15px double diagonal at the
+     bottom-right of this box, so the affordance is minimal, not a solid button. */
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;                /* the glow reads as a halo, never a button box */
+  background: transparent;             /* strokes only: never a solid button */
+  color: color-mix(in srgb, var(--crystal-edge, #81bfe7) 62%, transparent);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 160ms ease, box-shadow 160ms ease;
+}
+.dt-window-resize svg { display: block; }
+
+/* 微弱光暈 on hover; the brightened state holds for the whole drag. */
+@media (hover: hover) and (pointer: fine) {
+  .dt-window-resize:hover {
+    color: var(--crystal-edge, #81bfe7);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--crystal-edge, #81bfe7) 18%, transparent);
+  }
+}
+body.dt-window-resizing .dt-window-resize {
+  color: var(--crystal-edge, #81bfe7);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--crystal-edge, #81bfe7) 30%, transparent);
+}
+.dt-window-resize:focus-visible { outline: 2px solid var(--crystal-edge, #81bfe7); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .dt-window-resize { transition: none; } }
+
+/* The corner the grip owns is reserved in both desktop presentations (Phase D.1 renders
+   the grip in Anchored and Free alike), so no dock-body control can sit under it. The
+   mobile sheet is a .dt-sheet and is untouched. */
+.dt-window.dt-status-popover .dt-dock-body {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The resize cursor holds for the whole gesture, even outside the grip. */
+body.dt-window-resizing { cursor: nwse-resize; }

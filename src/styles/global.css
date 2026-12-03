@@ -77,6 +77,33 @@ body {
   transition: background var(--dur-slow), color var(--dur-slow);
 }
 
+/* ── Global typography scale (T1) ──────────────────────────────────────────
+   `--font-scale` is the single canonical size preference
+   (`useAppStore.themeConfig.fontScale`, 0.85–1.25). It must stay on <html>: the
+   app renders 20+ `createPortal` surfaces straight into <body>, and moving the
+   variable down into a shell container would silently kill all of them.
+
+   The rule below is the Runtime Adapter bridge for surfaces whose `font-size` is
+   still authored in px (see features/typography/globalTextScale.ts). It scales
+   text glyphs only — never icons, Dock, panel, window or hit-area geometry.
+   Form controls are excluded on purpose: they keep their authored size so iOS
+   Safari never auto-zooms on focus. */
+[data-rune-scaled-text]:not(input):not(textarea):not(select):not([contenteditable='true']) {
+  font-size: calc(var(--rune-text-base-size) * var(--font-scale, 1)) !important;
+}
+
+/* iOS/Android auto-zoom floor: any focused field under 16px triggers a viewport
+   zoom that cannot be undone without a second tap. Coarse pointers only, so the
+   desktop density is untouched. */
+@media (pointer: coarse) {
+  input:not([type='range']):not([type='color']):not([type='checkbox']):not([type='radio']),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: max(16px, 1em);
+  }
+}
+
 #root {
   width: 100%;
   min-height: 0;

@@ -4,6 +4,7 @@ import { useAppStore, selectPartnerDisplayName } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
 import { savePetImage, deletePetImages } from '@/store/petImages';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { t } from '@/i18n';
 import type { AvatarImageMeta } from '@/types';
 import { compressImageFile, compressedImageName } from '@/utils/imageCompression';
@@ -98,7 +99,13 @@ export function ProfileEditSheet({ isOpen, onClose, mode }: ProfileEditSheetProp
       return;
     }
     const key = `avatar-${mode}-${crypto.randomUUID()}`;
-    await savePetImage(key, compressed);
+    try { await savePetImage(key, compressed); }
+    catch {
+      setError('頭像無法儲存，原本的頭像已保留。');
+      e.target.value = '';
+      return;
+    }
+    setError('');
     const compressedType = compressed.type || 'image/png';
     const meta: AvatarImageMeta = {
       storage: 'indexeddb',
@@ -211,7 +218,7 @@ export function ProfileEditSheet({ isOpen, onClose, mode }: ProfileEditSheetProp
           <div className="quick-sheet-field">
             <span className="quick-sheet-label">頭像</span>
             <div className="profile-edit-avatar-row">
-              <AvatarImage avatarConfig={avatarImage} fallbackInitial={avatarInitial} initial={avatarInitial} color={avatarColor} size={56} label={title} />
+              <AvatarImage avatarConfig={avatarImage} fallbackInitial={avatarInitial} initial={avatarInitial} color={avatarColor} size={56} label={title} frameFor={isUser ? 'user' : frameSubjectForPartner(partner)} />
               <div className="profile-edit-avatar-actions">
                 <button type="button" className="btn-ghost profile-edit-mini-btn"
                   onClick={() => fileInputRef.current?.click()}>上傳</button>

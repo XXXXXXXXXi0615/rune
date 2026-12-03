@@ -1,3 +1,4 @@
+import { isLocalDateKey, localDateKey } from '@/utils/date';
 const STORAGE_KEY = 'lunartide_period_records_v1';
 /** Schema version for symptom tags migration (Phase 3.2) */
 const CURRENT_SCHEMA_VERSION = 1;
@@ -7,7 +8,8 @@ export type PeriodMood = 'calm' | 'gentle' | 'radiant' | 'turbulent' | 'stormy';
 export interface PeriodRecord {
   id: string;
   startDate: string; // YYYY-MM-DD
-  endDate: string;   // YYYY-MM-DD
+  /** Inclusive last bleeding day when completed. `null` / omitted means ongoing. */
+  endDate?: string | null;
   symptoms: string[];
   notes: string;
   createdAt: number;
@@ -52,11 +54,25 @@ export function loadPeriodRecords(): PeriodRecord[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const records = JSON.parse(raw) as PeriodRecord[];
-      // Phase 3.2 migration: add symptomTags from old symptoms array
-      return migrateSymptomTags(records);
+      // Phase 3.2 migration: add symptomTags from old symptoms array.
+      // Does not rewrite endDate of existing completed records.
+      return migrateSymptomTags(records).map(canonicalizePeriodRecord);
     }
   } catch { /* ignore */ }
   return [];
+}
+
+/** Read-only health probe for presentation error states. Never writes. */
+export function readPeriodStorageState(): { status: 'ok' | 'corrupt'; records: PeriodRecord[] } {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { status: 'ok', records: [] };
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return { status: 'corrupt', records: [] };
+    return { status: 'ok', records: migrateSymptomTags(parsed as PeriodRecord[]).map(canonicalizePeriodRecord) };
+  } catch {
+    return { status: 'corrupt', records: [] };
+  }
 }
 
 /** Phase 3.2: Migrate old symptoms[] to symptomTags[].
@@ -91,10 +107,17 @@ function migrateSymptomTags(records: PeriodRecord[]): PeriodRecord[] {
 }
 
 export function savePeriodRecord(record: PeriodRecord): void {
+  const next = canonicalizePeriodRecord(record);
+  const invalid = validatePeriodRecordShape(next);
+  if (invalid) throw new PeriodRecordValidationError(invalid);
   const records = loadPeriodRecords();
-  const idx = records.findIndex((r) => r.id === record.id);
-  if (idx >= 0) records[idx] = record;
-  else records.push(record);
+  const idx = records.findIndex((r) => r.id === next.id);
+  if (isOngoingPeriod(next)) {
+    const conflict = records.find((r) => r.id !== next.id && isOngoingPeriod(r));
+    if (conflict) throw new PeriodRecordConflictError(conflict);
+  }
+  if (idx >= 0) records[idx] = next;
+  else records.push(next);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
 }
 
@@ -105,7 +128,7 @@ export function deletePeriodRecord(id: string): void {
 
 export function createPeriodRecord(
   startDate: string,
-  endDate: string,
+  endDate: string | null,
   symptoms: string[],
   notes: string,
   mood?: PeriodMood,
@@ -127,6 +150,68 @@ export function createPeriodRecord(
     _schemaVersion: CURRENT_SCHEMA_VERSION,
     createdAt: Date.now(),
   };
+}
+
+
+export class PeriodRecordValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PeriodRecordValidationError';
+  }
+}
+
+export class PeriodRecordConflictError extends Error {
+  readonly existing: PeriodRecord;
+  constructor(existing: PeriodRecord) {
+    super('已有進行中的經期紀錄');
+    this.name = 'PeriodRecordConflictError';
+    this.existing = existing;
+  }
+}
+
+/** Completed records always have a YYYY-MM-DD endDate, including start === end. */
+export function isOngoingPeriod(record: Pick<PeriodRecord, 'endDate'>): boolean {
+  return record.endDate == null || record.endDate === '';
+}
+
+export function listOngoingPeriods(records: readonly PeriodRecord[]): PeriodRecord[] {
+  return records.filter(isOngoingPeriod);
+}
+
+export function canonicalizePeriodRecord(record: PeriodRecord): PeriodRecord {
+  if (record.endDate === '' || record.endDate === undefined) return { ...record, endDate: null };
+  return record;
+}
+
+export function validatePeriodRecordShape(record: Pick<PeriodRecord, 'startDate' | 'endDate'>): string | null {
+  return validatePeriodBounds(record.startDate, isOngoingPeriod(record) ? null : record.endDate ?? null);
+}
+
+/** Structural checks only. Future-date limits are enforced in the editor UI. */
+export function validatePeriodBounds(startDate: string, endDate: string | null | undefined): string | null {
+  if (!isLocalDateKey(startDate)) return '開始日期無效';
+  if (endDate == null || endDate === '') return null;
+  if (!isLocalDateKey(endDate)) return '結束日期無效';
+  if (endDate < startDate) return '結束日期不能早於開始日期';
+  return null;
+}
+
+export function isFuturePeriodDate(value: string, today: string = localDateKey()): boolean {
+  return isLocalDateKey(value) && value > today;
+}
+
+/** Inclusive coverage. Ongoing records cover start…today only, never future days. */
+export function periodCoversDate(record: PeriodRecord, date: string, today: string = localDateKey()): boolean {
+  if (!isLocalDateKey(record.startDate) || !isLocalDateKey(date)) return false;
+  if (record.startDate > date) return false;
+  if (isOngoingPeriod(record)) return date <= today;
+  return typeof record.endDate === 'string' && isLocalDateKey(record.endDate) && record.endDate >= date;
+}
+
+export function periodDisplayRange(record: PeriodRecord): string {
+  if (isOngoingPeriod(record)) return `進行中 · 開始於 ${record.startDate}`;
+  if (!record.endDate || record.endDate === record.startDate) return record.startDate;
+  return `${record.startDate} – ${record.endDate}`;
 }
 
 export interface PeriodUndoEntry {

@@ -35,7 +35,7 @@ import { getMcpRuntime } from '@/core/mcpRuntime';
 import { logMCPToolCall } from '@/core/aiTelemetry';
 import { useAppStore } from '@/store/useAppStore';
 import { executeAgentTool, agentToolToDefinition } from './agentToolExecutor';
-import { executeCalendarSeeWithSnapshot, executeCalendarTool, type CalendarToolInput } from '@/features/calendar/calendarToolAdapter';
+import { executeCalendarSee, executeCalendarTool, type CalendarToolInput } from '@/features/calendar/calendarToolAdapter';
 import { executeMomentsAgentTool, MOMENTS_TOOL_DEFINITION, type MomentsAgentToolInput } from '@/features/moments/agentTools';
 
 const CALENDAR_TOOL_DEFINITION: ToolDefinition = {
@@ -224,7 +224,7 @@ export async function* streamWithMcpTools(
 
         if (toolName === 'calendar') {
           const input = args as unknown as CalendarToolInput;
-          const content = input.action === 'see' ? (await executeCalendarSeeWithSnapshot(input)).content : JSON.stringify(executeCalendarTool(input));
+          const content = input.action === 'see' ? (await executeCalendarSee(input)).content : JSON.stringify(executeCalendarTool(input));
           results.push({ tool_call_id: tc.id, role: 'tool', content });
           continue;
         }

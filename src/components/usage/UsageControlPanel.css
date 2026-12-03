@@ -15,6 +15,8 @@
 }
 .usage-ctrl-panel { position:relative; z-index:160; }
 
+.usage-ctrl-orb{position:relative;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--usage-chart-primary) 34%,transparent);background:color-mix(in srgb,var(--usage-surface) 72%,transparent);color:var(--usage-text-secondary);cursor:pointer;display:grid;place-items:center;transition:transform .15s ease,box-shadow .15s ease,color .15s ease,border-color .15s ease;box-shadow:0 5px 16px color-mix(in srgb,var(--usage-text-primary) 14%,transparent)}
+
 :root[data-theme='dark'] .usage-ctrl-panel, :root[data-theme='dark'] .usage-ctrl-content {
   --usage-surface: color-mix(in srgb, var(--surface, #202a2e) 94%, transparent);
   --usage-surface-elevated: color-mix(in srgb, var(--surface-2, #293438) 82%, var(--surface, #202a2e));
@@ -39,57 +41,105 @@
   -webkit-backdrop-filter: blur(2px) saturate(.9);
 }
 
-.usage-ctrl-orb {
-  position: relative;
-  z-index: 2;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--usage-chart-primary) 34%, transparent);
-  background: color-mix(in srgb, var(--usage-surface) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-  color: var(--usage-text-secondary);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: transform .15s ease, box-shadow .15s ease, color .15s ease, border-color .15s ease;
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--usage-text-primary) 14%, transparent);
-}
+/* ── Dual-capsule top bar ──────────────────────────────────────────────────
+   The former single shared island is split into two independent capsules:
 
-.usage-ctrl-island-family{display:flex;align-items:center;gap:0;position:relative;padding:0 2px;border-radius:999px;background:color-mix(in srgb,var(--usage-surface) 64%,transparent);box-shadow:0 4px 14px color-mix(in srgb,var(--usage-text-primary) 10%,transparent)}
-/* Phase D.1 — primary capsule: the main capsule owns the freed middle space and
-   the satellite orb stays physically attached to it. */
-.usage-ctrl-capsule{flex:1 1 auto;min-width:0;overflow:hidden;height:44px;padding:0 10px 0 12px;display:flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--usage-chart-primary) 28%,transparent);border-right:0;border-radius:999px 8px 8px 999px;background:color-mix(in srgb,var(--usage-surface) 76%,transparent);color:var(--usage-text-primary);font:650 11px/1 var(--font-body,system-ui);white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px color-mix(in srgb,#fff 40%,transparent)}
-.usage-ctrl-capsule time{font-variant-numeric:tabular-nums;color:var(--usage-text-secondary)}
-.usage-ctrl-summary-narrow{display:none}
+     [avatar]  [① capsule-companion: agent · link · user]            [② capsule-status: ✓ 今日已報備 · 02:38 | ☾/☀]
+
+   Each capsule owns its own surface, so the family wrapper is only a
+   positioning row and capsule ② is pushed to the trailing edge. */
+.usage-ctrl-island-family{display:flex;align-items:center;gap:8px;position:relative;padding:0;background:none;box-shadow:none}
+.pair-identity-capsule{
+  flex:0 1 auto;
+  min-width:0;
+  height:44px;
+  padding:0 12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  border:1px solid rgba(58,46,38,.1);
+  border-radius:999px;
+  background:rgba(58,46,38,.07);
+  box-shadow:none;
+}
+[data-theme='dark'] .pair-identity-capsule{
+  background:rgba(255,248,240,.08);
+  border-color:rgba(255,255,255,.1);
+}
+.pair-identity-capsule__avatar{
+  width:44px;
+  height:44px;
+  min-width:44px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  cursor:pointer;
+}
+.pair-identity-capsule__avatar .avatar-image,
+.pair-identity-capsule__avatar img{width:32px;height:32px;max-width:32px;max-height:32px;border-radius:50%;}
+.pair-identity-capsule__link{width:32px;height:38px;min-width:32px;padding:0;border:0;background:transparent;display:grid;place-items:center;color:var(--usage-text-secondary);opacity:.58;border-radius:999px;}
+.pair-identity-capsule[data-connection-state='unknown'] .pair-identity-capsule__link{stroke-dasharray:2 2;}
+.pair-identity-capsule__avatar:focus-visible{outline:2px solid var(--usage-chart-primary);outline-offset:1px;}
+/* Capsule ② — Daily Status copy, divider and the appearance toggle. The status
+   copy is the only interactive Daily Status entry (unchanged aria contract);
+   the divider and the toggle are siblings, never nested inside it. */
+.capsule-status{
+  /* Never squeezes the Daily Status reading: when the frame is tight, capsule ①
+     gives ground instead, so the status text is never truncated. */
+  flex:0 0 auto;
+  margin-left:auto;
+  min-width:0;
+  height:44px;
+  padding:0 14px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  border:1px solid rgba(58,46,38,.1);
+  border-radius:999px;
+  background:rgba(58,46,38,.07);
+  color:var(--usage-text-primary);
+}
+[data-theme='dark'] .capsule-status{
+  background:rgba(255,248,240,.08);
+  border-color:rgba(255,255,255,.1);
+}
+.capsule-status[data-open]{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.capsule-divider{width:1px;height:16px;flex:0 0 1px;background:rgba(58,46,38,.15)}
+[data-theme='dark'] .capsule-divider{background:rgba(255,255,255,.18)}
+.capsule-status .stb-right{gap:0}
+.capsule-status .home-theme-toggle{flex:0 0 auto}
+/* The status copy carries no surface of its own — the capsule is the surface. */
+.usage-ctrl-capsule{flex:0 1 auto;min-width:0;overflow:hidden;height:100%;min-height:44px;padding:0;display:flex;align-items:center;justify-content:flex-start;gap:8px;border:0;border-radius:999px;background:none;color:var(--usage-text-primary);white-space:nowrap;cursor:pointer;box-shadow:none}
+.obs-anchor{position:relative;display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;color:var(--amber,#d87c4c)}
+.obs-star-icon,.obs-check{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);transform-origin:center;color:inherit;transition:opacity var(--rune-motion-standard) ease,transform var(--rune-motion-surface) var(--rune-spring-control)}
+.obs-star-icon{opacity:.85}
+.obs-check{font-size:14px;font-weight:600;line-height:1;opacity:0}
+.obs-anchor[data-phase='morph'] .obs-star-icon{opacity:1;transform:translate(-50%,-50%) scale(1.18) rotate(45deg)}
+.obs-anchor[data-phase='seal'] .obs-star-icon,.obs-anchor[data-phase='confirmed'] .obs-star-icon{opacity:0;transform:translate(-50%,-50%) scale(.58) rotate(90deg)}
+.obs-anchor[data-phase='seal'] .obs-check{opacity:1;transform:translate(-50%,-50%) scale(1.14)}
+.obs-anchor[data-phase='confirmed'] .obs-check{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.obs-text{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.obs-label{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(58,46,38,.5);font-family:Inter,ui-sans-serif,system-ui,sans-serif;line-height:1;white-space:nowrap}
+[data-theme='dark'] .obs-label{color:rgba(255,252,246,.35)}
+.obs-value{font-size:13px;font-weight:500;color:rgba(58,46,38,.88);line-height:1;letter-spacing:.02em;white-space:nowrap;font-family:var(--font-body,'Noto Serif TC',serif)}
+[data-theme='dark'] .obs-value{color:rgba(255,252,246,.88)}
+.obs-time{font-size:12px;opacity:.55;letter-spacing:.06em;font-family:'SF Mono',ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){.obs-star-icon,.obs-check{transition:none}}
+.usage-ctrl-daily-entry{position:relative;z-index:2;flex:0 0 44px;width:44px;height:44px;margin-left:-3px;padding:0;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--usage-chart-primary) 34%,transparent);border-radius:10px 999px 999px 10px;background:color-mix(in srgb,var(--usage-surface) 72%,transparent);color:var(--usage-text-secondary);cursor:pointer;box-shadow:none;transition:transform .15s ease,color .15s ease,border-color .15s ease}
+.usage-ctrl-daily-entry svg{width:21px;height:21px}
+.usage-ctrl-daily-entry:hover{transform:translateY(-1px)}
+.usage-ctrl-daily-entry:focus-visible{outline:2px solid var(--usage-chart-primary);outline-offset:3px}
 .usage-ctrl-island-family .usage-ctrl-orb{margin-left:-3px;flex:0 0 auto;border-radius:10px 999px 999px 10px;box-shadow:none}
+.usage-ctrl-orb:hover{transform:translateY(-1px)}
+.usage-ctrl-orb svg{width:21px;height:21px}
+.usage-ctrl-orb:focus-visible{outline:2px solid var(--usage-chart-primary);outline-offset:3px}
 .usage-ctrl-capsule:focus-visible{outline:2px solid var(--usage-chart-primary);outline-offset:3px}
 
-/* Copy contraction ladder — responsive presentation only. The app shell is a
-   max-430px frame at every outer viewport, so this keys on the top bar's own
-   container width (360 → very narrow, 390 → narrow, 430/1440 frame → full). */
-@container topbar (max-width: 402px) {
-  .usage-ctrl-summary-wide { display: none; }
-  .usage-ctrl-summary-narrow { display: inline; }
-}
-@container topbar (max-width: 368px) {
-  .usage-ctrl-summary-narrow { display: none; }
-}
-
-.usage-ctrl-panel[data-open] .usage-ctrl-orb {
-  color: var(--usage-chart-primary);
-  border-color: color-mix(in srgb, var(--usage-chart-primary) 62%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--usage-chart-primary) 12%, transparent), 0 7px 20px color-mix(in srgb, var(--usage-text-primary) 18%, transparent);
-}
-
-.usage-ctrl-orb:hover { transform: translateY(-1px); }
-.usage-ctrl-orb svg { width: 21px; height: 21px; }
-
-.usage-ctrl-orb:focus-visible,
-.usage-ctrl-close:focus-visible,
-.usage-ctrl-btn:focus-visible {
+.usage-ctrl-close:focus-visible {
   outline: 2px solid var(--usage-chart-primary);
   outline-offset: 3px;
 }
@@ -153,7 +203,7 @@
 .usage-ring-block {
   display: flex;
   justify-content: center;
-  padding: 14px 16px 12px;
+  padding: 10px 16px 10px;
   border-bottom: 1px solid var(--usage-divider);
 }
 .usage-ring { position: relative; width: 176px; height: 176px; max-width: 100%; }
@@ -190,38 +240,59 @@
 .usage-ctrl-checkin button { min-width:52px; min-height:44px; border:1px solid var(--usage-button-border); border-radius:12px; background:var(--usage-button-surface); color:var(--usage-text-primary); font-weight:650; cursor:pointer; }
 .usage-ctrl-checkin button:focus-visible { outline:2px solid var(--usage-chart-primary); outline-offset:2px; }
 
-.usage-ctrl-chart-section { padding: 12px 22px 10px; border-bottom: 1px solid var(--usage-divider); }
+.usage-ctrl-chart-section { padding: 8px 16px 8px; border-bottom: 1px solid var(--usage-divider); }
 .usage-ctrl-section-label,
-.usage-ctrl-modules-title { margin-bottom: 8px; color: var(--usage-text-secondary); font-size: 11px; letter-spacing: .06em; }
-.usage-ctrl-chart { display: flex; align-items: flex-end; gap: 8px; height: 58px; }
-.usage-ctrl-chart-section{padding:8px 16px}.usage-ctrl-chart{height:36px;gap:7px}.usage-ctrl-chart span{flex:1;min-height:4px;border-radius:4px 4px 2px 2px;background:var(--usage-chart-muted)}.usage-ctrl-chart span.is-today{background:var(--usage-chart-primary)}
-.usage-ctrl-chart-bar { flex: 1; min-height: 4px; border-radius: 5px 5px 2px 2px; background: var(--usage-chart-muted); transition: height .3s ease; }
-.usage-ctrl-chart-bar.is-today { background: var(--usage-chart-primary); }
-.usage-ctrl-chart-bar:nth-last-child(2):not(.is-today) { background: color-mix(in srgb, var(--usage-chart-peak) 70%, var(--usage-chart-muted)); }
+.usage-ctrl-modules-title { margin-bottom: 6px; color: var(--usage-text-secondary); font-size: 11px; letter-spacing: .06em; }
 
-.usage-ctrl-modules { padding: 10px 16px 6px; }
-.usage-ctrl-module-row { display: flex; align-items: center; justify-content: space-between; min-height: 34px; font-size: 14px; }
-.usage-ctrl-module-row span:last-child { color: var(--usage-text-secondary); font-variant-numeric: tabular-nums; }
-.usage-ctrl-empty { min-height: 48px; display: grid; place-items: center; color: var(--usage-text-secondary); font-size: 13px; }
-
-.usage-ctrl-lock { margin: 0 16px; padding: 10px 0; border-top: 1px solid var(--usage-divider); }
-.usage-ctrl-lock-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--usage-text-secondary); font-size: 12px; }
-.usage-ctrl-lock-status { display: flex; align-items: center; gap: 8px; color: var(--usage-text-primary); font-weight: 650; white-space: nowrap; }
-.usage-ctrl-lock-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--usage-text-secondary); }
-.usage-ctrl-lock-dot.is-on { background: var(--success, #4e8b62); }
-
-.usage-ctrl-actions { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 6px 16px 2px; }
-.usage-ctrl-btn {
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--usage-button-border);
-  background: var(--usage-button-surface);
-  color: var(--usage-text-primary);
-  font: 650 13px/1 var(--font-body, system-ui);
-  cursor: pointer;
+/* Arc Activity Heatmap token bridge. The component remains local source, while
+   Rune owns the surrounding surface and theme roles. Only seven real days are
+   passed in, so narrow layouts never imply unavailable 30/90/365-day history. */
+.usage-activity-heatmap {
+  --foreground: var(--usage-text-primary);
+  --background: var(--usage-surface);
+  --surface: var(--usage-surface);
+  --accent: var(--usage-chart-primary);
+  --text-secondary: var(--usage-text-secondary);
+  --text-muted: var(--usage-text-secondary);
+  --border-strong: var(--usage-border);
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --text-xs: 10px;
+  --text-sm: 12px;
+  --leading-body: 1.45;
+  --radius-control: 8px;
+  --shadow-raised: 0 8px 24px color-mix(in srgb, var(--usage-text-primary) 18%, transparent);
+  --heatmap-surface: var(--usage-surface);
+  padding: 2px 0 4px;
 }
-.usage-ctrl-btn:hover { background: var(--usage-surface-elevated); }
+
+/* Top usage (Phase 1.1) — compact ranked summary: name, duration and a subtle
+   relative-share indicator. The ranking and durations are unchanged. */
+.usage-ctrl-modules { padding: 8px 16px 4px; }
+.usage-ctrl-module-row { display: grid; gap: 3px; padding: 4px 0; }
+.usage-ctrl-module-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; min-width: 0; }
+.usage-ctrl-module-name { color: var(--usage-text-primary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-ctrl-module-duration { color: var(--usage-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usage-ctrl-module-share { display: block; height: 3px; border-radius: 999px; background: var(--usage-chart-muted); overflow: hidden; }
+.usage-ctrl-module-share-fill { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--usage-chart-primary); transition: width .3s ease; }
+.usage-ctrl-empty { min-height: 44px; display: grid; place-items: center; color: var(--usage-text-secondary); font-size: 13px; }
+
+/* ── Collapsible sections (Usage Control) ─────────────────────────────────
+   作息規則 / 最近 7 天 / 今日使用紀錄 are disclosures built on the shared
+   AppAccordion. The accordion owns the outer spacing, so the inner blocks drop
+   their own horizontal padding. Only disclosure changes here — the 7-day and
+   module data, their sources and their values are untouched. */
+.usage-ctrl-content .usage-ctrl-accordion { margin: 0 16px 10px; }
+.usage-ctrl-accordion .usage-ctrl-modules { padding: 0; }
+
+.usage-ctrl-water-entry{flex:0 0 36px;width:36px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--usage-chart-primary) 28%,transparent);border-right:0;background:color-mix(in srgb,var(--usage-surface) 76%,transparent);color:var(--usage-chart-primary);cursor:pointer}
+.usage-ctrl-water-entry:focus-visible{outline:2px solid var(--usage-chart-primary);outline-offset:2px;z-index:1}
+
+/* Daily Status chrome cleanup — the Time Lock status block (TIME LOCK / 時間鎖 /
+   每日上限 / 剩餘) and the 設定時間鎖 CTA were retired from this presentation.
+   Their rules were removed with the markup; `useUsageStore.lockSettings` is
+   still the owner of the ring's used-vs-limit semantics. */
 
 @media (max-width: 767px) {
   .usage-ctrl-palette {
@@ -233,8 +304,63 @@
   }
 }
 
+/* ── Mobile density (≤430px app frame) ────────────────────────────────────
+   The Usage tab's ring and dividers shrink so the three accordions and the
+   Save / Close actions all stay reachable without scrolling past the ring.
+   The dialog's own max-height + overflow-y:auto bounds the scroll container;
+   we only retune internal spacing here. Disclosure state is unchanged. */
+@media (max-width: 430px) {
+  .usage-ring-block { padding: 6px 12px 6px; }
+  .usage-ring { width: 132px; height: 132px; }
+  .usage-ring-value { font-size: 22px; line-height: 1.05; }
+  .usage-ring-label { font-size: 10px; letter-spacing: .12em; }
+  .usage-ring-caption { font-size: 10px; }
+  .usage-ring-center { padding: 0 14px; gap: 1px; }
+  .usage-ctrl-content .usage-ctrl-accordion { margin: 0 12px 8px; }
+  .usage-ctrl-modules { padding: 6px 12px 2px; }
+  .usage-activity-heatmap { --space-4: 8px; }
+  .boundary-details { margin: 0 12px; }
+  .boundary-episode { padding: 4px 0; }
+  .boundary-status { margin: 2px 0 6px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .usage-ctrl-palette { animation: none; }
 }
-.usage-ctrl-water-entry { flex:0 0 36px;width:36px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--usage-chart-primary) 28%,transparent);border-right:0;background:color-mix(in srgb,var(--usage-surface) 76%,transparent);color:var(--usage-chart-primary);cursor:pointer; }
-.usage-ctrl-water-entry:focus-visible { outline:2px solid var(--usage-chart-primary);outline-offset:2px;z-index:1; }
+
+/* The Daily Status capsule is the sole Daily Status entry on every standard route. */
+.usage-ctrl-island-family { min-width: 0; }
+.usage-ctrl-island-family .usage-ctrl-capsule {
+  min-width: 0; height: 44px; min-height: 44px; padding-inline: 0; gap: 3px;
+  white-space: nowrap; font-size: 12px; flex-shrink: 1;
+}
+/* Container queries below resolve against the top bar's CONTENT box (bar width
+   minus its 10px side padding), so each threshold sits 20px under the viewport
+   width it targets. */
+@container (max-width: 410px) {
+  /* ≤430 viewport — the canonical app frame. */
+  .capsule-status { padding-inline: 10px; gap: 8px; }
+}
+@container (max-width: 400px) {
+  /* ≤420 viewport — narrower frames. Capsule ① keeps both 44px avatar targets;
+     only its outer cushion and the decorative wave glyph give way. */
+  .usage-ctrl-island-family { gap: 4px; }
+  .capsule-status { padding-inline: 6px; gap: 4px; }
+  .pair-identity-capsule { padding-inline: 2px; }
+  .pair-identity-capsule__link { width: 24px; min-width: 24px; }
+  .pair-identity-capsule__link svg { width: 22px; }
+  .usage-ctrl-island-family .usage-ctrl-capsule { gap: 4px; }
+}
+@container (max-width: 360px) {
+  /* ≤380 viewport: preserve the status truth while the decorative kicker yields. */
+  .obs-label { display: none; }
+}
+@container (max-width: 330px) {
+  /* Below the supported 360px frame the capsules degrade by clipping rather
+     than pushing the bar past the frame edge. */
+  .capsule-status { flex-shrink: 1; }
+  .usage-ctrl-capsule { flex-shrink: 1; }
+}
+
+.system-top-bar:has([data-daily-status-anchor]) { background: linear-gradient(to bottom, var(--surface), transparent); }
+.usage-ctrl-capsule:focus:not(:focus-visible) { outline: none; box-shadow: none; }

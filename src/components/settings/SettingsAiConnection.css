@@ -1,0 +1,297 @@
+/* Settings → 聊天與陪伴 → AI 連線與模型.
+   Scoped presentation only: flat sections, existing theme tokens, no second
+   provider/model store and no global overrides. */
+
+.settings-ai-connection {
+  display: flex;
+  max-width: 720px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 12px;
+  color: var(--text);
+}
+
+.settings-ai-section {
+  padding: 14px 0 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+}
+
+.settings-ai-section:last-child {
+  border-bottom: 0;
+}
+
+.settings-ai-section-head {
+  display: flex;
+  min-height: 40px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.settings-ai-section-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.12px;
+}
+
+.settings-ai-section-head p {
+  margin: 3px 0 0;
+  color: var(--text-3);
+  font-size: max(11px, calc(11.5px * var(--font-scale)));
+  line-height: 1.45;
+}
+
+.settings-ai-empty {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settings-ai-btn {
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--rune-motion-quick) linear;
+}
+
+.settings-ai-btn--quiet {
+  border-color: color-mix(in srgb, var(--border) 72%, transparent);
+  background: transparent;
+  color: var(--text-2);
+}
+
+.settings-ai-btn--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast, #fff);
+}
+
+.settings-ai-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-ai-btn:focus-visible,
+.settings-ai-provider-choice input:focus-visible ~ svg,
+.settings-ai-model-row input:focus-visible {
+  outline: var(--rune-focus-ring-width) solid var(--rune-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.settings-ai-provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.settings-ai-provider-row {
+  display: grid;
+  min-height: 64px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 54%, transparent);
+}
+
+.settings-ai-provider-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-ai-provider-choice {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 18px 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.settings-ai-provider-choice input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.settings-ai-provider-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-ai-provider-copy strong,
+.settings-ai-provider-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-ai-provider-copy strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-ai-provider-copy small {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.settings-ai-provider-copy .settings-ai-endpoint {
+  color: var(--text-4);
+  font-size: 10px;
+}
+
+.settings-ai-provider-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-ai-status {
+  overflow: hidden;
+  max-width: 116px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text-4) 12%, transparent);
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-ai-status.is-ok {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+
+.settings-ai-status.is-error {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.settings-ai-model-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.settings-ai-field > span {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-ai-field > small {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-ai-model-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.settings-ai-model-row input {
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface-2) 48%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.settings-ai-model-row input::placeholder {
+  color: var(--text-4);
+}
+
+.settings-ai-model-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.settings-ai-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+}
+
+.settings-ai-summary-list > div {
+  display: grid;
+  min-height: 42px;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 46%, transparent);
+}
+
+.settings-ai-summary-list > div:last-child {
+  border-bottom: 0;
+}
+
+.settings-ai-summary-list dt {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.settings-ai-summary-list dd {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 374px) {
+  .settings-ai-provider-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-ai-provider-side {
+    justify-content: flex-end;
+  }
+
+  .settings-ai-summary-list > div {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-ai-btn {
+    transition: none;
+  }
+}

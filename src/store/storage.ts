@@ -1,3 +1,5 @@
+import { normalizeLocalReactions } from '@/features/chat/messageReactions';
+import { normalizeTimelineEvent } from '@/features/calendar/timelineModel';
 // ================================================================
 // Storage utilities — single localStorage key: lunartide_data
 // Thin wrappers over the Zustand persist layer.
@@ -9,6 +11,7 @@ import { canonicalLocationName, createLocationPosition, DEFAULT_MEMORY_LOCATIONS
 import { validateThemeConfig, DEFAULT_THEME_CONFIG } from '@/utils/themeConfig';
 import { isLocalDateKey, localDateKey } from '@/utils/date';
 import { migrateMoonGateAuthUsername } from '@/features/auth/moonGateCopy';
+import { normalizeRuneIdentityArchive, normalizeRuneLocalIdentity } from '@/features/auth/runeIdentity';
 import {
   AGENT_DEFAULT_AVATAR_INITIAL,
   AGENT_DEFAULT_DISPLAY_NAME,
@@ -25,7 +28,7 @@ function localDateString(timestamp: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function readSessionUnlock(): boolean {
+export function readSessionUnlock(): boolean {
   try {
     if (typeof sessionStorage === 'undefined') return false;
     // Primary: lunartide_session; fallback: lunartide_auth_unlocked (legacy)
@@ -41,19 +44,45 @@ function normalizeAuth(value: unknown): AuthState {
   const candidate = value && typeof value === 'object'
     ? value as Partial<AuthState>
     : {};
+  const rawIdentity = candidate.localIdentity as unknown;
+  const localIdentity = normalizeRuneLocalIdentity(rawIdentity);
+  const identityHistory = normalizeRuneIdentityArchive(candidate.identityHistory);
+  const invalidHistory = candidate.identityHistory != null && (!Array.isArray(candidate.identityHistory)
+    || (identityHistory?.length ?? 0) !== candidate.identityHistory.length);
+  const invalidIdentity = rawIdentity != null && !localIdentity;
+  const invalidHash = typeof candidate.passwordHash === 'string' && candidate.passwordHash !== ''
+    && (localIdentity?.verifierScheme === 'pbkdf2-sha256-v1'
+      ? candidate.passwordHash !== localIdentity?.credentialVerifier
+      : !/^[a-f0-9]{64}$/i.test(candidate.passwordHash));
+  const existingQuarantine = candidate.quarantine && typeof candidate.quarantine === 'object'
+    && ['corrupt', 'unsupported'].includes(candidate.quarantine.reason) ? candidate.quarantine : undefined;
+  const quarantine = existingQuarantine ?? (
+    invalidIdentity || invalidHistory || invalidHash || (candidate.quarantine != null && !existingQuarantine) || ['username', 'passwordHash', 'accessString'].some((key) => key in candidate && typeof candidate[key as keyof AuthState] !== 'string') || (value != null && (typeof value !== 'object' || Array.isArray(value)))
+      ? { reason: invalidIdentity && typeof rawIdentity === 'object' && rawIdentity !== null
+          && ((rawIdentity as { version?: unknown }).version !== 1
+            || !['sha256-legacy', 'pbkdf2-sha256-v1'].includes(String((rawIdentity as { verifierScheme?: unknown }).verifierScheme)))
+          ? 'unsupported' as const : 'corrupt' as const, payload: value }
+      : undefined
+  );
   const username = typeof candidate.username === 'string' ? candidate.username : '';
   const passwordHash = typeof candidate.passwordHash === 'string' ? candidate.passwordHash : '';
   const hasCredential = Boolean(username && passwordHash);
-  const accessString = typeof candidate.accessString === 'string' && candidate.accessString.length >= 16
+  const accessString = typeof candidate.accessString === 'string'
     ? candidate.accessString
     : '';
-  const legacyOnboarded = candidate.legacyOnboarded === true || (hasCredential && accessString === '');
+  /* S1C — metadata-only archive of superseded identities; omitted when empty so
+     records that never recovered keep their persisted shape unchanged. */
+  const legacyOnboarded = candidate.legacyOnboarded === true
+    || (hasCredential && accessString === '' && localIdentity?.verifierScheme !== 'pbkdf2-sha256-v1');
   return {
-    authEnabled: candidate.authEnabled !== false,
+    ...(quarantine ? { quarantine } : {}),
+    authEnabled: quarantine ? true : candidate.authEnabled !== false,
     username,
     passwordHash,
-    isUnlocked: Boolean(passwordHash && readSessionUnlock()),
+    isUnlocked: Boolean(!quarantine && passwordHash && readSessionUnlock()),
     accessString,
+    localIdentity,
+    ...(identityHistory ? { identityHistory } : {}),
     onboardingComplete: hasCredential ? true : candidate.onboardingComplete === true,
     legacyOnboarded,
   };
@@ -273,6 +302,11 @@ function normalizeJournalWorkspaceEntries(value: unknown): JournalEntry[] {
       return {
         id: typeof entry.id === 'string' && entry.id ? entry.id : crypto.randomUUID(),
         kind,
+        ...(entry.purpose === 'daily-log' ? {
+          purpose: 'daily-log' as const,
+          ...(typeof entry.deletedAt === 'number' && Number.isFinite(entry.deletedAt) ? { deletedAt: entry.deletedAt } : {}),
+          ...(typeof entry.purgeAt === 'number' && Number.isFinite(entry.purgeAt) ? { purgeAt: entry.purgeAt } : {}),
+        } : {}),
         author,
         title: typeof entry.title === 'string' ? entry.title : undefined,
         content: typeof entry.content === 'string' ? entry.content : '',
@@ -880,9 +914,6 @@ export function createDefaultStore(): AppData {
     calendarPermissions: { read: true, create: false, update: false, delete: false, comment: true },
     momentsAgentPermissions: { momentsRead: false, momentsWrite: false, momentsInteract: false },
     lastSeenCalendarRevision: 0,
-    calendarDayElements: [],
-    calendarDayRevisions: [],
-    calendarDaySnapshots: [],
     todos: [],
     todoTicketSequence: 0,
     countdowns: [],
@@ -893,7 +924,7 @@ export function createDefaultStore(): AppData {
     sleepReceipts: [],
     diaryEntries: [],
     journalWorkspaceEntries: [],
-    journalSchemaVersion: 0,
+    journalSchemaVersion: 4,
     forumPosts: [],
     forumReplies: [],
     forumNotifications: [],
@@ -1065,7 +1096,7 @@ function normalizeMessages(value: unknown): Message[] {
     // Remove messages with bare "1", "11", "111" or "1111" — known test content
     if (content === '1' || content === '11' || content === '111' || content === '1111') return false;
     return true;
-  });
+  }).map(message => message.localReactions === undefined ? message : { ...message, localReactions: normalizeLocalReactions(message.localReactions) });
 }
 
 function normalizeChatProjects(value: unknown): ChatProject[] {
@@ -1332,7 +1363,7 @@ export function normalizeStore(partial: Partial<AppData> | null | undefined): Ap
   if (previousJournalSchemaVersion < 2) {
     merged.journalWorkspaceEntries = merged.journalWorkspaceEntries.filter((entry) => entry.origin !== 'demo');
   }
-  merged.journalSchemaVersion = 3;
+  merged.journalSchemaVersion = 4;
   if (needsJournalMigration) {
     merged.journalMigrationStats = {
       migratedAt: new Date().toISOString(),
@@ -1391,7 +1422,7 @@ export function normalizeStore(partial: Partial<AppData> | null | undefined): Ap
     : defaults.focusConfig;
   merged.focusSessionLog = Array.isArray(partial.focusSessionLog) ? partial.focusSessionLog : [];
   const legacyTimeEvents = normalizeTimeEvents(partial.timeEvents);
-  merged.customEvents = migrateTimeEventsToCalendarEntries(legacyTimeEvents, Array.isArray(merged.customEvents) ? merged.customEvents : []);
+  merged.customEvents = migrateTimeEventsToCalendarEntries(legacyTimeEvents, Array.isArray(merged.customEvents) ? merged.customEvents : []).map(normalizeTimelineEvent);
   // Legacy time entities are absorbed into the canonical CalendarEntry collection.
   merged.timeEvents = [];
   merged.dashboardLayout = Array.isArray(partial.dashboardLayout) ? partial.dashboardLayout : defaults.dashboardLayout;

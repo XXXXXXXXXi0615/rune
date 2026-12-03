@@ -39,7 +39,7 @@ export function RuneSegmentedControl({ items, value, onChange, label }: { items:
   >{item.label}</button>)}</div>;
 }
 
-export function RuneSwitch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
+export function RuneSwitch({ checked, onChange, label, disabled, tabIndex }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean; tabIndex?: number }) {
   function toggle() {
     try {
       navigator.vibrate?.(8);
@@ -50,7 +50,7 @@ export function RuneSwitch({ checked, onChange, label, disabled }: { checked: bo
   }
 
   return (
-    <button type="button" role="switch" className="rune-control rune-switch lg-switch"
+    <button tabIndex={tabIndex} type="button" role="switch" className="rune-control rune-switch lg-switch"
       aria-checked={checked} aria-label={label} disabled={disabled} onClick={toggle}>
       <span className="rune-switch__thumb" aria-hidden="true" />
     </button>

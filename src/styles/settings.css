@@ -9463,3 +9463,10 @@ body.dock-collapsed .settings-accordion-list {
 @media (hover: hover) and (pointer: fine) {
   .calendar-holiday-region button:not(.is-active):hover { color: var(--text); }
 }
+
+/* Settings Phase 5: categories disclose the existing detail lists on demand. */
+#settings-view .settings-category-row { min-height: 68px; }
+#settings-view .settings-category-row .settings-inset-copy small {
+  white-space: normal;
+  line-height: 1.45;
+}

@@ -140,7 +140,7 @@ export function SettingsFontsPanel() {
 
       {/* ── Preview ── */}
       <div className="settings-preview-surface" style={{ fontFamily: previewFont }}>
-        <span>LUNARTIDE TYPOGRAPHY</span>
+        <span>RUNE TYPOGRAPHY</span>
         <strong style={{ fontSize: `${Math.min(fontSize + 6, 22)}px` }}>{FONT_PREVIEW_CJK}</strong>
         <small>{FONT_PREVIEW_DIGITS} · {FONT_PREVIEW_PUNCT}</small>
       </div>

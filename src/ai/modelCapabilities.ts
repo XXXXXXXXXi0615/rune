@@ -107,3 +107,24 @@ export const GENERATION_STYLES: { value: GenerationStyle; label: string; descrip
   { value: 'creative', label: '創意', description: '高溫度，多變且富想像力' },
   { value: 'custom', label: '自訂', description: '手動調整所有參數' },
 ];
+
+
+/** C2 exposes the three effort values representable by existing conversation settings. */
+export const OPENAI_CHAT_EFFORTS = ['low', 'medium', 'high'] as const;
+export type ChatReasoningEffort = (typeof OPENAI_CHAT_EFFORTS)[number];
+export const CHAT_EFFORT_LABELS: Record<ChatReasoningEffort, string> = {
+  low: '輕度',
+  medium: '中度',
+  high: '深度',
+};
+
+export function isChatReasoningEffort(value: unknown): value is ChatReasoningEffort {
+  return value === 'low' || value === 'medium' || value === 'high';
+}
+
+export function supportsChatReasoningEffort(
+  providerType: string | undefined, model: string, endpoint: string,
+): boolean {
+  return providerType === 'openai' && model === 'gpt-5.6-luna'
+    && endpoint === 'https://api.openai.com/v1/chat/completions';
+}

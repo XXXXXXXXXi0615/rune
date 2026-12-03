@@ -48,10 +48,10 @@ export interface DockVisibilityContext {
  * Single source of truth for whether the LiquidDock renders.
  *
  * - Desktop with the left main navigation visible → never render.
+ * - Music routes own their bottom navigation and temporarily replace LiquidDock.
  * - Every StandardShell route below desktop receives the canonical mobile dock.
  * - Immersive routes never reach this resolver because AppShell selects ImmersiveShell.
  */
 export function resolveDockVisibility({ pathname }: DockVisibilityContext): boolean {
-  void pathname;
-  return true;
+  return !matchesPrefix(pathname, '/music');
 }

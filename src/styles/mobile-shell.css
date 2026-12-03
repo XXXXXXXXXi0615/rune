@@ -160,7 +160,6 @@ body { overflow: hidden; }
 .route-status-group[data-mode='focus-break'] .route-focus-status { color: color-mix(in srgb, var(--accent) 72%, var(--text)); }
 .route-status-island:focus-visible, .route-focus-status:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .route-status-island:active, .route-focus-status:active { transform: scale(var(--rune-press-scale, .97)); }
-
 /* Accessible identity name only — the top bar shows no Rune wordmark. */
 .route-status-identity-label {
   position: absolute;

@@ -8,7 +8,10 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
+import { ChevronDownIcon } from '@/components/icons/LunartideIcons';
+import './AppAccordion.css';
 
 export type AppButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
@@ -53,15 +56,21 @@ export function AppSelect({ className, children, ...props }: SelectHTMLAttribute
   return <select className={classNames('app-select', className)} {...props}>{children}</select>;
 }
 
-export function AppSwitch({ checked, onChange, disabled, label }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; label?: string }) {
+export type AppSwitchProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'children'> & {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label?: string;
+};
+
+export function AppSwitch({ checked, onChange, label, className, type = 'button', ...props }: AppSwitchProps) {
   return (
     <button
-      type="button"
+      {...props}
+      type={type}
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      disabled={disabled}
-      className={classNames('app-switch', { 'is-checked': checked })}
+      className={classNames('app-switch', { 'is-checked': checked }, className)}
       onClick={() => onChange(!checked)}
     >
       <span className="app-switch__knob" />
@@ -140,8 +149,68 @@ export function AppSheet({ open, title, onClose, children, footer, className }: 
   );
 }
 
-export function AppAccordion({ title, children, defaultOpen, className }: { title: ReactNode; children: ReactNode; defaultOpen?: boolean; className?: string }) {
-  return <details className={classNames('app-accordion', className)} open={defaultOpen}><summary>{title}</summary><div>{children}</div></details>;
+/**
+ * AppAccordion — the single disclosure primitive for Rune surfaces.
+ *
+ * Reused (not duplicated) by the Usage Control panel and the rule editor. It is
+ * a real `<button>` trigger, so pointer, touch, Enter and Space all work, and it
+ * publishes `aria-expanded` / `aria-controls` / `aria-label`.
+ *
+ * `summary` renders in the trigger row so a collapsed section can still show its
+ * setting summary. The panel is clipped rather than unmounted, so collapsed
+ * content keeps its state (unsaved drafts survive a collapse). The panel is
+ * `inert` while collapsed, which removes it from the tab order and the
+ * accessibility tree without affecting form submission.
+ */
+export function AppAccordion({
+  title,
+  summary,
+  children,
+  defaultOpen = false,
+  className,
+  id,
+}: {
+  title: ReactNode;
+  /** Optional one-line setting summary shown in the trigger, always visible. */
+  summary?: ReactNode;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+  id?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const generatedId = useId();
+  const panelId = `${id ?? generatedId}-panel`;
+  const triggerId = `${id ?? generatedId}-trigger`;
+  return (
+    <section className={classNames('app-accordion', className)} data-open={open ? 'true' : 'false'}>
+      <button
+        type="button"
+        id={triggerId}
+        className="app-accordion__trigger"
+        data-boundary-action="inspect"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={typeof title === 'string' ? title : undefined}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="app-accordion__heading">
+          <span className="app-accordion__title">{title}</span>
+          {summary && <span className="app-accordion__summary">{summary}</span>}
+        </span>
+        <ChevronDownIcon size={18} className="app-accordion__chevron" />
+      </button>
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={triggerId}
+        className="app-accordion__panel"
+        inert={open ? undefined : true}
+      >
+        <div className="app-accordion__inner">{children}</div>
+      </div>
+    </section>
+  );
 }
 
 export interface AppTabItem { key: string; label: ReactNode; disabled?: boolean }

@@ -9,6 +9,7 @@ import {
 describe('Chat route ownership', () => {
   it.each([
     ['/chat', true, true, false, false],
+    ['/chat/journal', true, false, false, false],
     ['/chat/moments', true, true, true, false],
     ['/chat/moments/test-post', true, true, true, false],
     ['/chat/conversation-1', true, false, false, true],

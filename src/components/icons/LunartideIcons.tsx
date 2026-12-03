@@ -278,6 +278,17 @@ export function CheckIcon({ size = 20, className }: IconProps) {
   );
 }
 
+/* --------------- Chevron — disclosure affordance ---------------
+   Points down when collapsed and is rotated 180deg by its owner when
+   expanded, so a single icon serves both accordion states. */
+export function ChevronDownIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...iconProps(size, className)}>
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}
+
 /* --------------- DailyCache — broom / sweep --------------- */
 export { DailyCacheIcon } from './DailyCacheIcon';
 

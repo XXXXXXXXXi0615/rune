@@ -1,4 +1,7 @@
 type AppIconName =
+  | 'search'
+  | 'mapPinned'
+  | 'plus'
   | 'home'
   | 'chat'
   | 'focus'
@@ -15,6 +18,8 @@ type AppIconName =
   | 'calendar'
   | 'more'
   | 'moreHorizontal'
+  | 'copy'
+  | 'check'
   | 'sparkle'
   | 'dailyCache'
   | 'tideclock'
@@ -35,7 +40,8 @@ type AppIconName =
   | 'lightbulb'
   | 'palette'
   | 'portfolio'
-  | 'user';
+  | 'user'
+  | 'trash';
 
 interface AppIconProps {
   name: AppIconName;
@@ -61,6 +67,9 @@ export function AppIcon({ name, size = 22, className }: AppIconProps) {
 
   return (
     <svg {...props}>
+      {name === 'mapPinned' && <><path d="M20 8c0 3-4 7-4 7s-4-4-4-7a4 4 0 0 1 8 0Z" /><circle cx="16" cy="8" r="1" /><path d="m10 6-7 3v11l6-3 6 3 6-3v-4M9 17V9" /></>}
+      {name === 'search' && <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>}
+      {name === 'plus' && <path d="M12 4v16M4 12h16" />}
       {name === 'home' && (
         <>
           <path d="m3 11 9-8 9 8" />
@@ -126,6 +135,14 @@ export function AppIcon({ name, size = 22, className }: AppIconProps) {
         </>
       )}
       {name === 'water' && <path d="M12 2.7l5.7 5.7a8 8 0 11-11.4 0z" />}
+      {name === 'trash' && (
+        <>
+          <path d="M4 7h16" />
+          <path d="M9 7V4h6v3" />
+          <path d="M6 7l1 13h10l1-13" />
+          <path d="M10 11v5M14 11v5" />
+        </>
+      )}
       {name === 'music' && (
         <>
           <path d="M9 18V5l12-2v13" />
@@ -153,6 +170,13 @@ export function AppIcon({ name, size = 22, className }: AppIconProps) {
           <circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none" />
         </>
       )}
+      {name === 'copy' && (
+        <>
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </>
+      )}
+      {name === 'check' && <path d="m20 6-11 11-5-5" />}
       {name === 'sparkle' && <path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5z" />}
       {name === 'dailyCache' && (
         <>

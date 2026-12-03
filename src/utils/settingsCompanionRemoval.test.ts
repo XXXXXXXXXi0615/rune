@@ -5,13 +5,13 @@ import { useMusicStore } from '@/store/musicStore';
 import { SYSTEM_AGENT_NAME } from '@/store/agentIdentity';
 
 describe('Settings companion status removal contract', () => {
-  it('keeps retired companion-status out while exposing the canonical display panel', () => {
+  it('keeps retired companion-status and the visible display entry out', () => {
     const rows = SETTINGS_GROUPS.flatMap((group) => group.rows);
     expect(rows.some((row) => row.key === 'companion-status' || row.route?.includes('/lunaris/companion'))).toBe(false);
-    expect(rows).toContainEqual(expect.objectContaining({ key: 'companion', route: '/settings/companion', title: '桌寵' }));
+    expect(rows.some((row) => row.key === 'companion')).toBe(false);
     expect(searchSettingsRows('陪伴狀態')).toEqual([]);
     expect(searchSettingsRows('LUNARIS 狀態、連線與設定')).toEqual([]);
-    expect(searchSettingsRows('管理顯示')).toContainEqual(expect.objectContaining({ route: '/settings/companion' }));
+    expect(searchSettingsRows('管理顯示')).toEqual([]);
   });
 
   it('replace-resolves both removed status routes to settings', () => {
@@ -19,12 +19,13 @@ describe('Settings companion status removal contract', () => {
     expect(resolveLegacySettingsRoute('/settings/lunaris/status')).toBe('/settings');
   });
 
-  it('removes identity editing and keeps real agent permissions in chat settings', () => {
+  it('keeps retired identity routes out and real permissions in data/privacy settings', () => {
     const chat = SETTINGS_GROUPS.find((group) => group.key === 'chat');
     expect(chat?.rows.some((row) => row.key === 'lunaris-settings' || (row.title || '').includes('LUNARIS'))).toBe(false);
 
     expect(SETTINGS_GROUPS.find((group) => group.key === 'agent')).toBeUndefined();
-    expect(chat?.rows).toContainEqual(expect.objectContaining({ key: 'agent-capabilities', route: '/settings/privacy/agent-capabilities' }));
+    expect(chat?.rows.some(row => row.key === 'agent-capabilities')).toBe(false);
+    expect(SETTINGS_GROUPS.find(group => group.key === 'data')?.rows).toContainEqual(expect.objectContaining({ key: 'agent-capabilities', route: '/settings/privacy/agent-capabilities' }));
     expect(SETTINGS_GROUPS.find((group) => group.key === 'privacy')).toBeUndefined();
     expect(SETTINGS_GROUPS.some((group) => group.key === 'lunaris')).toBe(false);
   });

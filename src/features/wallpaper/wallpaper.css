@@ -48,6 +48,8 @@ html[data-wallpaper-image='true'] .timehub-view,
 html[data-wallpaper-image='true'] .chat-workspace,
 html[data-wallpaper-image='true'] .pj-page,
 html[data-wallpaper-image='true'] .works-view { background: transparent !important; }
+/* Settings paints its fallback canvas on a pseudo-element, above wallpaper. */
+html[data-wallpaper-image='true'] #settings-view::before { background: transparent; }
 html[data-wallpaper-image='true'] .system-top-bar,
 html[data-wallpaper-image='true'] .mobile-header,
 html[data-wallpaper-image='true'] .cw-sidebar { background: var(--glass-sidebar-bg) !important; border-color: var(--glass-border) !important; backdrop-filter: blur(var(--glass-backdrop-blur)) saturate(1.25); }
