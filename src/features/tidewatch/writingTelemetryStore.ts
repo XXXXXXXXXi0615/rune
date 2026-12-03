@@ -4,7 +4,7 @@ import type {
   WritingActor,
   WritingSurface,
 } from './types';
-import { countWritingGraphemes } from '@/utils/countWritingGraphemes';
+const validCount = (value: number) => Number.isSafeInteger(value) && value >= 0 ? value : 0;
 import { saveWritingEvents, loadAllWritingEvents } from './repository';
 
 /**
@@ -104,8 +104,8 @@ export function recordUserWriting(
   return useWritingTelemetryStore.getState().recordEvent({
     actor: 'user',
     surface,
-    inputChars: countWritingGraphemes(String(inputChars)),
-    committedChars: countWritingGraphemes(String(committedChars)),
+    inputChars: validCount(inputChars),
+    committedChars: validCount(committedChars),
     sourceId,
   });
 }
@@ -124,7 +124,7 @@ export function recordAgentWriting(
     actor: 'agent',
     surface,
     inputChars: 0,
-    committedChars: countWritingGraphemes(String(committedChars)),
+    committedChars: validCount(committedChars),
     sourceId,
   });
 }

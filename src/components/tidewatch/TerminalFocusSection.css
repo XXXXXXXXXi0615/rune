@@ -1,0 +1,75 @@
+.terminal-focus-shell {
+  min-width: 0;
+  width: 100%;
+  --tb-bg: color-mix(in srgb, var(--surface) 88%, transparent);
+  --tb-surface: var(--surface);
+  --tb-surface-2: color-mix(in srgb, var(--surface) 88%, var(--text) 6%);
+  --tb-surface-3: color-mix(in srgb, var(--surface) 80%, var(--text) 10%);
+  --tb-text: var(--text);
+  --tb-text-2: var(--text-2);
+  --tb-text-3: var(--text-3);
+  --tb-border: var(--border);
+  --tb-accent: var(--accent);
+}
+.terminal-focus-heading {
+  display: block;
+  margin: 0;
+  padding: 0 0 10px;
+}
+.terminal-focus-heading h2 { margin: 0 0 6px; font-size: 18px; color: var(--text); }
+.terminal-focus-heading p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-2); }
+.terminal-focus-shell .tidebound-window--embedded {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: min(480px, 76dvh);
+  min-height: 0;
+  box-shadow: none;
+  touch-action: auto;
+  user-select: auto;
+  isolation: isolate;
+}
+.terminal-focus-shell .tidebound-header { background: transparent; }
+.terminal-focus-shell .tidebound-header .tb-btn { flex-shrink: 0; min-height: 44px; padding-inline: 10px; }
+.terminal-focus-shell .terminal-details { margin-top: 18px; }
+.terminal-focus-shell .tidebound-footer { flex-wrap: wrap; }
+.terminal-focus-shell .tb-footer-btn { min-height: 44px; min-width: 0; }
+
+/* Compact only the terminal workspace, never the approved capsule dialog. */
+.terminal-focus-shell .tidebound-window--embedded:is([data-focus-view="active"], [data-focus-view="paused"], [data-focus-view="break"]) {
+  height: auto;
+  max-height: min(480px, 76dvh);
+}
+.terminal-focus-shell .tidebound-header { padding: 6px 10px; }
+.terminal-focus-shell .tidebound-header-side-spacer { display: none; }
+.terminal-focus-shell .tidebound-header-title { text-align: left; }
+.terminal-focus-shell button { min-height: 44px; min-width: 44px; }
+.terminal-focus-shell .focus-room-panel { min-height: 0; padding: 10px; gap: 10px; background: var(--tb-bg); color: var(--tb-text); }
+.terminal-focus-shell .focus-room-career-strip { margin-bottom: 0; gap: 6px; }
+.terminal-focus-shell .focus-room-career-strip > span { padding: 6px 8px; }
+.terminal-focus-shell .focus-room-timer-section { padding: 6px; gap: 6px; }
+.terminal-focus-shell .focus-room-timer-section > strong,
+.terminal-focus-shell .focus-room-card-copy b { color: var(--tb-text); }
+.terminal-focus-shell .focus-room-section-label,
+.terminal-focus-shell .focus-room-task-section label,
+.terminal-focus-shell .focus-room-card-copy small,
+.terminal-focus-shell .focus-room-suggestion { color: var(--tb-text-2); font-size: 12px; line-height: 1.4; }
+.terminal-focus-shell .focus-room-card { padding: 6px; gap: 6px; background: var(--tb-surface-2); border-color: var(--tb-border); }
+.terminal-focus-shell .focus-room-card-scene { width: min(100%, 108px); }
+.terminal-focus-shell .focus-room-scene--active .focus-room-card-scene { width: min(100%, 180px); }
+.terminal-focus-shell .focus-room-card-copy { flex-wrap: wrap; }
+.terminal-focus-shell .tb-task-input { font-size: 16px; }
+.terminal-focus-shell .tb-duration,
+.terminal-focus-shell .tb-duration-presets { flex-wrap: wrap; }
+.terminal-focus-shell .focus-room-start-footer { min-height: 0; padding: 8px 10px; gap: 8px; flex-wrap: wrap; background: var(--tb-surface); }
+.terminal-focus-shell .focus-room-start-footer > div { flex: 1 1 130px; }
+.terminal-focus-shell .focus-room-start-footer > div span { color: var(--tb-text); }
+.terminal-focus-shell .focus-room-start-footer > div small { color: var(--tb-text-2); white-space: normal; }
+.terminal-focus-shell .focus-room-overlay { position: static; padding: 0; background: transparent; }
+.terminal-focus-shell .focus-room-overlay-task { max-width: 100%; color: var(--tb-text-2); font-size: 12px; }
+.terminal-focus-shell .focus-room-overlay-icon { color: var(--tb-text-2); }
+.terminal-focus-shell .focus-room-overlay-timer { order: -1; width: 100%; margin: 0; color: var(--tb-text); font-size: 32px; line-height: 1.2; }
+.terminal-focus-shell .focus-room-overlay-timer small { color: var(--tb-text-2); font-size: 12px; }

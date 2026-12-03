@@ -1,0 +1,78 @@
+/* Only the Today check-in island. The native top layer has a clear backdrop,
+   one shell blur and one translucent text-safety field, with solid Pearl fallback. */
+#terminal-checkin-dialog.checkin-island {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  border: 1px solid var(--rp-line);
+  border-radius: 28px;
+  scroll-margin: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  color: var(--rp-text);
+  font-family: var(--font-body);
+  text-shadow: none;
+  animation: checkin-island-enter var(--rune-motion-standard) ease-out both;
+  transition: width var(--rune-motion-standard) var(--rune-spring-surface),
+    top var(--rune-motion-standard) var(--rune-spring-surface),
+    left var(--rune-motion-standard) var(--rune-spring-surface),
+    border-radius var(--rune-motion-standard) var(--rune-spring-surface);
+}
+#terminal-checkin-dialog.checkin-island[open] { display: flex; flex-direction: column; }
+#terminal-checkin-dialog.checkin-island[data-closing='true'] { animation-name: checkin-island-exit; }
+#terminal-checkin-dialog.checkin-island::backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#terminal-checkin-dialog.checkin-island[data-collapsed='true'] { border-radius: 32px; }
+#terminal-checkin-dialog.checkin-island :is(h2, strong, p, small, span, button, time) { text-shadow: none; }
+#terminal-checkin-dialog.checkin-island .checkin-island-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 8px 10px 4px 20px;
+}
+#terminal-checkin-dialog.checkin-island .checkin-island-heading > div { flex: 1; min-width: 0; }
+#terminal-checkin-dialog.checkin-island h2 { margin: 0; font-size: 18px; line-height: 1.4; color: inherit; }
+#terminal-checkin-dialog.checkin-island .checkin-island-heading p { margin: 2px 0; font-size: 12px; color: var(--rp-muted); }
+#terminal-checkin-dialog.checkin-island button { min-height: 44px; min-width: 44px; cursor: pointer; }
+#terminal-checkin-dialog.checkin-island button:focus-visible { outline: 2px solid var(--rp-text); outline-offset: -3px; }
+#terminal-checkin-dialog.checkin-island .checkin-island-heading button { display: grid; place-items: center; flex: 0 0 44px; padding: 0; border: 1px solid transparent; border-radius: 50%; color: inherit; background: transparent; }
+#terminal-checkin-dialog.checkin-island .checkin-island-heading button:hover { background: var(--checkin-glass-inner); border-color: var(--rp-line); }
+#terminal-checkin-dialog.checkin-island .checkin-island-reveal { display: flex; min-height: 0; overflow: hidden; }
+#terminal-checkin-dialog.checkin-island .dt-dock-body { flex: 1; padding: 8px 16px 16px; min-width: 0; }
+#terminal-checkin-dialog.checkin-island .dt-dock-content { gap: 8px; display: grid; }
+#terminal-checkin-dialog.checkin-island [hidden] { display: none; }
+#terminal-checkin-dialog.checkin-island .dt-status-summary { background: transparent; box-shadow: none; padding: 4px 0 10px; }
+#terminal-checkin-dialog.checkin-island .dt-status-summary strong { font-size: 24px; }
+#terminal-checkin-dialog.checkin-island .dt-status-summary > span { font-size: 14px; }
+#terminal-checkin-dialog.checkin-island .dt-status-summary time { font-size: 14px; }
+#terminal-checkin-dialog.checkin-island .dt-report-btn { border-radius: 18px; color: var(--rp-text); border: 1px solid var(--rp-line); background: color-mix(in srgb, var(--rp-accent) 20%, transparent); font-size: 16px; box-shadow: none; }
+#terminal-checkin-dialog.checkin-island .rp-rune-copy { margin: 0; padding: 4px 0; box-shadow: none; background: transparent; }
+#terminal-checkin-dialog.checkin-island .rp-rune-copy p { font-size: 12px; color: var(--rp-muted); margin: 0; }
+#terminal-checkin-dialog.checkin-island .rp-mood { padding: 12px 0; }
+#terminal-checkin-dialog.checkin-island .rp-mood-slot { border-top: 1px solid color-mix(in srgb, var(--rp-line) 45%, transparent); }
+#terminal-checkin-dialog.checkin-island .rp-mood-slot > svg { left: 0; top: 30px; }
+#terminal-checkin-dialog.checkin-island .rp-mood-heading strong { font-size: 16px; }
+#terminal-checkin-dialog.checkin-island .rp-mood-heading small { font-size: 13px; }
+#terminal-checkin-dialog.checkin-island .rp-mood-message:empty { display: none; }
+#terminal-checkin-dialog.checkin-island .rp-details-toggle { justify-self: stretch; width: 100%; border-top: 1px solid color-mix(in srgb, var(--rp-line) 45%, transparent); border-radius: 0; color: var(--rp-text); }
+#terminal-checkin-dialog.checkin-island[data-detail='true'] .rp-details-toggle { grid-row: 1; text-align: left; }
+#terminal-checkin-dialog.checkin-island .rp-calendar-region__inner { padding: 8px; box-shadow: none; }
+#terminal-checkin-dialog.checkin-island .rh-day { min-width: 0; }
+#terminal-checkin-dialog.checkin-island :is(.rh-row, .rh-weekdays) { grid-template-columns: repeat(7, minmax(0, 44px)); }
+#terminal-checkin-dialog.checkin-island .rh-tooltip { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 430px) {
+  #terminal-checkin-dialog.checkin-island[data-detail='true'] .dt-dock-body { padding-inline: 8px; }
+  #terminal-checkin-dialog.checkin-island .rp-calendar-region__inner { padding: 0; }
+  #terminal-checkin-dialog.checkin-island :is(.rh-row, .rh-weekdays) { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #terminal-checkin-dialog.checkin-island { transition: none; animation: none; }
+}
+@keyframes checkin-island-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes checkin-island-exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px); } }
+@media (forced-colors: active) {
+  #terminal-checkin-dialog.checkin-island { border-color: CanvasText; color: CanvasText; }
+}

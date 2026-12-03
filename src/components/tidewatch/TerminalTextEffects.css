@@ -1,0 +1,155 @@
+.terminal-crt-ink {
+  --rune-crt-bed: #f1f8f8;
+  --rune-crt-scan: rgb(39 73 87 / .08);
+  --rune-crt-phosphor-ink: #075a34;
+  --rune-crt-phosphor-glow: rgb(0 117 63 / .26);
+  --rune-crt-moonlight-ink: #214d83;
+  --rune-crt-moonlight-glow: rgb(54 120 193 / .29);
+  position: relative;
+  isolation: isolate;
+  border-radius: .16em;
+  color: var(--rune-crt-ink);
+  background-color: var(--rune-crt-bed);
+  text-shadow: 0 0 7px var(--rune-crt-glow);
+}
+
+[data-theme='dark'] .terminal-crt-ink {
+  --rune-crt-bed: #15232b;
+  --rune-crt-scan: rgb(0 0 0 / .10);
+  --rune-crt-phosphor-ink: #71fba0;
+  --rune-crt-phosphor-glow: rgb(77 255 136 / .34);
+  --rune-crt-moonlight-ink: #c6e0ff;
+  --rune-crt-moonlight-glow: rgb(140 193 255 / .40);
+}
+
+.terminal-crt-ink[data-terminal-crt='phosphor'] {
+  --rune-crt-ink: var(--rune-crt-phosphor-ink);
+  --rune-crt-glow: var(--rune-crt-phosphor-glow);
+  --rune-crt-clear: 2px;
+}
+
+.terminal-crt-ink[data-terminal-crt='moonlight'] {
+  --rune-crt-ink: var(--rune-crt-moonlight-ink);
+  --rune-crt-glow: var(--rune-crt-moonlight-glow);
+  --rune-crt-clear: 3px;
+}
+
+/* Keep the scanlines on the marked text and out of hit testing. */
+.terminal-crt-ink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    0deg, transparent 0 var(--rune-crt-clear), var(--rune-crt-scan) var(--rune-crt-clear) 4px
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .terminal-crt-ink[data-crt-running] {
+    animation: rune-terminal-crt-flicker 3.4s steps(1, end) infinite;
+  }
+  .terminal-crt-ink[data-crt-running]::after {
+    animation: rune-terminal-crt-roll 6s linear infinite;
+  }
+}
+
+@keyframes rune-terminal-crt-flicker {
+  0%, 6%, 100% { opacity: 1; }
+  3% { opacity: .96; }
+  4.5% { opacity: .985; }
+  70% { opacity: .975; }
+  71% { opacity: 1; }
+}
+
+@keyframes rune-terminal-crt-roll {
+  to { background-position: 0 48px; }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .terminal-crt-ink {
+    color: inherit;
+    background-color: transparent;
+    text-shadow: none;
+  }
+  .terminal-crt-ink::after { content: none; }
+}
+
+.terminal-display-settings {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.terminal-crt-settings {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--rune-surface-content, var(--surface));
+  color: var(--text);
+}
+
+.terminal-crt-settings :is(h3, p) { margin: 0; }
+
+.terminal-crt-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.terminal-crt-preview strong { font-size: 1.2em; }
+.terminal-crt-preview p { flex-basis: 100%; overflow-wrap: anywhere; }
+
+.terminal-crt-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.terminal-crt-options legend { margin-block-end: 6px; }
+.terminal-crt-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.terminal-crt-option:has(input:checked) {
+  background: color-mix(in srgb, var(--surface) 90%, var(--accent));
+  border-color: var(--accent);
+}
+
+.terminal-crt-option:has(input:focus-visible) {
+  outline: var(--rune-focus-ring-width, 2px) solid var(--rune-focus-ring-color, var(--accent));
+  outline-offset: var(--rune-focus-ring-offset, 3px);
+}
+
+.terminal-crt-option input {
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.terminal-crt-settings .liquid-btn--accent {
+  color: var(--text);
+}

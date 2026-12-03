@@ -1,0 +1,13 @@
+.terminal-timeline-chrome { display: grid; gap: 8px; min-width: 0; }
+.terminal-timeline .terminal-filter { flex-wrap: wrap; }
+.terminal-timeline .terminal-filter button,
+.terminal-timeline-more { min-height: 44px; min-width: 44px; }
+.terminal-timeline .terminal-log li { grid-template-columns: minmax(68px, 120px) 8px minmax(0, 1fr); }
+.terminal-timeline .terminal-log > li > time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.terminal-focus-record { display: grid; gap: 5px; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.terminal-focus-record strong { font-size: 13px; }
+.terminal-focus-record span { color: var(--text-2); font-size: 12px; line-height: 1.5; }
+.terminal-timeline-more { margin-top: 12px; }
+@media (max-width: 420px) {
+  .terminal-timeline .terminal-log li { grid-template-columns: 78px 6px minmax(0, 1fr); gap: 8px; }
+}
