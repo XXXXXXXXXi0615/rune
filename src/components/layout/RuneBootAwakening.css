@@ -1,0 +1,129 @@
+#pre-splash .rune-boot-awakening {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+
+#pre-splash.rune-boot-awakening--ready .rune-boot-awakening {
+  opacity: 1;
+}
+
+#pre-splash .rune-boot-signature-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#pre-splash .boot-stage {
+  z-index: 1;
+  transition: opacity 160ms ease-out;
+}
+
+#pre-splash.rune-boot-awakening--ready .boot-stage {
+  opacity: 0;
+}
+
+#pre-splash.rune-boot-awakening--fallback .boot-stage {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pre-splash .rune-boot-awakening,
+  #pre-splash .boot-stage {
+    transition-duration: 0ms;
+  }
+}
+
+/* Moonfall v1: AWAKENING lockup (DOM text over the canvas; opacity/transform only). */
+#pre-splash .rune-boot-moonfall-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.6%;
+  z-index: 3;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1.7s ease;
+  pointer-events: none;
+  color: rgba(237, 246, 255, 0.91);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+#pre-splash.rune-boot-awakening--title .rune-boot-moonfall-title {
+  opacity: 1;
+}
+
+#pre-splash .rune-boot-moonfall-title__label {
+  font-size: clamp(10px, 1.55vh, 14px);
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
+  text-shadow: 0 0 14px rgba(179, 211, 255, 0.7);
+}
+
+#pre-splash .rune-boot-moonfall-title__mark {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 13px;
+  height: 22px;
+  margin-top: 13px;
+}
+
+#pre-splash .rune-boot-moonfall-title__mark::before,
+#pre-splash .rune-boot-moonfall-title__mark::after {
+  content: '';
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(202, 227, 255, 0.68));
+}
+
+#pre-splash .rune-boot-moonfall-title__mark::after {
+  transform: rotate(180deg);
+}
+
+#pre-splash .rune-boot-moonfall-title__crescent {
+  display: block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid rgba(225, 241, 255, 0.9);
+  border-top-color: transparent;
+  transform: rotate(-35deg);
+  box-shadow: 0 0 6px rgba(173, 210, 255, 0.45);
+}
+
+/* One finite turn while the title is shown; never an infinite loop. */
+#pre-splash.rune-boot-awakening--title .rune-boot-moonfall-title__crescent {
+  animation: rune-boot-crescent-turn 3.3s cubic-bezier(0.4, 0, 0.2, 1) 1 forwards;
+}
+
+#pre-splash.rune-boot-awakening--paused .rune-boot-moonfall-title__crescent {
+  animation-play-state: paused;
+}
+
+#pre-splash.rune-boot-awakening--settled .rune-boot-moonfall-title__crescent {
+  animation-play-state: paused;
+}
+
+@keyframes rune-boot-crescent-turn {
+  to { transform: rotate(325deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pre-splash .rune-boot-moonfall-title {
+    transition-duration: 0ms;
+  }
+
+  #pre-splash.rune-boot-awakening--title .rune-boot-moonfall-title__crescent {
+    animation: none;
+  }
+}
