@@ -1,4 +1,5 @@
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { useAppStore, selectPartnerDisplayName } from '@/store/useAppStore';
 
 export function CompanionListeningRail({ playing }: { playing: boolean }) {
@@ -11,7 +12,7 @@ export function CompanionListeningRail({ playing }: { playing: boolean }) {
   const hasPartner = Boolean(partner.name);
   return <section className={`hifi-companion${playing ? ' is-playing' : ''}`} aria-label={hasPartner ? '双人陪伴聆听' : '单人聆听'}>
     <div className="hifi-companion__person">
-      <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={userFallback} initial={userFallback} color="user" size={52} />
+      <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={userFallback} initial={userFallback} color="user" size={52} frameFor="user" />
       <span>{profile.displayName || userName || '理'}</span>
     </div>
     <div className="hifi-companion__connection" aria-hidden="true">
@@ -19,7 +20,7 @@ export function CompanionListeningRail({ playing }: { playing: boolean }) {
       <strong>{hasPartner ? '一起聆听中' : '单人聆听'}</strong>
     </div>
     <div className="hifi-companion__person">
-      {hasPartner ? <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={partnerFallback} initial={partnerFallback} color="char" size={52} /> : <span className="hifi-companion__empty" aria-hidden="true" />}
+      {hasPartner ? <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={partnerFallback} initial={partnerFallback} color="char" size={52} frameFor={frameSubjectForPartner(partner)} /> : <span className="hifi-companion__empty" aria-hidden="true" />}
       <span>{hasPartner ? partnerName : '尚未选择陪伴角色'}</span>
     </div>
   </section>;

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore, selectPartnerDisplayName } from '@/store/useAppStore';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { FramedAvatar } from '@/components/ui/FramedAvatar';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { formatMusicTime } from '@/hooks/useAudioPlayer';
 import { getTrackDisplayTitle } from '@/store/musicStore';
 
@@ -17,18 +19,18 @@ function UserAvatar({ size }: { size: number }) {
   const userName = useAppStore((s) => s.userName);
   const fallback = (profile.displayName || userName || 'U').charAt(0).toUpperCase();
   if (profile.avatarImage) {
-    return <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={fallback} initial={fallback} color="user" size={size} className="co-avatar" />;
+    return <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={fallback} initial={fallback} color="user" size={size} className="co-avatar" frameFor="user" />;
   }
-  return <span className="co-avatar co-avatar--fallback" style={{ width: size, height: size }}>{fallback}</span>;
+  return <FramedAvatar size={size} subject="user"><span className="co-avatar co-avatar--fallback" style={{ width: size, height: size }}>{fallback}</span></FramedAvatar>;
 }
 
 function LUNARISAvatar({ size }: { size: number }) {
   const partner = useAppStore((s) => s.partner);
   const fallback = selectPartnerDisplayName(partner).charAt(0).toUpperCase();
   if (partner.avatarImage) {
-    return <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={fallback} initial={fallback} color="char" size={size} className="co-avatar" />;
+    return <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={fallback} initial={fallback} color="char" size={size} className="co-avatar" frameFor={frameSubjectForPartner(partner)} />;
   }
-  return <span className="co-avatar co-avatar--lunaris" style={{ width: size, height: size }}>{fallback}</span>;
+  return <FramedAvatar size={size} subject={frameSubjectForPartner(partner)}><span className="co-avatar co-avatar--lunaris" style={{ width: size, height: size }}>{fallback}</span></FramedAvatar>;
 }
 
 function HeartConnection({ playing }: { playing: boolean }) {

@@ -28,7 +28,7 @@ function resolveBackUrl(pathname: string, detailPlaylistId: string | null): stri
   if (pathname === '/music') return '/';
   if (pathname.startsWith('/music/playlists/') && detailPlaylistId) return '/music/playlists';
   if (pathname.startsWith('/music/playlists')) return '/music';
-  if (pathname.startsWith('/music/library')) return '/music';
+  if (pathname.startsWith('/music/library')) return '/';
   if (pathname.startsWith('/music/recent')) return '/music';
   if (pathname.startsWith('/music/search')) return '/music';
   return '/';
@@ -315,6 +315,7 @@ export function MusicShell() {
   const tracks = useMusicStore((s) => s.tracks) as any[];
   const playlists = useMusicStore((s) => s.playlists);
   const currentId = useMusicStore((s) => s.currentTrackId);
+  const hasHydrated = useMusicStore((s) => s.hasHydrated);
   const removeTrack = useMusicStore((s) => s.removeTrack);
   const playHistory = useMusicStore((s) => s.playHistory);
   const profile = useAppStore((s) => s.profile);
@@ -376,6 +377,12 @@ export function MusicShell() {
     if (location.pathname.startsWith('/music/playlists/')) setDetailPlaylistId(decodeURIComponent(location.pathname.split('/').pop() || ''));
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    if (location.pathname !== '/music' || !hasHydrated) return;
+    const currentExists = currentId && tracks.some((track) => track.id === currentId);
+    navigate(currentExists ? `/music/listen/${encodeURIComponent(String(currentId))}` : '/music/library', { replace: true });
+  }, [currentId, hasHydrated, location.pathname, navigate, tracks]);
+
   const handleTrackContext = useCallback((e: React.MouseEvent, trackId: string) => {
     e.preventDefault(); e.stopPropagation();
     setCtxMenu({ trackId, x: e.clientX, y: e.clientY });
@@ -398,6 +405,10 @@ export function MusicShell() {
     : section === 'library' || section === 'recent' || section === 'search'
         ? `音樂庫 · ${tracks.length} 首`
         : '';
+
+  // `/music` is now only an entry resolver. The retired Listening Room must
+  // never flash while persisted music state is hydrating.
+  if (location.pathname === '/music') return <div className="lm-shell" aria-busy="true" />;
 
   return (
     <div className="lm-shell" data-clawd-anchor="music">

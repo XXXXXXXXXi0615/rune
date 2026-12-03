@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { frameSubjectForPartner } from '@/features/stash/avatarFrameApply';
 import { getTrackDisplayTitle, useMusicStore } from '@/store/musicStore';
 import { selectAgentAvatar, selectAgentDisplayName, useAppStore } from '@/store/useAppStore';
 
@@ -35,12 +36,12 @@ export function RuneListeningRoom({ onOpenQueue, onOpenLibrary }: { onOpenQueue:
   return <section className="rune-room" aria-labelledby="rune-room-title" data-testid="rune-listening-room">
     <div className={`rune-room__avatars${isPlaying ? ' is-playing' : ''}`} data-testid="dual-avatar-stage">
       <div className="rune-room__avatar rune-room__avatar--user">
-        <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={fallback} initial={fallback} color={profile.avatarColor || 'user'} size={112} label={profile.displayName || '使用者'} />
+        <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={fallback} initial={fallback} color={profile.avatarColor || 'user'} size={112} label={profile.displayName || '使用者'} frameFor="user" />
         <span>{profile.displayName || '你'}</span>
       </div>
       <span className="rune-room__plus" aria-hidden="true">＋</span>
       <div className="rune-room__avatar rune-room__avatar--rune">
-        <AvatarImage avatarConfig={runeAvatar} fallbackInitial={runeFallback} initial={runeFallback} color={partner.avatarColor || 'char'} size={116} label={runeName} />
+        <AvatarImage avatarConfig={runeAvatar} fallbackInitial={runeFallback} initial={runeFallback} color={partner.avatarColor || 'char'} size={116} label={runeName} frameFor={frameSubjectForPartner(partner)} />
         <span>{runeName}</span>
       </div>
     </div>

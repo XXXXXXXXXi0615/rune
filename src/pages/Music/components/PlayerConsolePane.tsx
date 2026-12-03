@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { getTrackDisplayTitle, useMusicStore } from '@/store/musicStore';
 import { useMusicEffectsStore } from '@/store/useMusicEffectsStore';
 import { MusicCover, resolveMusicCoverSource } from './MusicCover';
 import { MetalKnob } from './ConsoleControls';
 
-export function PlayerConsolePane({ track, onCoverClick }: { track: any; onCoverClick: () => void }) {
+export function PlayerConsolePane({ track, onCoverClick, transport }: { track: any; onCoverClick: () => void; transport: ReactNode }) {
   const [queueOpen, setQueueOpen] = useState(false);
   const tracks = useMusicStore((state) => state.tracks);
   const queue = useMusicStore((state) => state.queueTrackIds);
@@ -34,6 +34,7 @@ export function PlayerConsolePane({ track, onCoverClick }: { track: any; onCover
       </dl>
       <button className="console-favorite" onClick={() => toggleFavorite(track.id)} aria-pressed={favorite}>{favorite ? '♥ 已收藏' : '♡ 收藏'}</button>
     </div>
+    {transport}
     <aside className="console-parameters">
       <div className="console-knob-row">
         <MetalKnob label="主音量" value={Math.round(volume * 100)} min={0} max={100} step={1} unit="%" onChange={(value) => setVolume(value / 100)} defaultValue={80} formatValue={(value) => `${Math.round(value)}%`} scaleLabels={['0', '80', '100']} />
