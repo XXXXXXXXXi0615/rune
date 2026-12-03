@@ -44,6 +44,33 @@ local-data/
 user-assets/
 tmp-*.png
 
+# Generated QA evidence and local report dumps
+# docs/reports/ already has tracked evidence files; this only ignores
+# new untracked files. To stop tracking the existing tree later;
+#   git rm -r --cached docs/reports
+reports/
+docs/reports/
+
+# Editor / agent local memory (.workbuddy/ is already ignored)
+.workbuddy-ai/
+.commandcode/
+
+# One-off root QA probes and accidental Finder/cli junk
+/-name
+/qa-*.mjs
+/screenshot-*.mjs
+/screenshots-final.mjs
+/diagnose-*.mjs
+/probe-*.mjs
+/compose-dock-before-after.mjs
+/m7.mjs
+/m8.mjs
+/test-clawd-phase11.mjs
+*.css.bak
+
+# Local visual-reference screenshots (not product assets)
+/reference/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
