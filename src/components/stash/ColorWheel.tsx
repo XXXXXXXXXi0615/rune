@@ -20,5 +20,6 @@ export function ColorWheel({ value, onChange }: { value: HsvColor; onChange: (va
   return <div className="stash-color-wheel" data-pet-safe-region="critical" aria-label="色輪">
     <div ref={ringRef} className="stash-color-wheel__ring" {...pointer(updateHue)} aria-label="色相環" role="slider" aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(value.h)} tabIndex={0} onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') onChange({ ...value, h: (value.h + 359) % 360 }); if (event.key === 'ArrowRight' || event.key === 'ArrowUp') onChange({ ...value, h: (value.h + 1) % 360 }); }}><i style={{ transform: `rotate(${value.h}deg) translateY(calc(var(--wheel-size) / -2 + 10px))` }}/></div>
     <div ref={planeRef} className="stash-color-wheel__plane" style={{ '--wheel-hue': hsvToHex({ h: value.h, s: 100, v: 100 }) } as React.CSSProperties} {...pointer(updatePlane)} aria-label="飽和度與明度平面"><i style={{ left: `${value.s}%`, top: `${100 - value.v}%`, background: hsvToHex(value) }}/></div>
+    <input className="stash-color-hue-mobile" aria-label="色相滑桿" type="range" min="0" max="360" value={Math.round(value.h)} onChange={(event) => onChange({ ...value, h: Number(event.target.value) })}/>
   </div>;
 }

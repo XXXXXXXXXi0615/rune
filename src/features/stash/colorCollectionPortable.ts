@@ -53,15 +53,15 @@ export function serializeColorCollection(item: RuneStashColorCollectionItem): st
 export function parseColorCollectionDocument(source: string): RuneColorCollectionDocument {
   let input: unknown;
   try { input = JSON.parse(source); } catch { throw new Error('檔案不是有效的 JSON。'); }
-  if (!isRecord(input)) throw new Error('色卡集檔案結構無效。');
-  if (input.format !== RUNE_COLOR_COLLECTION_FORMAT) throw new Error('不支援的色卡集格式。');
-  if (input.version !== RUNE_COLOR_COLLECTION_VERSION) throw new Error('不支援的色卡集版本。');
-  if (!isRecord(input.collection)) throw new Error('缺少色卡集內容。');
+  if (!isRecord(input)) throw new Error('已存配色檔案結構無效。');
+  if (input.format !== RUNE_COLOR_COLLECTION_FORMAT) throw new Error('不支援的已存配色格式。');
+  if (input.version !== RUNE_COLOR_COLLECTION_VERSION) throw new Error('不支援的已存配色版本。');
+  if (!isRecord(input.collection)) throw new Error('缺少已存配色內容。');
   const { title, subtitle = '', tags = [], swatches } = input.collection;
-  if (typeof title !== 'string' || !title.trim()) throw new Error('色卡集必須有名稱。');
+  if (typeof title !== 'string' || !title.trim()) throw new Error('已存配色必須有名稱。');
   if (typeof subtitle !== 'string') throw new Error('副標題格式無效。');
   if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string')) throw new Error('標籤格式無效。');
-  if (!Array.isArray(swatches) || swatches.length === 0) throw new Error('色卡集至少需要一個色票。');
+  if (!Array.isArray(swatches) || swatches.length === 0) throw new Error('已存配色至少需要一個色票。');
   if (swatches.length > RUNE_COLOR_COLLECTION_MAX_SWATCHES) throw new Error(`色票數量不可超過 ${RUNE_COLOR_COLLECTION_MAX_SWATCHES}。`);
   const normalizedSwatches = swatches.map((candidate, index) => {
     if (!isRecord(candidate)) throw new Error(`第 ${index + 1} 個色票格式無效。`);

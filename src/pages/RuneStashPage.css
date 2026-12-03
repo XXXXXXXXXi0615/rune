@@ -1,7 +1,8 @@
 .stash-page{width:min(1180px,calc(100% - 40px));margin:0 auto;padding:40px 0 120px;color:var(--text-1)}
 .stash-header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}.stash-eyebrow{display:block;font-size:10px;letter-spacing:.18em;color:var(--accent);font-weight:700}.stash-header h1{font-size:clamp(34px,5vw,54px);line-height:1;margin:8px 0 10px}.stash-header p{margin:0;color:var(--text-2);font-size:15px}.stash-add,.stash-empty button,.stash-dialog .is-primary{min-height:44px;border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);border-radius:999px;background:var(--accent);color:#fff;padding:0 20px;font-weight:700}.stash-add span{font-size:20px;margin-right:4px}
 .stash-toolbar{display:flex;gap:12px;align-items:center}.stash-search{flex:1;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border:1px solid color-mix(in srgb,var(--text-2) 22%,transparent);background:color-mix(in srgb,var(--surface-1) 68%,transparent);border-radius:15px}.stash-search svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;color:var(--text-3)}.stash-search input{width:100%;border:0;background:transparent;color:inherit;font:inherit;outline:0}.stash-mix-button{min-height:46px;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:14px;background:color-mix(in srgb,var(--surface-1) 72%,transparent);color:var(--text-1);padding:0 16px}
-.stash-tabs,.stash-groups{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:18px 0 8px}.stash-tabs button,.stash-groups button{flex:none;min-height:40px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--text-2);padding:0 14px}.stash-tabs button.is-active,.stash-groups button.is-active{background:color-mix(in srgb,var(--accent) 13%,var(--surface-1));border-color:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text-1)}.stash-groups{padding-top:8px}.stash-groups button{min-height:34px;font-size:12px;padding:0 12px;background:color-mix(in srgb,var(--surface-1) 52%,transparent)}
+.stash-groups{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:8px 0}.stash-groups button{flex:none;min-height:34px;border:1px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--surface-1) 52%,transparent);color:var(--text-2);font-size:12px;padding:0 12px}.stash-groups button.is-active{background:color-mix(in srgb,var(--accent) 13%,var(--surface-1));border-color:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text-1)}
+.stash-kaomoji-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:10px;padding:4px;border:1px solid color-mix(in srgb,var(--text-2) 12%,transparent);border-radius:14px;background:color-mix(in srgb,var(--surface-1) 56%,transparent)}.stash-kaomoji-filters button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--text-2);font:inherit;font-size:12px;font-weight:700}.stash-kaomoji-filters button.is-active{background:color-mix(in srgb,var(--accent) 13%,var(--surface-1));color:var(--text-1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent)}.stash-kaomoji-filters button:focus-visible{outline:2px solid var(--theme-focus-ring,var(--accent));outline-offset:2px}.stash-compatibility-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 4px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);border-radius:14px;background:color-mix(in srgb,var(--surface-1) 66%,transparent)}.stash-compatibility-notice>div{display:flex;min-width:0;flex-direction:column;gap:3px}.stash-compatibility-notice strong{color:var(--text-1);font-size:12px}.stash-compatibility-notice span{color:var(--text-2);font-size:10px;line-height:1.5}.stash-compatibility-notice button{flex:none;min-height:40px;border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);border-radius:11px;background:transparent;color:var(--text-1);padding:0 12px}
 .stash-collection{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-top:18px;container-type:inline-size}.stash-item,.stash-palette-card{position:relative;border:1px solid color-mix(in srgb,var(--text-2) 16%,transparent);background:color-mix(in srgb,var(--surface-1) 72%,transparent);box-shadow:0 12px 34px rgba(24,42,66,.06);border-radius:18px;transition:transform .18s ease,border-color .18s ease}.stash-item{display:flex;align-items:center;gap:12px;min-height:54px;max-width:100%;padding:9px 12px;cursor:pointer}.stash-item:hover,.stash-item:focus-visible{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 40%,transparent);outline:none}.stash-item--kaomoji{width:auto;padding:10px 14px}.stash-item--symbol{width:auto;min-width:54px;justify-content:center}.stash-item--text{width:100%;min-height:112px;align-items:flex-start;padding:16px}.stash-item--color{width:calc(50% - 6px);display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center}.stash-swatch{width:42px;height:42px;border-radius:13px;border:1px solid rgba(0,0,0,.09);grid-row:1 / span 2}.stash-item-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.stash-item-copy strong{font-size:13px}.stash-item-copy>span:not(.stash-swatch){overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}.stash-kaomoji{font-size:18px;white-space:nowrap}.stash-symbol{font-size:23px}.stash-item-copy small{color:var(--text-3);font-size:10px}.stash-copy-state{font-size:10px;color:var(--text-3);margin-left:auto;white-space:nowrap}.stash-item.is-copied .stash-copy-state{color:var(--accent);font-weight:700}.stash-item-actions{position:absolute;z-index:2;left:8px;right:8px;bottom:8px;display:flex;gap:4px;justify-content:flex-end;opacity:0;pointer-events:none;transform:translateY(3px);transition:.15s}.stash-item:hover .stash-item-actions,.stash-item:focus-within .stash-item-actions,.stash-palette-card:hover .stash-item-actions,.stash-palette-card:focus-within .stash-item-actions{opacity:1;pointer-events:auto;transform:none}.stash-item-actions button,.stash-palette-buttons button,.stash-palette-order button{min-height:30px;border:1px solid color-mix(in srgb,var(--text-2) 18%,transparent);background:var(--surface-1);color:var(--text-1);border-radius:9px;padding:0 8px;font-size:10px}.stash-item-actions .is-danger{color:var(--danger,#b64b4b)}
 .stash-palette-card{width:100%;padding:16px}.stash-palette-strip{height:74px;display:flex;border-radius:13px;overflow:hidden}.stash-palette-strip span{flex:1}.stash-palette-card h3{margin:14px 0 4px}.stash-palette-card p{margin:0 0 12px;color:var(--text-3);font-family:ui-monospace,monospace;font-size:11px}.stash-palette-buttons{display:flex;gap:7px}.stash-palette-order{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.stash-palette-order span{display:flex;align-items:center}.stash-palette-order i{width:22px;height:22px;border-radius:6px}.stash-palette-order button{padding:0 5px;min-height:28px}.stash-palette-card .stash-item-actions{position:static;opacity:1;pointer-events:auto;transform:none;margin-top:12px}
 @container (min-width:760px){.stash-item--color{width:calc(20% - 10px)}.stash-item--text{width:calc(33.333% - 8px)}.stash-palette-card{width:calc(50% - 6px)}}
@@ -14,13 +15,15 @@
 .stash-item:hover,.stash-item:focus-within,.stash-palette-card:hover,.stash-palette-card:focus-within{z-index:42}
 
 /* Phase 1.1 — compact density + Quick Float */
-.stash-page{position:relative;padding-top:30px}.stash-page::before{content:"";position:absolute;z-index:-1;inset:12px -14px 88px;border-radius:28px;background:color-mix(in srgb,var(--surface-1) 9%,transparent);pointer-events:none}
+.stash-page{position:relative;padding-top:30px}.stash-page::before{content:"";position:absolute;z-index:-1;inset:12px 0 88px;border-radius:28px;background:color-mix(in srgb,var(--surface-1) 9%,transparent);pointer-events:none}
 .stash-header{display:block;margin-bottom:20px}.stash-title-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.stash-header h1{margin:6px 0 7px;font-size:clamp(42px,4vw,48px);line-height:1.02;white-space:nowrap}.stash-header p{font-size:15px}.stash-add{flex:none;padding:0 16px}.stash-add b{font:inherit}.stash-toolbar{margin-top:18px}.stash-color-tools{display:flex;gap:8px}.stash-color-tools button{min-height:44px;border:1px solid var(--theme-accent-border,color-mix(in srgb,var(--accent) 30%,transparent));border-radius:13px;background:color-mix(in srgb,var(--surface-1) 74%,transparent);color:var(--text-1);padding:0 14px}
-.stash-tabs{scroll-padding-inline:10px;-webkit-overflow-scrolling:touch}.stash-tabs::-webkit-scrollbar,.stash-groups::-webkit-scrollbar{display:none}.stash-tabs::after{content:"";flex:0 0 10px}.stash-tabs button:focus-visible{outline:2px solid var(--theme-focus-ring,var(--accent));outline-offset:2px}
+.stash-groups::-webkit-scrollbar{display:none}
 .stash-item--color{min-height:78px}.stash-item--color .stash-item-copy>span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}.stash-item--color .stash-copy-state{position:absolute;right:10px;bottom:8px}.stash-item--color .stash-swatch{filter:none;opacity:1;mix-blend-mode:normal}.stash-item-actions{left:auto;right:7px;top:6px;bottom:auto;width:auto}.stash-overflow-trigger{width:32px;min-width:32px;padding:0!important;letter-spacing:-1px}.stash-action-backdrop{position:absolute;z-index:40;top:34px;right:0}.stash-action-menu{width:172px;padding:7px;border:1px solid color-mix(in srgb,var(--text-2) 18%,transparent);border-radius:14px;background:color-mix(in srgb,var(--surface-1) 90%,transparent);backdrop-filter:blur(22px);box-shadow:0 16px 42px rgba(10,24,44,.18)}.stash-action-menu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 7px}.stash-action-menu-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.stash-action-menu-head button{border:0;background:transparent;color:var(--text-2);font-size:18px}.stash-action-menu>button{display:block;width:100%;min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--text-1);text-align:left;padding:0 9px}.stash-action-menu>button:hover,.stash-action-menu>button:focus-visible{background:var(--theme-accent-soft,color-mix(in srgb,var(--accent) 12%,transparent))}.stash-action-menu>button.is-danger{color:var(--danger,#b64b4b)}
+.stash-create-menu>button{min-height:44px}
 .stash-dialog-backdrop{padding:18px;background:color-mix(in srgb,#081428 24%,transparent);backdrop-filter:blur(7px)}.stash-dialog.stash-quick-float{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(400px,calc(100vw - 36px));max-height:min(560px,calc(100dvh - 36px));padding:0;overflow:hidden;border-color:color-mix(in srgb,#fff 34%,var(--text-2));background:color-mix(in srgb,var(--surface-1) 78%,transparent);backdrop-filter:blur(24px) saturate(1.08);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 42%,transparent),0 24px 70px rgba(8,20,38,.22)}.stash-quick-float>header{position:relative;margin:0;padding:17px 18px 13px;border-bottom:1px solid color-mix(in srgb,var(--text-2) 11%,transparent)}.stash-quick-float h2{font-size:20px}.stash-float-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 12px;scrollbar-gutter:stable}.stash-float-body>label,.stash-float-body fieldset,.stash-extra-fields>label{display:flex;flex-direction:column;gap:6px;margin:12px 0;color:var(--text-2);font-size:12px;font-weight:650}.stash-quick-float>footer{position:relative;margin:0;padding:12px 18px 15px;border-top:1px solid color-mix(in srgb,var(--text-2) 11%,transparent);background:color-mix(in srgb,var(--surface-1) 42%,transparent)}.stash-more-details{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;margin-top:8px;border:0;border-top:1px solid color-mix(in srgb,var(--text-2) 13%,transparent);background:transparent;color:var(--text-2);padding:8px 2px 0;font-weight:650}.stash-more-details span{transition:transform .18s}.stash-more-details[aria-expanded=true] span{transform:rotate(180deg)}.stash-type-preview{display:grid;place-items:center;min-height:64px;border:1px solid color-mix(in srgb,var(--text-2) 12%,transparent);border-radius:14px;background:color-mix(in srgb,var(--surface-2) 48%,transparent)}.stash-type-preview--kaomoji{font-size:24px}.stash-type-preview--symbol{font-size:30px}.stash-type-preview--color{grid-template-columns:auto 50px 1fr;gap:10px;padding:8px 10px}.stash-type-preview--color input{width:38px;height:38px;border:0;background:transparent}.stash-type-preview--color span{width:50px;height:44px;border:1px solid rgba(0,0,0,.09);border-radius:11px;filter:none;opacity:1;mix-blend-mode:normal}.stash-type-preview--color code{font-size:11px}.stash-extra-fields{animation:stash-details-in .16s ease-out}@keyframes stash-details-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media(max-width:800px){.stash-page{padding-top:20px}.stash-page::before{inset:8px -8px 88px}.stash-header{margin-bottom:16px}.stash-header h1{font-size:36px}.stash-add{width:44px;height:44px;padding:0}.stash-add b{display:none}.stash-toolbar{margin-top:15px;flex-direction:column}.stash-color-tools{align-self:flex-end}.stash-item-actions{position:absolute;top:6px;right:6px;grid-column:auto;margin:0;overflow:visible}.stash-item--kaomoji .stash-item-actions,.stash-item--symbol .stash-item-actions{display:block}.stash-overflow-trigger{opacity:1;pointer-events:auto;background:color-mix(in srgb,var(--surface-1) 84%,transparent)}.stash-action-backdrop{position:fixed;z-index:9200;inset:0;display:flex;align-items:flex-end;padding:12px;background:rgba(8,20,38,.26);backdrop-filter:blur(5px)}.stash-action-menu{width:100%;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:20px;background:color-mix(in srgb,var(--surface-1) 86%,transparent);backdrop-filter:blur(24px)}.stash-action-menu>button{min-height:44px}.stash-dialog-backdrop{align-items:center;padding:14px}.stash-dialog.stash-quick-float{width:min(338px,calc(100vw - 28px));max-height:60dvh;border-radius:22px;padding:0}.stash-dialog:not(.stash-quick-float){width:min(338px,calc(100vw - 28px));max-height:72dvh;border-radius:22px}.stash-palette-card .stash-item-actions{position:absolute;margin:0}.stash-palette-card{padding-right:48px}}
+@media(max-width:800px){.stash-page{padding-top:20px}.stash-page::before{inset:8px 0 88px}.stash-header{margin-bottom:16px}.stash-header h1{font-size:36px}.stash-add{width:44px;height:44px;padding:0}.stash-add b{display:none}.stash-toolbar{margin-top:15px;flex-direction:column}.stash-color-tools{align-self:flex-end}.stash-item-actions{position:absolute;top:6px;right:6px;grid-column:auto;margin:0;overflow:visible}.stash-item--kaomoji .stash-item-actions,.stash-item--symbol .stash-item-actions{display:block}.stash-overflow-trigger{opacity:1;pointer-events:auto;background:color-mix(in srgb,var(--surface-1) 84%,transparent)}.stash-action-backdrop{position:fixed;z-index:9200;inset:0;display:flex;align-items:flex-end;padding:12px;background:rgba(8,20,38,.26);backdrop-filter:blur(5px)}.stash-action-menu{width:100%;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:20px;background:color-mix(in srgb,var(--surface-1) 86%,transparent);backdrop-filter:blur(24px)}.stash-action-menu>button{min-height:44px}.stash-dialog-backdrop{align-items:center;padding:14px}.stash-dialog.stash-quick-float{width:min(338px,calc(100vw - 28px));max-height:60dvh;border-radius:22px;padding:0}.stash-dialog:not(.stash-quick-float){width:min(338px,calc(100vw - 28px));max-height:72dvh;border-radius:22px}.stash-palette-card .stash-item-actions{position:absolute;margin:0}.stash-palette-card{padding-right:48px}}
 @media(max-width:410px){.stash-header h1{font-size:32px}.stash-dialog.stash-quick-float{width:calc(100vw - 28px);max-height:60dvh}.stash-header p{font-size:14px}.stash-eyebrow{font-size:10px}}
+@media(max-width:410px){.stash-compatibility-notice{align-items:flex-start;flex-direction:column}.stash-compatibility-notice button{width:100%}}
 @media(prefers-reduced-motion:reduce){.stash-extra-fields{animation:none}.stash-more-details span{transition:none}}
 
 /* Phase 2A — Color Lab + Tile Library */
@@ -57,3 +60,208 @@
 .stash-collection-detail__actions{position:relative;display:flex;gap:8px}.stash-export-wrap{position:relative}.stash-export-menu{position:absolute;z-index:3;top:calc(100% + 8px);right:0;display:grid;width:210px;padding:7px;border:1px solid color-mix(in srgb,#fff 32%,var(--text-2));border-radius:16px;background:color-mix(in srgb,var(--surface-1) 82%,transparent);box-shadow:0 16px 42px rgba(8,20,38,.18);backdrop-filter:blur(22px)}.stash-export-menu button{justify-content:flex-start!important;width:100%;border:0!important;background:transparent!important;text-align:left}.stash-export-menu button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)!important}
 .stash-collection-import{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(520px,calc(100vw - 32px));padding:0;overflow:hidden}.stash-collection-import>header,.stash-collection-import>footer{margin:0;padding:18px 20px}.stash-collection-import__body{min-height:180px;overflow-y:auto;padding:2px 20px 16px}.stash-import-picker{display:flex;min-height:56px;align-items:center;justify-content:center;border:1px dashed color-mix(in srgb,var(--accent) 44%,var(--text-2));border-radius:16px;background:color-mix(in srgb,var(--surface-2) 50%,transparent);color:var(--text-1);font-weight:700;cursor:pointer}.stash-import-picker input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.stash-import-picker:focus-within{outline:2px solid var(--accent);outline-offset:2px}.stash-import-preview{margin-top:14px;padding:16px;border:1px solid color-mix(in srgb,var(--text-2) 14%,transparent);border-radius:18px;background:color-mix(in srgb,var(--surface-1) 70%,transparent)}.stash-import-preview h3{margin:5px 0 2px}.stash-import-preview p{margin:0 0 10px;color:var(--text-2)}.stash-import-preview>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));height:68px;overflow:hidden;border-radius:13px}.stash-import-preview>div span{min-width:0}.stash-import-preview small{display:block;margin-top:9px;color:var(--text-3)}
 @media(max-width:800px){.stash-title-actions{gap:6px}.stash-import{padding:0 12px;font-size:12px}.stash-collection-detail__actions{flex-wrap:wrap;justify-content:flex-end}.stash-export-menu{position:fixed;top:auto;right:14px;bottom:calc(var(--mobile-dock-reserved-height,96px) + env(safe-area-inset-bottom) + 12px);left:14px;width:auto}.stash-collection-import{max-height:72dvh}}
+
+@media(max-width:800px){
+  .stash-page{max-width:100%;overflow-x:clip;padding-bottom:calc(var(--mobile-dock-reserved-height,96px) + 28px + env(safe-area-inset-bottom,0px))}
+  .stash-title-row,.stash-toolbar,.stash-search,.stash-color-workspace,.stash-lab,.stash-lab>*{min-width:0;max-width:100%}
+  .stash-title-actions{flex:0 0 auto}
+  .stash-color-nav{overflow-x:auto;position:static}
+  .stash-color-nav button{min-width:88px}
+  .stash-lab{grid-template-columns:minmax(0,1fr)}
+  .stash-lab-picker,.stash-current-color,.stash-inline-mixer{width:100%;box-sizing:border-box}
+  .stash-color-wheel{--wheel-size:min(226px,calc(100vw - 88px));width:var(--wheel-size);height:var(--wheel-size);flex-basis:var(--wheel-size)}
+  .stash-current-color{grid-template-columns:minmax(76px,92px) minmax(0,1fr)}
+  .stash-current-color label>div,.stash-mix-result{min-width:0;flex-wrap:wrap}
+  .stash-current-color input,.stash-mix-result strong{min-width:0;overflow-wrap:anywhere}
+  .stash-save-color{grid-column:2}
+  .stash-mobile-color-collections{display:grid;grid-template-columns:1fr;gap:12px;margin-top:20px}
+  .stash-mobile-color-collections>h2{margin:0;font-size:16px}
+  .stash-create-menu{width:100%}
+}
+
+/* Phase 2C — Mobile Presentation Closure
+   The Rune Stash page renders inside the 430px phone frame (#app) at every
+   browser width, so earlier browser-width media queries leaked desktop-scale
+   type into the narrow column at 1440×900. These rules take effect at every
+   size to keep the first screen compact and the empty state clear of the
+   mobile dock. No store / schema / Color Lab / Chat Theme / Companion /
+   Daily Status touched. */
+
+.stash-page{padding-top:14px;padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+
+.stash-header{display:block;margin-bottom:12px;padding:0}
+.stash-eyebrow{display:block;font-size:9px;letter-spacing:.2em;color:var(--text-3);font-weight:600;opacity:.85}
+.stash-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stash-header h1{font-size:clamp(22px,6vw,26px);line-height:1.05;margin:4px 0 4px;white-space:nowrap}
+.stash-header p{font-size:13px;line-height:1.4;color:var(--text-3);margin:0}
+
+.stash-add{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:999px;display:inline-grid;place-items:center;flex:none}
+.stash-add span{font-size:20px;line-height:1;margin-right:0}
+.stash-add b{display:none}
+.stash-import{min-height:44px;padding:0 12px;font-size:11px}
+.stash-title-actions{gap:6px}
+
+.stash-toolbar{margin-top:12px;flex-direction:column;align-items:stretch}
+.stash-search{min-height:48px;padding:0 14px}
+
+.stash-groups{padding:6px 0}
+.stash-groups button{min-height:36px}
+
+.stash-empty{margin:20px auto 16px;padding:18px 20px;width:min(340px,100%);border:1px solid color-mix(in srgb,var(--text-2) 12%,transparent);border-radius:16px}
+.stash-empty svg{width:22px;height:22px;opacity:.8}
+.stash-empty h2{margin:8px 0 4px;font-size:14px}
+.stash-empty p{color:var(--text-2);margin:0 0 14px;font-size:12px;line-height:1.4}
+.stash-empty button{min-height:44px;padding:0 18px;font-size:12px}
+
+/* Color Lab mobile density: one HSV owner, alternate picker presentation. */
+.stash-color-summary,.stash-color-primary-actions{display:contents}
+.stash-summary-hsv,.stash-color-hue-mobile{display:none}
+@media(max-width:767px){
+  .stash-lab{display:flex;flex-direction:column;gap:12px}
+  .stash-current-color{display:contents}
+  .stash-color-summary{order:1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 10px;padding:12px;border:1px solid color-mix(in srgb,var(--text-2) 15%,transparent);border-radius:16px;background:color-mix(in srgb,var(--surface-1) 68%,transparent)}
+  .stash-color-summary .stash-current-preview{grid-row:1/3;min-height:44px;max-height:64px;border-radius:10px}
+  .stash-color-summary label{min-width:0}
+  .stash-color-summary label>div{flex-wrap:nowrap}
+  .stash-summary-hsv{display:block;grid-column:2;color:var(--text-2);font-size:11px}
+  .stash-lab-picker{order:2;grid-row:auto;gap:10px;padding:12px;justify-content:flex-start;border-radius:16px}
+  .stash-lab .stash-color-wheel{--wheel-size:100%;width:min(100%,320px);height:236px;max-width:320px;max-height:none;flex:0 0 236px}
+  .stash-lab .stash-color-wheel__ring{display:none}
+  .stash-lab .stash-color-wheel__plane{inset:0 0 auto;height:192px;border-radius:12px}
+  .stash-color-hue-mobile{display:block;position:absolute;top:198px;left:0;width:100%;height:38px;margin:0;appearance:none;border-radius:9px;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red);cursor:pointer;touch-action:pan-y}
+  .stash-color-hue-mobile::-webkit-slider-thumb{appearance:none;width:14px;height:32px;border:2px solid white;border-radius:7px;background:var(--surface-1);box-shadow:0 0 0 1px #1118}
+  .stash-color-hue-mobile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .stash-color-primary-actions{order:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px;border:1px solid color-mix(in srgb,var(--text-2) 15%,transparent);border-radius:16px;background:color-mix(in srgb,var(--surface-1) 68%,transparent)}
+  .stash-color-primary-actions .stash-save-color{grid-column:1/-1}
+  .stash-inline-mixer{order:4;padding:14px;border-radius:16px}
+  .stash-color-workspace button,.stash-color-primary-actions input,.stash-color-summary input,.stash-color-numbers input{min-height:44px}
+  .stash-color-primary-actions label,.stash-color-numbers label{min-width:0}
+  .stash-inline-mixer input[type=range]{min-height:38px}
+}
+@media(max-width:767px){.stash-color-summary label button{flex:0 0 56px;white-space:nowrap;padding-inline:8px}}
+
+/* Shell width can be narrower than viewport (existing Appearance layout). */
+.stash-color-workspace{container-type:inline-size;container-name:stash-colors;width:100%;min-width:0}
+.stash-lab{width:100%;min-width:0}
+@container stash-colors (max-width:560px){
+  .stash-lab{display:flex;flex-direction:column;gap:12px}
+  .stash-current-color{display:contents}
+  .stash-color-summary{order:1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 10px;padding:12px;border:1px solid color-mix(in srgb,var(--text-2) 15%,transparent);border-radius:16px;background:color-mix(in srgb,var(--surface-1) 68%,transparent)}
+  .stash-color-summary .stash-current-preview{grid-row:1/3;min-height:44px;max-height:64px;border-radius:10px}
+  .stash-color-summary label{min-width:0}
+  .stash-color-summary label>div{flex-wrap:nowrap}
+  .stash-summary-hsv{display:block;grid-column:2;color:var(--text-2);font-size:11px}
+  .stash-lab-picker{order:2;grid-row:auto;gap:10px;padding:12px;justify-content:flex-start;border-radius:16px}
+  .stash-lab .stash-color-wheel{--wheel-size:100%;width:min(100%,320px);height:236px;max-width:320px;max-height:none;flex:0 0 236px}
+  .stash-lab .stash-color-wheel__ring{display:none}
+  .stash-lab .stash-color-wheel__plane{inset:0 0 auto;height:192px;border-radius:12px}
+  .stash-color-hue-mobile{display:block;position:absolute;top:198px;left:0;width:100%;height:38px;margin:0;appearance:none;border-radius:9px;background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red);cursor:pointer;touch-action:pan-y}
+  .stash-color-hue-mobile::-webkit-slider-thumb{appearance:none;width:14px;height:32px;border:2px solid white;border-radius:7px;background:var(--surface-1);box-shadow:0 0 0 1px #1118}
+  .stash-color-hue-mobile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .stash-color-primary-actions{order:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px;border:1px solid color-mix(in srgb,var(--text-2) 15%,transparent);border-radius:16px;background:color-mix(in srgb,var(--surface-1) 68%,transparent)}
+  .stash-color-primary-actions .stash-save-color{grid-column:1/-1}
+  .stash-inline-mixer{order:4;padding:14px;border-radius:16px}
+  .stash-color-workspace button,.stash-color-primary-actions input,.stash-color-summary input,.stash-color-numbers input{min-height:44px}
+  .stash-color-primary-actions label,.stash-color-numbers label{min-width:0}
+  .stash-inline-mixer input[type=range]{min-height:38px}
+  .stash-color-summary label button{flex:0 0 56px;white-space:nowrap;padding-inline:8px}
+}
+.stash-color-context-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stash-color-context-actions button{min-height:44px;padding:0 14px;border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:12px;background:var(--surface-1);color:var(--text-1)}
+
+/* Arc Color Picker replacement — keep its inline geometry independent from
+   the retired ColorWheel mobile/desktop alternation above. */
+.stash-arc-color-picker{width:min(100%,320px);max-width:320px;min-width:0}
+.stash-arc-color-picker .stash-color-hue-mobile{display:block;position:static;inset:auto;width:100%;height:44px;margin:0;appearance:none;border:0;border-radius:12px;cursor:pointer;touch-action:pan-y}
+.stash-current-hex{display:grid;gap:5px;color:var(--text-2);font-size:12px}.stash-current-hex>div{display:flex;min-width:0;gap:7px}.stash-current-hex code{display:flex;min-width:0;flex:1;min-height:40px;align-items:center;overflow:hidden;border:1px solid color-mix(in srgb,var(--text-2) 18%,transparent);border-radius:10px;background:var(--surface-1);color:var(--text-1);padding:0 10px;text-overflow:ellipsis;white-space:nowrap}.stash-current-hex button{min-height:40px;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:10px;background:var(--surface-1);color:var(--text-1);padding:0 12px}
+@media(max-width:767px){.stash-arc-color-picker{width:100%;max-width:320px}}
+@container stash-colors (max-width:560px){.stash-arc-color-picker{width:100%;max-width:320px}.stash-arc-color-picker .stash-color-hue-mobile{display:block;position:static;inset:auto;width:100%;height:44px;margin:0}}
+
+.stash-theme-panel{margin-top:18px;padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--surface-1)}.stash-theme-panel>span{font-size:11px;color:var(--text-2)}.stash-theme-panel h2{font-size:20px;margin:8px 0}.stash-theme-panel p{font-size:13px;line-height:1.7;color:var(--text-2)}.stash-theme-panel button{min-height:44px;padding:10px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text-1);font:inherit;font-size:13px;cursor:pointer}.stash-theme-panel button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* STASH IA3 — named parent Presentation reopen. No editor/store/token ownership change.
+   Blur is confined to the primary navigation: never filter a fixed-modal ancestor. */
+.stash-page.stash-hub{--stash-hub-floor:rgba(242,248,255,.88);--stash-hub-ink:#20334d;--stash-hub-secondary:#435973;--stash-hub-line:rgba(79,110,151,.25);width:calc(100% - 28px);max-width:430px;padding-top:20px;color:var(--text-1)}
+html[data-theme="dark"] .stash-page.stash-hub{--stash-hub-floor:rgba(12,27,45,.88);--stash-hub-ink:#edf4ff;--stash-hub-secondary:#c5d4e9;--stash-hub-line:rgba(191,216,251,.25)}
+.stash-hub>.stash-header{margin-bottom:16px}
+.stash-hub-library{min-width:0;padding:14px;border:1px solid var(--stash-hub-line);border-radius:20px;background:linear-gradient(135deg,#d5e8ff18,transparent 45%),var(--stash-hub-floor);box-shadow:inset 0 1px #eaf3ff50,0 12px 32px #06162c0c;color:var(--stash-hub-ink)}
+.stash-hub-library>.stash-toolbar{margin-top:0}
+
+/* Use the Settings disclosure and single glass shell. The studios are
+   rendered separately, outside the filtered surface. */
+.stash-hub-index .settings-acc-glyph {
+  color: var(--text-2);
+}
+.stash-hub-index .settings-acc-title,
+.stash-hub-index .settings-inset-copy strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.stash-hub-index .settings-inset-copy strong {
+  font-size: 1rem;
+}
+.stash-hub-index .settings-inset-chevron {
+  display: grid;
+  place-items: center;
+}
+.stash-hub-index .settings-inset-row {
+  transition: transform var(--rune-motion-quick) ease-out,
+    background-color var(--rune-motion-quick) ease-out;
+}
+.stash-hub-index .stash-tabs {
+  display: grid;
+}
+.stash-tool-section {
+  display: grid;
+}
+.stash-tool-section + .stash-tool-section {
+  margin-top: 12px;
+}
+.stash-tool-section > h3 {
+  margin: 0;
+  padding: 9px 16px 7px;
+  color: var(--text-3);
+  font-size: .75rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+}
+.stash-tool-local-note {
+  margin: 12px 16px 4px;
+  color: var(--text-3);
+  font-size: .75rem;
+  line-height: 1.55;
+}
+.stash-hub-index .settings-inset-row:active {
+  transform: translateY(var(--rune-press-offset)) scale(.985);
+  transition-duration: var(--rune-motion-instant);
+}
+/* One translucent reading layer over user-selected backgrounds, without a
+   second blur or a separate surface for each row. */
+html[data-wallpaper-kind]:not([data-wallpaper-kind='theme']) .stash-hub-index .rune-glass-surface__content {
+  background: color-mix(in srgb, var(--rune-glass-solid) 42%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stash-hub-index .settings-inset-row:active {
+    transform: none;
+  }
+}
+.stash-hub-return{width:100%;min-width:44px;min-height:44px;border:1px solid var(--stash-hub-line);border-radius:11px;background:var(--stash-hub-ink);color:var(--stash-hub-floor);font:inherit;font-size:.8125rem;padding:10px 12px;cursor:pointer}
+.stash-hub-return{margin-top:16px;background:transparent;color:var(--stash-hub-ink)}
+.stash-hub-return:focus-visible{outline:2px solid var(--stash-hub-ink);outline-offset:2px}
+.stash-hub>.stash-header{background:var(--stash-hub-floor);border:1px solid var(--stash-hub-line);border-radius:14px;box-shadow:inset 0 1px #eaf3ff50}
+.stash-hub>.stash-header h1{color:var(--stash-hub-ink)}
+
+/* IA3.1: parent-only navigation and soft local hero scrim; no filtered modal ancestor. */
+.stash-hub>.stash-header{position:relative;isolation:isolate;padding:12px 10px;margin-bottom:14px;border:0;border-radius:0;box-shadow:none;background:none}
+.stash-hub>.stash-header::before{content:"";position:absolute;inset:-8px -10px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent,var(--stash-hub-floor) 10%,var(--stash-hub-floor) 88%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 74%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 74%,transparent)}
+.stash-hub>.stash-header h1{text-shadow:0 1px 2px rgba(255,255,255,.3)}
+html[data-theme="dark"] .stash-hub>.stash-header h1{text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.settings-grid-layout .stash-page.stash-settings-detail { width: 100%; padding-block: 4px 0; }
+.stash-domain{min-width:0}
+.stash-domain-heading{font-size:1.125rem;line-height:1.5;margin:0 0 12px;color:var(--stash-hub-ink);overflow-wrap:anywhere}
+.stash-domain-heading:focus-visible{outline:2px solid var(--stash-hub-ink);outline-offset:3px}
+.stash-domain .stash-domain-back{width:auto;margin:0 0 12px;min-height:44px}
+.stash-domain-actions{display:flex;justify-content:flex-end;margin:0 0 12px}
+.stash-domain .stash-toolbar{margin-top:0}
+
+/* Compact tool entries: the full capsule is the original tool trigger. */

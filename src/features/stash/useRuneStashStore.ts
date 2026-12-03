@@ -1,3 +1,4 @@
+import { recordCommittedText } from '@/features/tidewatch/activityLedgerStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -48,8 +49,8 @@ export type RuneStashDraft = Pick<RuneStashItemBase, 'type' | 'value' | 'tags'> 
 
 interface RuneStashState {
   items: RuneStashItem[];
-  addItem: (draft: RuneStashDraft) => string;
-  updateItem: (id: string, patch: Partial<RuneStashDraft>) => void;
+  addItem: (draft: RuneStashDraft, authored?: boolean) => string;
+  updateItem: (id: string, patch: Partial<RuneStashDraft>, authored?: boolean) => void;
   deleteItem: (id: string) => void;
   toggleFavorite: (id: string) => void;
   reorderPalette: (id: string, fromIndex: number, toIndex: number) => void;
@@ -68,9 +69,9 @@ const normalizeSwatches = (swatches: RuneStashColorSwatch[]) => swatches.map((sw
 
 export const useRuneStashStore = create<RuneStashState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       items: [],
-      addItem: (draft) => {
+      addItem: (draft, authored = false) => {
         const now = Date.now();
         const id = crypto.randomUUID();
         const base = {
@@ -90,9 +91,13 @@ export const useRuneStashStore = create<RuneStashState>()(
             ? { ...base, type: 'color_collection', swatches: normalizeSwatches(draft.swatches || []) }
             : base as RuneStashItem;
         set((state) => ({ items: [item, ...state.items] }));
+        if (authored && item.type === 'text') recordCommittedText('stash', id, item.value, now, String(item.updatedAt));
         return id;
       },
-      updateItem: (id, patch) => set((state) => ({
+      updateItem: (id, patch, authored = false) => {
+        const previous = get().items.find(item => item.id === id);
+        const occurredAt = Date.now();
+        set((state) => ({
         items: state.items.map((item) => {
           if (item.id !== id) return item;
           const next = {
@@ -102,7 +107,7 @@ export const useRuneStashStore = create<RuneStashState>()(
             note: patch.note === undefined ? item.note : patch.note.trim() || undefined,
             value: patch.value === undefined ? item.value : item.type === 'color' ? normalizeHex(patch.value) : patch.value.trim(),
             tags: patch.tags === undefined ? item.tags : tidyTags(patch.tags),
-            updatedAt: Date.now(),
+            updatedAt: authored ? Math.max(occurredAt, item.updatedAt + 1) : occurredAt,
           };
           return item.type === 'palette'
             ? { ...next, type: 'palette' as const, colorIds: Array.from(new Set(patch.colorIds ?? item.colorIds)) }
@@ -110,7 +115,10 @@ export const useRuneStashStore = create<RuneStashState>()(
               ? { ...next, type: 'color_collection' as const, swatches: patch.swatches === undefined ? item.swatches : normalizeSwatches(patch.swatches) }
             : next as RuneStashItem;
         }),
-      })),
+      }));
+        const next = get().items.find(item => item.id === id);
+        if (authored && previous && next?.type === 'text' && next.value !== previous.value) recordCommittedText('stash', id, next.value, occurredAt, String(next.updatedAt));
+      },
       deleteItem: (id) => set((state) => ({
         items: state.items
           .filter((item) => item.id !== id)
