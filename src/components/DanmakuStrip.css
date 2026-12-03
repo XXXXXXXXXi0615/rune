@@ -1,0 +1,30 @@
+.danmaku-strip { margin: 8px 16px 12px; }
+.danmaku-strip.is-empty { margin-block: 4px 8px; }
+
+.danmaku-header { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 2px 0; background: transparent; }
+
+.danmaku-toggle { display: flex; align-items: center; padding: 2px; border: none; background: none; color: rgba(255, 252, 246, 0.55); cursor: pointer; transition: color .2s; }
+.danmaku-toggle:hover { color: rgba(255, 252, 246, 0.88); }
+.danmaku-toggle:focus-visible { outline: 2px solid #ead39e; outline-offset: 2px; border-radius: 6px; }
+.danmaku-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
+
+.danmaku-add-btn { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border: none; border-radius: 999px; background: rgba(216, 124, 76, 0.75); color: #fffcf6; font: inherit; font-size: 11px; cursor: pointer; transition: background .2s; }
+.danmaku-add-btn:hover { background: rgba(216, 124, 76, 0.95); }
+.danmaku-add-btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
+
+.danmaku-stage { position: relative; height: 104px; overflow: hidden; border-radius: 12px; background: transparent; }
+
+.danmaku-item { position: absolute; top: var(--dm-top, 4px); left: 0; white-space: nowrap; font-family: inherit; font-size: var(--dm-size, 13px); line-height: 32px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.4); pointer-events: none; will-change: transform; animation: danmaku-scroll var(--dm-duration, 14s) linear var(--dm-delay, 0s) infinite both; }
+.danmaku-item.is-sm { opacity: .9; }
+
+.danmaku-stage.is-paused .danmaku-item { animation-play-state: paused; }
+
+@keyframes danmaku-scroll {
+  from { transform: translateX(var(--dm-from, 110vw)); }
+  to { transform: translateX(var(--dm-to, -110vw)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-stage { display: flex; height: auto; min-height: 104px; flex-wrap: wrap; align-content: center; gap: 6px 12px; padding: 10px 12px; }
+  .danmaku-item { position: static; transform: none; animation: none; line-height: 1.5; }
+}

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { FramedAvatar } from '@/components/ui/FramedAvatar';
+import { frameSubjectForIdentity } from '@/features/stash/avatarFrameApply';
 import { getBlob } from '@/store/avatarBlobStorage';
 import { useAppStore } from '@/store/useAppStore';
 import { useIdentityStore } from '@/store/useIdentityStore';
@@ -123,8 +125,14 @@ export function IdentityAvatar({ identityId, participant, legacyParticipant, siz
   const displayName = participant?.displayNameOverride || identity?.displayName || legacyParticipant?.groupNickname || legacyParticipant?.name || label || '聊天成員';
 
   if (identityId === 'narrator' || identity?.kind === 'narrator') return <NarratorAvatar size={size} />;
+  const subject = frameSubjectForIdentity({
+    identityId,
+    kind: identity?.kind,
+    isSelf: identityId === 'self' || Boolean(legacyParticipant?.isSelf),
+    characterId: character?.id,
+  });
   return (
-    <span className="identity-avatar" style={{ width: size, height: size }}>
+    <FramedAvatar subject={subject} size={size} className="identity-avatar" badge={presence}>
       {participant?.customAvatarAssetId ? (
         <AvatarAssetImage assetId={participant.customAvatarAssetId} alt={displayName} crop={participant.customAvatarCrop} fallback={<GenericAvatar label={displayName} size={size} />} />
       ) : variant?.assetId ? (
@@ -138,8 +146,7 @@ export function IdentityAvatar({ identityId, participant, legacyParticipant, siz
       ) : (
         <GenericAvatar label={displayName} size={size} />
       )}
-      {presence}
-    </span>
+    </FramedAvatar>
   );
 }
 
@@ -190,7 +197,7 @@ export function ConversationAvatar({ conversation, size = 44, presence }: { conv
     return <GroupAvatarCollage conversation={conversation} size={size} />;
   }
   if (character?.avatarAssetId) {
-    return <span className="conversation-avatar" style={{ width: size, height: size }}><AvatarAssetImage assetId={character.avatarAssetId} crop={character.avatarCrop} alt={character.name} fallback={<GenericAvatar label={character.name} size={size}/>} /></span>;
+    return <FramedAvatar subject={{ characterId: character.id }} size={size} className="conversation-avatar"><AvatarAssetImage assetId={character.avatarAssetId} crop={character.avatarCrop} alt={character.name} fallback={<GenericAvatar label={character.name} size={size}/>} /></FramedAvatar>;
   }
   if (directIdentityId) {
     const status = presences[directIdentityId]?.visiblePresenceStatus || 'offline';

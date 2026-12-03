@@ -1,0 +1,15 @@
+import { expect, test, type Page } from '@playwright/test';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAAC0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAAAAfg0gAAABYYWQWQAAAABJRU5ErkJggg==', 'base64');
+async function seedCharacterChat(page: Page) { await page.addInitScript(() => { const now=Date.now(); localStorage.setItem('lunartide_data',JSON.stringify({state:{auth:{authEnabled:false},profile:{displayName:'shuri',status:'',bio:'',avatarInitial:'S',avatarColor:'user'},partner:{name:'LUNARIS',avatarInitial:'L'},conversations:[{id:'legacy',title:'LUNARIS',messages:[],createdAt:now,updatedAt:now}],activeConversationId:'legacy',providers:[],aiRoles:{},chatContacts:[],aiConfig:{enabled:false},memoryEntries:[],activityLogs:[],subscriptions:[],agentTools:[],aiPrompting:{worldBookEntries:[]}},version:0})); if(!sessionStorage.getItem('char-avatar-seeded')){localStorage.removeItem('lunartide-character-library-v1');sessionStorage.setItem('char-avatar-seeded','true')} sessionStorage.setItem('lunartide_auth_unlocked','true'); sessionStorage.setItem('lunartide_session','true'); localStorage.setItem('lunartide_update_seen_version_v1','2026.06.15'); }); }
+
+test('avatar asset updates header/sidebar immediately and survives reload', async ({ page }) => {
+  const errors: string[] = []; page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(String(e)));
+  await seedCharacterChat(page); await page.goto('/chat/legacy'); await page.getByRole('button', { name: /查看角色：LUNARIS/ }).click(); await page.getByRole('button', { name: '查看角色卡' }).click(); await page.locator('.character-card', { hasText: 'LUNARIS' }).getByRole('button', { name: '編輯' }).click();
+  await page.locator('input[type="file"]').setInputFiles({ name: 'lunaris.png', mimeType: 'image/png', buffer: PNG }); await expect(page.getByAltText('頭像預覽')).toBeVisible(); await page.getByRole('button', { name: '保存角色' }).click(); await page.getByRole('button', { name: '關閉角色庫' }).click();
+  await expect(page.locator('.cw-paired-avatar.is-lunaris img')).toBeVisible(); await expect(page.locator('.conv-card.active .conversation-avatar img')).toBeVisible(); await page.screenshot({ path: 'e2e/screenshots/chat-character-avatar-header.png' });
+  await page.reload(); await expect(page.locator('.cw-paired-avatar.is-lunaris img')).toBeVisible(); expect(errors).toEqual([]);
+});
+
+test('390px character quick card is a bottom sheet without overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await seedCharacterChat(page); await page.goto('/chat/legacy'); await page.getByRole('button', { name: /查看角色：LUNARIS/ }).click(); const card = page.getByRole('dialog', { name: '角色 Quick Card' }); await expect(card).toBeVisible(); expect(await card.evaluate((element) => getComputedStyle(element).position)).toBe('fixed'); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: 'e2e/screenshots/chat-character-quick-card-390.png' });
+});

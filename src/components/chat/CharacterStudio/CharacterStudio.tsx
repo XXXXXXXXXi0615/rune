@@ -8,6 +8,7 @@ import { CharacterStudioPreview } from './CharacterStudioPreview';
 import { CharacterStudioForm } from './CharacterStudioForm';
 import { CharacterStudioFooter } from './CharacterStudioFooter';
 import { blankDraft, type DraftStatus, type PreviewMode, type StudioTabId } from './types';
+import { useCharacterFrame } from '../useCharacterFrame';
 import './CharacterStudio.css';
 
 interface CharacterStudioProps {
@@ -28,6 +29,9 @@ interface CharacterStudioProps {
  * Draft ISOLATED from store until explicit save.
  */
 export function CharacterStudio({ character, onClose, onDeleted }: CharacterStudioProps) {
+  const frame = useCharacterFrame();
+  const dialogRef = useRef<HTMLElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const isEdit = Boolean(character?.id);
   const createCharacter = useCharacterStore((s) => s.createCharacter);
   const updateCharacter = useCharacterStore((s) => s.updateCharacter);
@@ -163,6 +167,33 @@ export function CharacterStudio({ character, onClose, onDeleted }: CharacterStud
       onClose();
     }
   }, [dirty, onClose]);
+  const cancelRef = useRef(handleCancel);
+  cancelRef.current = handleCancel;
+
+  useEffect(() => {
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>('.cs-header__close')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        event.preventDefault();
+        cancelRef.current();
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const controls = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'))
+        .filter((element) => element.getClientRects().length > 0);
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      returnFocusRef.current?.focus();
+    };
+  }, []);
 
   // ── Dynamic dirty status ──
   useEffect(() => {
@@ -180,8 +211,9 @@ export function CharacterStudio({ character, onClose, onDeleted }: CharacterStud
 
   // ── Render ──
   return createPortal(
-    <div className="cs-backdrop">
+    <div className="cs-backdrop" style={{ left: frame.left, width: Math.max(0, frame.right - frame.left), top: frame.top, height: Math.max(0, frame.bottom - frame.top) }}>
       <section
+        ref={dialogRef}
         className="cs-shell"
         role="dialog"
         aria-modal="true"

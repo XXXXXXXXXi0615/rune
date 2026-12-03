@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AvatarImage } from '@/components/ui/AvatarImage';
 import { AvatarAssetImage, IdentityAvatar } from '@/components/chat/ConversationAvatars';
@@ -8,14 +8,36 @@ import { useChatCallStore } from '@/store/useChatCallStore';
 import { formatCallDuration } from './ActiveCallView';
 import './GlobalChatCallHost.css';
 
-const EDGE_MARGIN = 18;
+const EDGE_MARGIN = 12;
+const FLOATING_SIZE = { width: 248, height: 154 } as const;
+const BUBBLE_SIZE = { width: 56, height: 56 } as const;
+
+function getRuneFrameBounds() {
+  const frame = document.getElementById('app')?.getBoundingClientRect();
+  return {
+    left: frame ? Math.max(0, frame.left) : 0,
+    top: frame ? Math.max(0, frame.top) : 0,
+    right: frame ? Math.min(window.innerWidth, frame.right) : window.innerWidth,
+    bottom: frame ? Math.min(window.innerHeight, frame.bottom) : window.innerHeight,
+  };
+}
 
 function clampPosition(x: number, y: number, width: number, height: number) {
-  const bottomReserve = window.innerWidth < 768 ? 104 : EDGE_MARGIN;
+  const frame = getRuneFrameBounds();
+  const bottomReserve = 96;
+  const minX = frame.left + EDGE_MARGIN;
+  const maxX = Math.max(minX, frame.right - width - EDGE_MARGIN);
+  const minY = frame.top + 64;
+  const maxY = Math.max(minY, frame.bottom - height - bottomReserve);
   return {
-    x: Math.max(EDGE_MARGIN, Math.min(window.innerWidth - width - EDGE_MARGIN, x)),
-    y: Math.max(72, Math.min(window.innerHeight - height - bottomReserve, y)),
+    x: Math.max(minX, Math.min(maxX, x)),
+    y: Math.max(minY, Math.min(maxY, y)),
   };
+}
+
+function initialPosition() {
+  const frame = getRuneFrameBounds();
+  return clampPosition(frame.right - FLOATING_SIZE.width - EDGE_MARGIN, frame.top + 76, FLOATING_SIZE.width, FLOATING_SIZE.height);
 }
 
 export function GlobalChatCallHost() {
@@ -34,7 +56,7 @@ export function GlobalChatCallHost() {
   const partnerAvatar = selectPartnerAvatar(partner);
   const remoteUrl = useAssetBlobUrl(session?.videoScene?.partnerVideoAssetId);
   const [elapsed, setElapsed] = useState(0);
-  const [position, setPosition] = useState(() => ({ x: Math.max(18, window.innerWidth - 318), y: 92 }));
+  const [position, setPosition] = useState(initialPosition);
   const [endedVisible, setEndedVisible] = useState(false);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressBubbleClickRef = useRef(false);
@@ -56,11 +78,18 @@ export function GlobalChatCallHost() {
     return () => window.clearInterval(timer);
   }, [session?.id, session?.status, session?.connectedAt, session?.startedAt]);
 
+  const activeSize = presentationMode === 'bubble' ? BUBBLE_SIZE : FLOATING_SIZE;
+
+  useLayoutEffect(() => {
+    if (onChatRoute) return;
+    setPosition((current) => clampPosition(current.x, current.y, activeSize.width, activeSize.height));
+  }, [activeSize.height, activeSize.width, location.pathname, onChatRoute]);
+
   useEffect(() => {
-    const onResize = () => setPosition((current) => clampPosition(current.x, current.y, presentationMode === 'bubble' ? 64 : 292, presentationMode === 'bubble' ? 64 : 190));
+    const onResize = () => setPosition((current) => clampPosition(current.x, current.y, activeSize.width, activeSize.height));
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
-  }, [presentationMode]);
+  }, [activeSize.height, activeSize.width]);
 
   const beginDrag = useCallback((event: React.PointerEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('button')) return;
@@ -74,19 +103,24 @@ export function GlobalChatCallHost() {
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
-    const size = presentationMode === 'bubble' ? { width: 64, height: 64 } : { width: 292, height: 190 };
-    setPosition(clampPosition(drag.x + dx, drag.y + dy, size.width, size.height));
-  }, [presentationMode]);
+    setPosition(clampPosition(drag.x + dx, drag.y + dy, activeSize.width, activeSize.height));
+  }, [activeSize.height, activeSize.width]);
 
   const endDrag = useCallback((event: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    const width = presentationMode === 'bubble' ? 64 : 292;
+    const frame = getRuneFrameBounds();
+    const width = activeSize.width;
     suppressBubbleClickRef.current = drag.moved;
-    setPosition((current) => ({ ...current, x: current.x + width / 2 < window.innerWidth / 2 ? EDGE_MARGIN : window.innerWidth - width - EDGE_MARGIN }));
+    setPosition((current) => ({
+      ...current,
+      x: current.x + width / 2 < frame.left + (frame.right - frame.left) / 2
+        ? frame.left + EDGE_MARGIN
+        : frame.right - width - EDGE_MARGIN,
+    }));
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     dragRef.current = null;
-  }, [presentationMode]);
+  }, [activeSize.width]);
 
   const returnToCall = () => {
     setPresentationMode('full');
@@ -136,10 +170,10 @@ export function GlobalChatCallHost() {
         <span>{formatCallDuration(elapsed)}</span>
       </header>
       <div className="gcc-floating__media">
-        {remoteUrl && session.mode === 'video' ? <img src={remoteUrl} alt="" style={{ objectFit: session.videoScene?.partnerFit, objectPosition: `${session.videoScene?.partnerPositionX}% ${session.videoScene?.partnerPositionY}%` }} /> : (
+        {remoteUrl && session.mode === 'video' ? <img src={remoteUrl} alt="" style={{ objectFit: session.videoScene?.partnerFit, objectPosition: `${session.videoScene?.partnerPositionX}% ${session.videoScene?.partnerPositionY}%` }} /> : session.mode === 'voice' ? (
           partnerAvatar?.key ? <AvatarAssetImage assetId={partnerAvatar.key} alt={partnerName} /> : <IdentityAvatar identityId="lunaris" size={72} label={partnerName} />
-        )}
-        {session.mode === 'video' && <div className="gcc-floating__self"><AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={(profile.displayName || '我').charAt(0)} initial={(profile.displayName || '我').charAt(0)} color={profile.avatarColor || 'user'} size={34} label="我的畫面" /></div>}
+        ) : null}
+        {session.mode === 'video' && <div className="gcc-floating__self"><AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={(profile.displayName || '我').charAt(0)} initial={(profile.displayName || '我').charAt(0)} color={profile.avatarColor || 'user'} size={34} label="我的畫面" frameFor="user" /></div>}
       </div>
       <footer className="gcc-floating__controls">
         <button type="button" onClick={toggleMute} aria-label={session.muteState ? '開啟麥克風' : '關閉麥克風'}>{session.muteState ? '靜音' : '麥克風'}</button>

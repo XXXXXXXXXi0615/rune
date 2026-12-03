@@ -2,6 +2,7 @@ import { AvatarImage } from '@/components/ui/AvatarImage';
 import { ChatPresenceIndicator } from '@/components/chat/ChatPresenceIndicator';
 import { t } from '@/i18n';
 import type { AvatarImageMeta, ChatPresenceStatus } from '@/types';
+import type { AvatarFrameSubject } from '@/features/stash/avatarFrameApply';
 
 interface ChatHeaderProps {
   name: string;
@@ -20,6 +21,7 @@ interface ChatHeaderProps {
   onMemory?: () => void;
   headerPhrase?: string;
   dotColor?: string;
+  frameFor?: AvatarFrameSubject | null;
 }
 
 export function ChatHeader({
@@ -39,6 +41,7 @@ export function ChatHeader({
   onMemory,
   headerPhrase,
   dotColor,
+  frameFor,
 }: ChatHeaderProps) {
   return (
     <div className="chat-header">
@@ -60,6 +63,7 @@ export function ChatHeader({
             size={30}
             className="chat-header-avatar"
             label={name}
+            frameFor={frameFor}
           />
         </span>
         <div className="chat-header-info">

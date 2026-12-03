@@ -482,7 +482,7 @@ export function CharacterStudioForm({
             <div className="cs-sensitive-grid">
               {([
                 { key: 'health', label: '健康資料' },
-                { key: 'period', label: '生理週期' },
+                { key: 'period', label: 'Selene' },
                 { key: 'finance', label: '財務資料' },
                 { key: 'privateJournal', label: '私密手記' },
                 { key: 'preciseLocation', label: '精確位置' },
@@ -648,7 +648,7 @@ export function CharacterStudioForm({
                 <button
                   type="button"
                   className="cs-footer__btn cs-footer__btn--primary"
-                  onClick={() => navigate('/settings/advanced/providers')}
+                  onClick={() => navigate('/settings/chat/ai-connection')}
                 >
                   設定語音服務
                 </button>

@@ -7,6 +7,7 @@ import { LunartideThinkingOrb } from '@/features/agentActivity/LunartideThinking
 import { useAgentActivityStore } from '@/features/agentActivity/agentActivityState';
 import { ThinkingGlyph } from '@/components/ui/ThinkingGlyph';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { BUILTIN_LUNARIS_ID } from '@/store/useCharacterStore';
 import { ParticipantAvatar } from '@/components/chat/GroupChatPanels';
 import { MessageAvatar } from '@/components/chat/MessageAvatar';
 import { NarratorAvatar } from '@/components/chat/ConversationAvatars';
@@ -17,6 +18,7 @@ import { resolveMessagePerspectivePresentation, resolvePerspectiveMentionPresent
 import type { ContextTracePayload } from '@/ai/contextPreview';
 import { RunePostReplyStateCard } from '@/components/chat/RunePostReplyStateCard';
 import type { RunePostReplySnapshot } from '@/features/chat/runePostReplyState';
+import { AssistantReply } from '@/components/chat/AssistantReply';
 
 const GROUP_GAP_MS = 5 * 60 * 1000;
 
@@ -121,9 +123,12 @@ interface MessageListProps {
   perspectiveParticipant?: EffectiveGroupParticipant;
   postReplySnapshot?: RunePostReplySnapshot | null;
   onDismissPostReplySnapshot?: () => void;
+  onRegenerate?: (messageId: string) => void;
+  onDeleteMessage?: (messageId: string) => void;
+  streamStartedAt?: number;
 }
 
-export function MessageList({ messages, aiState, streamingText, thinkingStep = 0, isTyping = false, pipelineTrace, onMessageAction, onReply, onScrollToMsg, onMessageVisible, contextTraces, emptyTitle, emptyHint, emptyActions, scrollRef, participants = [], isGroup = false, groupConversation, groupIdentities = [], typingParticipantIds = [], perspectiveParticipant, postReplySnapshot, onDismissPostReplySnapshot }: MessageListProps) {
+export function MessageList({ messages, aiState, streamingText, thinkingStep = 0, isTyping = false, pipelineTrace, onMessageAction, onReply, onScrollToMsg, onMessageVisible, contextTraces, emptyTitle, emptyHint, emptyActions, scrollRef, participants = [], isGroup = false, groupConversation, groupIdentities = [], typingParticipantIds = [], perspectiveParticipant, postReplySnapshot, onDismissPostReplySnapshot, onRegenerate, onDeleteMessage, streamStartedAt }: MessageListProps) {
   const agentActivity = useAgentActivityStore((state) => state.activity);
   const bottomRef = useRef<HTMLDivElement>(null);
   const partner = useAppStore((s) => s.partner);
@@ -141,6 +146,8 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
 
   const lunaInitial = partner?.avatarInitial || 'L';
   const lunaColor = partner?.avatarColor || 'char';
+  const userFrameFor = 'user' as const;
+  const partnerFrameFor = { characterId: BUILTIN_LUNARIS_ID };
 
   // Track scroll position + whether user is near bottom (pre-scroll state)
   useEffect(() => {
@@ -190,6 +197,7 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
                 color={lunaColor}
                 size={72}
                 label={selectPartnerDisplayName(partner)}
+                frameFor={partnerFrameFor}
               />
             </span>
           </div>
@@ -233,6 +241,13 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
               ? senderIdentity.displayName
               : participant?.groupNickname || participant?.name || (isMe ? userName : selectPartnerDisplayName(partner));
             const senderHandle = senderIdentity?.needsDisambiguation ? senderIdentity.handle : undefined;
+            const chunkAvatar = isGroup
+              ? <MessageAvatar message={firstMessage} participant={participant} size={30} label={senderLabel} />
+              : participant
+              ? <ParticipantAvatar participant={participant} size={30} />
+              : isMe
+              ? <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={userInitial} initial={userInitial} color={userColor} size={30} label={userName} frameFor={userFrameFor} />
+              : <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} frameFor={partnerFrameFor} />;
 
             if (isNarratorChunk) {
               return (
@@ -248,7 +263,6 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
                         message={msg}
                         position={position}
                         showTime={position === 'last' || position === 'only'}
-                        showAvatar={false}
                         allMessages={messages}
                         onReply={onReply}
                         onScrollToMsg={onScrollToMsg}
@@ -264,32 +278,16 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
 
             return (
               <div key={`${chunk.time}-${ci}`} className={`message-chunk ${isMe ? 'me' : 'friend'}`}>
-                <div className="chunk-avatar-slot">
-                  {(chunk.messages[0].position === 'first' || chunk.messages[0].position === 'only') && (
-                    isGroup
-                      ? <MessageAvatar message={chunk.messages[0].msg} participant={participant} size={30} label={isGroup ? senderLabel : undefined} />
-                      : participant
-                      ? <ParticipantAvatar participant={participant} size={30} />
-                      : isMe
-                      ? <AvatarImage avatarConfig={profile.avatarImage} fallbackInitial={userInitial} initial={userInitial} color={userColor} size={30} label={userName} />
-                      : <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} />
-                  )}
-                </div>
                 <div className="chunk-body">
-                  {/* Sender label — Luna only (user label hidden for cleaner chat feel) */}
-                  {(isGroup || !isMe) && (chunk.messages[0].position === 'first' || chunk.messages[0].position === 'only') && (
-                    <div className="chunk-sender-label">
-                      {senderLabel}
-                      {senderHandle && <span className="chunk-sender-handle">@{senderHandle}</span>}
-                    </div>
-                  )}
                   {chunk.messages.map(({ msg, position }) => (
                     <div key={msg.id} className="message-with-post-reply-state">
                     <MessageBubble
                       message={msg}
                       position={position}
                       showTime={position === 'last' || position === 'only'}
-                      showAvatar={false}
+                      avatar={position === 'first' || position === 'only' ? chunkAvatar : undefined}
+                      reserveAvatarSpace
+                      senderLabel={(isGroup || !isMe) && (position === 'first' || position === 'only') ? <>{senderLabel}{senderHandle && <span className="chunk-sender-handle">@{senderHandle}</span>}</> : undefined}
                       allMessages={messages}
                       onReply={onReply}
                       onScrollToMsg={onScrollToMsg}
@@ -301,6 +299,9 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
                         mentionLabel: msg.type === 'text' ? resolvePerspectiveMentionPresentation(msg.content, perspectiveParticipant).label : undefined,
                         replySenderName: msg.replyTo ? resolvePerspectiveReplyLabel(messages.find((item) => item.id === msg.replyTo?.id), perspectiveParticipant?.identityId, msg.replyTo.senderName) : undefined,
                       } : undefined}
+                      onRegenerate={isGroup ? undefined : onRegenerate}
+                      onDelete={onDeleteMessage}
+                      reducedMotion={reducedMotion}
                     />
                     {postReplySnapshot?.messageId === msg.id && onDismissPostReplySnapshot && (
                       <RunePostReplyStateCard snapshot={postReplySnapshot} onDismiss={onDismissPostReplySnapshot} />
@@ -318,7 +319,7 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
       {isThinking && (
         <div className="message-chunk friend">
           <div className="chunk-avatar-slot">
-            <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} />
+            <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} frameFor={partnerFrameFor} />
           </div>
           <div className="chunk-body">
             <div className="chunk-sender-label">{selectPartnerDisplayName(partner)}</div>
@@ -341,18 +342,17 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
       })}
 
       {/* Luna streaming indicator */}
-      {isStreaming && streamingText && (
-        <div className="message-chunk friend">
-          <div className="chunk-avatar-slot">
-            <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} />
-          </div>
+      {(isThinking || isStreaming) && (
+        <div className="message-chunk friend is-assistant-stream">
           <div className="chunk-body">
             <div className="chunk-sender-label">{selectPartnerDisplayName(partner)}</div>
-            <div className="message-row friend">
-              <div className="message-bubble streaming-bubble">
-                {streamingText}
-                <span className="stream-cursor" aria-hidden="true" />
-              </div>
+            <div className="message-row friend is-assistant">
+              <AssistantReply
+                text={streamingText || ''}
+                status={isStreaming && streamingText ? 'streaming' : 'thinking'}
+                startedAt={streamStartedAt}
+                reducedMotion={reducedMotion}
+              />
             </div>
           </div>
         </div>
@@ -362,7 +362,7 @@ export function MessageList({ messages, aiState, streamingText, thinkingStep = 0
       {isTyping && (
         <div className="message-chunk friend">
           <div className="chunk-avatar-slot">
-            <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} />
+            <AvatarImage avatarConfig={partner.avatarImage} fallbackInitial={lunaInitial} initial={lunaInitial} color={lunaColor} size={30} label={selectPartnerDisplayName(partner)} frameFor={partnerFrameFor} />
           </div>
           <div className="chunk-body">
             <div className="chunk-sender-label">{selectPartnerDisplayName(partner)}</div>

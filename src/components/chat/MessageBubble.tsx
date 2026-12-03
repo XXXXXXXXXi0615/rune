@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import MessageReactions from './MessageReactions';
+import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from 'react';
 import type { Message, TextMessage, ImageMessage, FileMessage, StickerMessage } from '@/types';
 import { ChatVoiceBubble } from '@/components/chat/ChatVoiceBubble';
 import { getAsset } from '@/store/assets';
 import { useToastStore } from '@/store/useToastStore';
 import { useAppStore } from '@/store/useAppStore';
+import { useQuestStore } from '@/store/useQuestStore';
 import { useChatThemeStore } from '@/store/useChatThemeStore';
 import { resolveMessageBubblePresentation, bubblePresentationStyleVars, shouldShowCssTail } from '@/features/chat/bubbleSkin/resolveMessageBubblePresentation';
 import type { MessageBubblePresentation } from '@/features/chat/bubbleSkin/types';
@@ -15,6 +17,7 @@ import type { ContextTracePayload } from '@/ai/contextPreview';
 import { lookupClawdSticker } from '@/data/defaultClawdStickers';
 import { getClawdAsset } from '@/data/clawdAssetManifest';
 import { InteractiveMessageRenderer } from '@/features/interactive/InteractiveToolRegistry';
+import { AssistantReply } from '@/components/chat/AssistantReply';
 import { LinkPreviewCard } from './LinkPreviewCard';
 
 const svgProps = { width: 13, height: 13, fill: 'none' as const, stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -28,35 +31,30 @@ function formatTime(iso: string) {
 /**
  * Compute the read receipt label for an outgoing message.
  * Single source of truth: participant read cursors (participantReadCursors on Conversation).
- * Local read receipt only — not synced with remote users.
+ * Participant cursors are the only evidence of a recipient read. Delivery
+ * alone is reported as sent; it must not be presented as an unread receipt.
  */
 function useReadReceiptLabel(message: Message): string | null {
   const activeConversationId = useAppStore((s) => s.activeConversationId);
 
   return useAppStore((s) => {
+    // Only outgoing messages get read receipts
+    const isOutgoing = message.sender === 'me';
+    if (!isOutgoing) return null;
+
     const delivery = message.deliveryStatus;
     if (delivery === 'sending') return '傳送中';
     if (delivery === 'failed') return '傳送失敗';
 
-    // Only outgoing messages get read receipts
-    const isMyIdentity = Boolean(
-      message.controlSource === 'user' &&
-      message.senderParticipantId &&
-      message.senderParticipantId !== 'narrator',
-    );
-    const isOutgoing = message.sender === 'me' || isMyIdentity;
-    if (!isOutgoing) return null;
-
     const conv = s.conversations.find((c) => c.id === activeConversationId);
     if (!conv || conv.messages.length === 0) {
-      // Old messages without read state: sent/delivered → '未讀'
-      return delivery === 'sent' || delivery === 'delivered' || !delivery ? '未讀' : null;
+      return delivery === 'sent' || delivery === 'delivered' || delivery === 'read' || !delivery ? '已送出' : null;
     }
 
     if (conv.kind === 'group') {
       const participants = conv.participants || [];
       const msgIdx = conv.messages.findIndex((m) => m.id === message.id);
-      if (msgIdx < 0) return delivery === 'sent' || delivery === 'delivered' || !delivery ? '未讀' : null;
+      if (msgIdx < 0) return delivery === 'sent' || delivery === 'delivered' || delivery === 'read' || !delivery ? '已送出' : null;
       let total = 0;
       let read = 0;
       for (const p of participants) {
@@ -70,8 +68,8 @@ function useReadReceiptLabel(message: Message): string | null {
           if (cursorIdx >= 0 && msgIdx <= cursorIdx) read++;
         }
       }
-      if (total === 0) return '未讀';
-      if (read === 0) return '未讀';
+      if (total === 0) return '已送出';
+      if (read === 0) return '已送出';
       if (read >= total) return '全部已讀';
       return `已讀 ${read}/${total}`;
     }
@@ -79,13 +77,13 @@ function useReadReceiptLabel(message: Message): string | null {
     // Direct chat
     const cursor = conv.participantReadCursors?.['luna'];
     if (!cursor || !cursor.lastReadMessageId) {
-      return delivery === 'sent' || delivery === 'delivered' || !delivery ? '未讀' : null;
+      return delivery === 'sent' || delivery === 'delivered' || delivery === 'read' || !delivery ? '已送出' : null;
     }
 
     const msgIdx = conv.messages.findIndex((m) => m.id === message.id);
     const cursorIdx = conv.messages.findIndex((m) => m.id === cursor.lastReadMessageId);
     if (msgIdx >= 0 && cursorIdx >= 0 && msgIdx <= cursorIdx) return '已讀';
-    return '未讀';
+    return '已送出';
   });
 }
 
@@ -152,12 +150,14 @@ function TextBubble({
   onScrollToMsg,
   contextTrace,
   presentation,
+  taskCompleted,
 }: {
   message: TextMessage;
   replyQuote?: React.ReactNode;
   onScrollToMsg?: (msgId: string) => void;
   contextTrace?: ContextTracePayload;
   presentation: import('@/features/chat/bubbleSkin/types').MessageBubblePresentation;
+  taskCompleted?: boolean;
 }) {
   const [thinkingOpen, setThinkingOpen] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
@@ -269,7 +269,7 @@ function TextBubble({
           )}
         </div>
       )}
-      {message.content && <div className="text-bubble-content">{message.content}</div>}
+      {message.content && <div className={`text-bubble-content${taskCompleted ? ' is-task-completed' : ''}`}>{message.content}</div>}
       {message.linkPreview && <LinkPreviewCard preview={message.linkPreview} />}
       {message.interactive && (
         <InteractiveMessageRenderer
@@ -444,7 +444,9 @@ interface MessageBubbleProps {
   message: Message;
   position: Position;
   showTime: boolean;
-  showAvatar: boolean;
+  avatar?: ReactNode;
+  reserveAvatarSpace?: boolean;
+  senderLabel?: ReactNode;
   allMessages: Message[];
   onAction?: (msgId: string) => void;
   onReply?: (msg: Message) => void;
@@ -456,12 +458,25 @@ interface MessageBubbleProps {
     mentionLabel?: string;
     replySenderName?: string;
   };
+  onRegenerate?: (messageId: string) => void;
+  onDelete?: (messageId: string) => void;
+  reducedMotion?: boolean;
 }
 
-export function MessageBubble({ message, position, showTime, allMessages, onAction, onReply, onScrollToMsg, onMessageVisible, contextTrace, perspectivePresentation }: MessageBubbleProps) {
+export function MessageBubble({ message, position, showTime, avatar, reserveAvatarSpace = false, senderLabel, allMessages, onAction, onReply, onScrollToMsg, onMessageVisible, contextTrace, perspectivePresentation, onRegenerate, onDelete, reducedMotion = false }: MessageBubbleProps) {
   const retryMessageDelivery = useAppStore((state) => state.retryMessageDelivery);
+  const conversationId = useAppStore((state) => state.activeConversationId);
+  const conversationTitle = useAppStore((state) => {
+    const conversation = state.conversations.find((item) => item.id === state.activeConversationId);
+    return conversation?.customTitle || conversation?.title || '';
+  });
+  const linkedQuest = useQuestStore((state) => state.quests.find((quest) => quest.chatMessageRef?.conversationId === conversationId && quest.chatMessageRef.messageId === message.id && !quest.chatMessageDetached));
+  const toggleQuestCompletion = useQuestStore((state) => state.toggleQuestCompletion);
+  const unlinkChatMessageQuest = useQuestStore((state) => state.unlinkChatMessageQuest);
+  const showTaskToast = useToastStore((state) => state.showToast);
   const readReceiptLabel = useReadReceiptLabel(message);
   const isMe = perspectivePresentation?.isPerspectiveSelf ?? message.sender === 'me';
+  const [copied, setCopied] = useState(false);
   const isNarrator = message.senderParticipantId === 'narrator';
   const isGroupConversation = useAppStore((state) => {
     const conversation = state.conversations.find((item) => item.id === state.activeConversationId);
@@ -588,7 +603,7 @@ export function MessageBubble({ message, position, showTime, allMessages, onActi
   if (message.revoked) {
     return (
       <div
-        className={`message-row ${isMe ? 'me' : 'friend'} pos-${position}`}
+        className={`message-row ${isMe ? 'me' : 'friend'}${!isMe && message.sender === 'assistant' ? ' is-assistant' : ''} pos-${position}`}
         onContextMenu={handleContextMenu}
       >
         <div className="message-bubble message-bubble--revoked">
@@ -613,7 +628,35 @@ export function MessageBubble({ message, position, showTime, allMessages, onActi
     ) : null;
 
     switch (message.type) {
-      case 'text': return <TextBubble message={message} replyQuote={replyQuote} onScrollToMsg={onScrollToMsg} contextTrace={contextTrace} presentation={bubblePresentation} />;
+      case 'text':
+        if (!isMe && message.sender === 'assistant') {
+          const thinking = message.thinking;
+          return (
+            <div className="assistant-reply-wrap">
+              {replyQuote}
+              <AssistantReply
+                text={message.content}
+                status={thinking?.status === 'thinking' ? 'thinking' : 'done'}
+                startedAt={thinking?.startedAt}
+                finishedAt={thinking?.finishedAt}
+                reducedMotion={reducedMotion}
+                messageId={message.id}
+                conversationId={conversationId}
+                conversationTitle={conversationTitle}
+                copied={copied}
+                onCopy={() => {
+                  void navigator.clipboard.writeText(message.content).then(() => {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1600);
+                  }).catch(() => {});
+                }}
+                onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
+                onDelete={onDelete ? () => onDelete(message.id) : undefined}
+              />
+            </div>
+          );
+        }
+        return <TextBubble message={message} replyQuote={replyQuote} onScrollToMsg={onScrollToMsg} contextTrace={contextTrace} presentation={bubblePresentation} taskCompleted={linkedQuest?.status === 'completed'} />;
       case 'image': return <ImageBubble message={message} replyQuote={replyQuote} presentation={bubblePresentation} />;
       case 'file': return <FileBubble message={message} replyQuote={replyQuote} presentation={bubblePresentation} />;
       case 'sticker': return <StickerBubble message={message} replyQuote={replyQuote} presentation={bubblePresentation} />;
@@ -653,7 +696,7 @@ export function MessageBubble({ message, position, showTime, allMessages, onActi
       ref={bubbleRef}
       id={`msg-${message.id}`}
       tabIndex={0}
-      className={`message-row ${isMe ? 'me' : 'friend'} pos-${position}`}
+      className={`message-row ${isMe ? 'me' : 'friend'}${!isMe && message.sender === 'assistant' ? ' is-assistant' : ''} pos-${position}`}
       onContextMenu={handleContextMenu}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -662,7 +705,30 @@ export function MessageBubble({ message, position, showTime, allMessages, onActi
       onPointerLeave={handlePointerCancel}
       onClickCapture={handleClickCapture}
     >
-      {body}
+      {senderLabel && <div className="message-row-sender">{senderLabel}</div>}
+      <div className="message-row-line">
+        {reserveAvatarSpace && <div className="message-row-avatar" aria-hidden={!avatar}>{avatar}</div>}
+        {body}
+      </div>
+      {conversationId && (onAction || onReply) && <MessageReactions message={message} conversationId={conversationId} onAction={onAction} onReply={onReply} />}
+      {message.type === 'text' && linkedQuest && (
+        <div className="message-task-actions" role="group" aria-label="訊息待辦操作" onPointerDown={(event) => event.stopPropagation()}>
+          <button type="button" className="message-task-action" aria-label={linkedQuest.status === 'completed' ? '恢復待辦' : '完成待辦'} aria-pressed={linkedQuest.status === 'completed'} onClick={() => toggleQuestCompletion(linkedQuest.id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5L19 7" /></svg>
+          </button>
+          <button type="button" className="message-task-action" aria-label="解除訊息待辦連結" onClick={() => {
+            if (!conversationId) return;
+            try {
+              if (unlinkChatMessageQuest(conversationId, message.id)) showTaskToast('已解除訊息連結；日曆待辦仍保留');
+            } catch {
+              showTaskToast('待辦連結未能儲存，請檢查瀏覽器儲存空間後重試');
+            }
+            document.getElementById(`msg-${message.id}`)?.focus();
+          }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      )}
       {perspectivePresentation?.mentionLabel && <span className="message-perspective-mention">{perspectivePresentation.mentionLabel}</span>}
       {message.pinned && (
         <span className="msg-pin-badge" aria-label="已釘選">

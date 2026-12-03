@@ -2,22 +2,35 @@ import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import {
   useChatRuntimeStore,
-  DEFAULT_SETTINGS,
+  createConversationState,
   type ConversationRuntimeSettings,
   type ConversationContextState,
   type LongTermMemory,
   errorTypeLabel,
 } from '@/store/useChatRuntimeStore';
-import { useAppStore } from '@/store/useAppStore';
-import { resolveChatProvider } from '@/ai/providerRuntime';
-import { getModelCapabilities, GENERATION_STYLES, styleDefaults, type GenerationStyle } from '@/ai/modelCapabilities';
+import type { ProviderConfig } from '@/types';
+import { getModelCapabilities, GENERATION_STYLES, styleDefaults, type GenerationStyle, OPENAI_CHAT_EFFORTS, CHAT_EFFORT_LABELS, type ChatReasoningEffort } from '@/ai/modelCapabilities';
 import { useAgentActivityStore } from '@/features/agentActivity/agentActivityState';
 import { labelForActivity } from '@/features/agentActivity/agentActivityMapping';
 import { LunartideThinkingOrb } from '@/features/agentActivity/LunartideThinkingOrb';
 
 /* ── Types ── */
 
-interface ChatEngineDrawerProps {
+interface ReasoningSettings {
+  reasoningEffort: ChatReasoningEffort;
+  reasoningUnavailable?: string;
+  onReasoningChange: (value: ChatReasoningEffort) => void;
+}
+
+interface ModelSettings {
+  provider: ProviderConfig | null;
+  modelStatus: string;
+  modelSourceLabel?: string;
+  modelSettingsLabel: string;
+  onOpenModelSettings: () => void;
+}
+
+interface ChatEngineDrawerProps extends ReasoningSettings, ModelSettings {
   open: boolean;
   conversationId: string | null;
   onClose: () => void;
@@ -31,18 +44,28 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(Math.max(v, min), max);
 }
 
+// A new conversation has no stored state until its settings are edited.
+const emptyRuntime = createConversationState('');
+
+function useConversationRuntime(conversationId: string) {
+  return useChatRuntimeStore(state => state.states[conversationId]) ?? emptyRuntime;
+}
+
 /* ── Engine Drawer ── */
 
-export function ChatEngineDrawer({ open, conversationId, onClose }: ChatEngineDrawerProps) {
+export function ChatEngineDrawer({
+  open, conversationId, onClose, provider, modelStatus, modelSourceLabel,
+  modelSettingsLabel, onOpenModelSettings, ...reasoning
+}: ChatEngineDrawerProps) {
   const agentActivity = useAgentActivityStore((state) => state.activity);
   const [tab, setTab] = useState<TabKey>('model');
   const panelRef = useRef<HTMLDivElement>(null);
-  const prevFocusRef = useRef<Element | null>(null);
   const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
   useEffect(() => {
-    if (!open) return;
-    prevFocusRef.current = document.activeElement;
+    if (!open || !conversationId) return;
+    const previousFocus = document.activeElement;
+    panelRef.current?.querySelector<HTMLElement>('.ce-drawer-close')?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'Tab' && panelRef.current) {
@@ -59,9 +82,11 @@ export function ChatEngineDrawer({ open, conversationId, onClose }: ChatEngineDr
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      setTimeout(() => { (prevFocusRef.current as HTMLElement)?.focus(); }, 0);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
-  }, [open, onClose]);
+  }, [open, conversationId, onClose]);
 
   if (!open || !conversationId) return null;
 
@@ -95,8 +120,15 @@ export function ChatEngineDrawer({ open, conversationId, onClose }: ChatEngineDr
         ))}
       </div>
       <div className="ce-drawer-body">
-        {tab === 'model' && <ModelInfoPanel conversationId={conversationId} />}
-        {tab === 'generation' && <GenerationSettingsPanel conversationId={conversationId} />}
+        {tab === 'model' && <ModelInfoPanel
+          conversationId={conversationId}
+          provider={provider}
+          modelStatus={modelStatus}
+          modelSourceLabel={modelSourceLabel}
+          modelSettingsLabel={modelSettingsLabel}
+          onOpenModelSettings={onOpenModelSettings}
+        />}
+        {tab === 'generation' && <GenerationSettingsPanel conversationId={conversationId} provider={provider} {...reasoning} />}
         {tab === 'context' && <ContextSettingsPanel conversationId={conversationId} />}
         {tab === 'diagnostics' && <DiagnosticsPanel conversationId={conversationId} />}
       </div>
@@ -123,19 +155,20 @@ export function ChatEngineDrawer({ open, conversationId, onClose }: ChatEngineDr
 
 /* ── Model Info Panel ── */
 
-function ModelInfoPanel({ conversationId }: { conversationId: string }) {
-  const { providers, aiRoles } = useAppStore();
-  const { provider, configured, reason } = resolveChatProvider(aiRoles, providers || []);
-  const caps = provider ? getModelCapabilities(provider.model) : getModelCapabilities('');
-  const settings = useChatRuntimeStore((s) => s.getSettings(conversationId));
-  const sessionUsage = useChatRuntimeStore((s) => s.getSessionUsage(conversationId));
-  const contextState = useChatRuntimeStore((s) => s.getContextState(conversationId));
+function ModelInfoPanel({
+  conversationId, provider, modelStatus, modelSourceLabel, modelSettingsLabel, onOpenModelSettings,
+}: { conversationId: string } & ModelSettings) {
+  const caps = getModelCapabilities(provider?.model ?? '');
+  const { settings, sessionUsage, contextState } = useConversationRuntime(conversationId);
 
   const activeLtm = contextState.longTermMemories.filter((m) => !m.paused);
   const summary = contextState.summaryVersions.find((v) => v.version === contextState.currentVersion);
 
   return (
     <div className="ce-section">
+      <button type="button" className="cw-model-popover-btn" onClick={onOpenModelSettings}>
+        {modelSettingsLabel}
+      </button>
       <div className="ce-info-grid">
         <div className="ce-info-item">
           <span className="ce-info-label">Provider</span>
@@ -143,13 +176,11 @@ function ModelInfoPanel({ conversationId }: { conversationId: string }) {
         </div>
         <div className="ce-info-item">
           <span className="ce-info-label">模型</span>
-          <span className="ce-info-value">{provider?.model || '—'}</span>
+          <span className="ce-info-value">{provider?.model || '—'}{modelSourceLabel && ` · ${modelSourceLabel}`}</span>
         </div>
         <div className="ce-info-item">
           <span className="ce-info-label">狀態</span>
-          <span className={`ce-status-dot${configured ? ' is-ready' : ' is-off'}`}>
-            {configured ? '已連線' : reason === 'missing-api-key' ? '缺少金鑰' : reason === 'missing-model' ? '缺少模型' : '未配置'}
-          </span>
+          <span className={`ce-status-dot${modelStatus === '已連線' ? ' is-ready' : ' is-off'}`}>{modelStatus}</span>
         </div>
         <div className="ce-info-item">
           <span className="ce-info-label">生成風格</span>
@@ -178,19 +209,34 @@ function ModelInfoPanel({ conversationId }: { conversationId: string }) {
 
 /* ── Generation Settings Panel ── */
 
-function GenerationSettingsPanel({ conversationId }: { conversationId: string }) {
-  const settings = useChatRuntimeStore((s) => s.getSettings(conversationId));
+function GenerationSettingsPanel({
+  conversationId, provider, reasoningEffort, reasoningUnavailable, onReasoningChange,
+}: { conversationId: string; provider: ProviderConfig | null } & ReasoningSettings) {
+  const { settings } = useConversationRuntime(conversationId);
   const update = useChatRuntimeStore((s) => s.updateSettings);
   const reset = useChatRuntimeStore((s) => s.resetToProviderDefaults);
-  const { providers, aiRoles } = useAppStore();
-  const { provider } = resolveChatProvider(aiRoles, providers || []);
-  const caps = provider ? getModelCapabilities(provider.model) : getModelCapabilities('');
+  const caps = getModelCapabilities(provider?.model ?? '');
   const [advanced, setAdvanced] = useState(false);
 
   const isCustom = settings.generationStyle === 'custom';
 
   return (
     <div className="ce-section">
+      <div className="ce-field-group">
+        <span className="ce-field-label">推理強度</span>
+        {reasoningUnavailable ? <p>{reasoningUnavailable}</p> : (
+          <div className="ce-style-grid" role="group" aria-label="推理強度">
+            {OPENAI_CHAT_EFFORTS.map(mode => (
+              <button key={mode} type="button"
+                className={`ce-style-chip${reasoningEffort === mode ? ' active' : ''}`}
+                aria-pressed={reasoningEffort === mode}
+                onClick={() => onReasoningChange(mode)}>
+                {CHAT_EFFORT_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="ce-field-group">
         <label className="ce-field-label">生成風格</label>
         <div className="ce-style-grid">
@@ -283,20 +329,7 @@ function GenerationSettingsPanel({ conversationId }: { conversationId: string })
             </div>
           )}
 
-          {caps.supportsReasoningControl && (
-            <div className="ce-field-group">
-              <label className="ce-field-label">推理強度</label>
-              <div className="ce-style-grid">
-                {caps.reasoningModes.map((mode) => (
-                  <button key={mode} type="button"
-                    className={`ce-style-chip${settings.reasoningEffort === mode ? ' active' : ''}`}
-                    onClick={() => update(conversationId, { reasoningEffort: mode as 'low' | 'medium' | 'high' })}>
-                    {mode}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+
 
           {!caps.supportsTemperature && (
             <p className="ce-field-hint">目前模型不支援 Temperature 調整。</p>
@@ -322,8 +355,7 @@ function GenerationSettingsPanel({ conversationId }: { conversationId: string })
 /* ── Context Settings Panel ── */
 
 function ContextSettingsPanel({ conversationId }: { conversationId: string }) {
-  const settings = useChatRuntimeStore((s) => s.getSettings(conversationId));
-  const contextState = useChatRuntimeStore((s) => s.getContextState(conversationId));
+  const { settings, contextState } = useConversationRuntime(conversationId);
   const update = useChatRuntimeStore((s) => s.updateSettings);
   const addLtm = useChatRuntimeStore((s) => s.addLongTermMemory);
   const updateLtm = useChatRuntimeStore((s) => s.updateLongTermMemory);
@@ -525,8 +557,7 @@ function ContextSettingsPanel({ conversationId }: { conversationId: string }) {
 /* ── Diagnostics Panel ── */
 
 function DiagnosticsPanel({ conversationId }: { conversationId: string }) {
-  const sessionUsage = useChatRuntimeStore((s) => s.getSessionUsage(conversationId));
-  const recentRequests = useChatRuntimeStore((s) => s.getRecentRequests(conversationId));
+  const { sessionUsage, recentRequests } = useConversationRuntime(conversationId);
   const lastRequest = recentRequests[0];
   const clearSessionExecutionCache = useChatRuntimeStore((s) => s.clearSessionExecutionCache);
   const [cleared, setCleared] = useState(false);

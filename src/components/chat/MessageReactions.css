@@ -1,0 +1,24 @@
+.rune-message-reactions { max-width: 100%; margin-top: 4px; color: var(--text); font-family: var(--font-body); text-shadow: none; }
+.rune-message-tools, .rune-reaction-choices { display: flex; flex-wrap: wrap; gap: 2px; }
+.rune-message-tools button, .rune-reaction-choices button, .rune-reaction-picker button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: 14px; color: inherit; background: transparent; cursor: pointer; text-shadow: none; transition: transform var(--rune-motion-quick, 140ms) var(--rune-spring-control, ease), background var(--rune-motion-quick, 140ms); }
+.rune-message-tools svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rune-message-tools button:hover, .rune-reaction-picker button:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.rune-reaction-choices button, .rune-reaction-picker button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.rune-reaction-choices button, .rune-reaction-picker button { font-size: 23px; line-height: 1; }
+.rune-message-tools button:focus-visible, .rune-reaction-choices button:focus-visible, .rune-reaction-picker button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rune-message-tools button:active, .rune-reaction-choices button:active, .rune-reaction-picker button:active { transform: translateY(1px) scale(.95); }
+.rune-reaction-slot { width: 1px; pointer-events: none; }
+.rune-reaction-picker { position: fixed; z-index: 1500; box-sizing: border-box; width: min(288px, calc(100vw - 16px)); padding: 8px; border: 1px solid color-mix(in srgb, var(--accent) 35%, #cce9ff); border-radius: 24px; background: color-mix(in srgb, var(--surface, #f8f4ed) 88%, transparent); color: var(--text); box-shadow: inset 0 1px 0 #ffffff70, 0 8px 24px #10203320; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: var(--font-body); text-shadow: none; }
+.rune-reaction-grid { display: grid; grid-template-columns: repeat(6, 44px); gap: 1px; }
+.rune-reaction-grid--more { margin-top: 4px; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border); padding-top: 4px; }
+@media (hover: hover) and (pointer: fine) {
+ .rune-message-tools { opacity: 0; transition: opacity var(--rune-motion-quick, 140ms); }
+ .message-row:hover .rune-message-tools, .message-row:focus-within .rune-message-tools, .rune-message-tools[data-open="true"] { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .rune-message-tools, .rune-message-tools button, .rune-reaction-choices button, .rune-reaction-picker button { transition: none; transform: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+ .rune-reaction-picker { background: var(--surface, Canvas); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; border: 2px solid currentColor; }
+}
+@supports not (backdrop-filter: blur(1px)) { .rune-reaction-picker { background: var(--surface, Canvas); } }

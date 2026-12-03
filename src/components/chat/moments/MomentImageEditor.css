@@ -1,0 +1,141 @@
+.moment-image-editor {
+  --mie-panel: color-mix(in srgb, #111722 82%, transparent);
+  --mie-line: color-mix(in srgb, #c5dcff 30%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: var(--mie-vvh, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+  color: #f8f5ee;
+  background: #080b11;
+  isolation: isolate;
+}
+
+.mie-header {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) auto minmax(72px, 1fr);
+  align-items: center;
+  min-height: 58px;
+  padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+  border-bottom: 1px solid var(--mie-line);
+  background: var(--mie-panel);
+}
+
+.mie-header > div { display: flex; gap: 4px; }
+.mie-header > button:last-child { justify-self: end; }
+.mie-header button,
+.mie-tools button,
+.mie-panel button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  border-radius: 14px;
+  font: inherit;
+}
+.mie-header .is-primary { padding-inline: 16px; background: #6b8dad; color: #fff; }
+.mie-header svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+.mie-header button:disabled { opacity: .35; }
+
+.mie-workspace {
+  container-type: inline-size;
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 760px);
+  max-height: 100%;
+  overflow: hidden;
+  background: #020306;
+  touch-action: none;
+  user-select: none;
+}
+.mie-workspace.is-1-1 { aspect-ratio: 1; width: min(100%, 68dvh, 760px); }
+.mie-workspace.is-4-5 { aspect-ratio: 4 / 5; width: min(100%, 55dvh, 680px); }
+.mie-workspace canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mie-object {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .25em .45em;
+  border: 1px solid transparent;
+  color: white;
+  background: transparent;
+  white-space: nowrap;
+  transform-origin: center;
+  touch-action: none;
+}
+.mie-object.is-selected { border-color: #d7e8ff; outline: 1px solid #17263a; }
+/* Text box metrics mirror drawText(): .28em padding, .24em radius, 700 system-ui. */
+.mie-object.is-text { padding: .28em; border-radius: .24em; font-weight: 700; font-family: system-ui, sans-serif; line-height: 1; }
+.mie-object.is-sticker svg { width: var(--mie-sticker-size, 64px); height: var(--mie-sticker-size, 64px); fill: #e8bd68; stroke: #fff8da; stroke-width: 1.4; }
+.mie-workspace:is(.is-tool-brush, .is-tool-mosaic, .is-tool-crop) .mie-object { pointer-events: none; }
+
+.mie-panel {
+  min-height: 64px;
+  max-height: min(30dvh, 230px);
+  overflow: auto;
+  padding: 10px 14px;
+  border-top: 1px solid var(--mie-line);
+  background: var(--mie-panel);
+  scrollbar-width: thin;
+}
+.mie-panel input[type="text"], .mie-panel input:not([type]) {
+  min-height: 44px;
+  border: 1px solid var(--mie-line);
+  border-radius: 12px;
+  padding: 0 12px;
+  color: inherit;
+  background: color-mix(in srgb, #fff 7%, transparent);
+}
+.mie-text-tools > div:first-child { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.mie-text-tools label, .mie-ranges label, .mie-range { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin-top: 8px; }
+.mie-layer-controls > label { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin-top: 8px; }
+.mie-stickers > p { margin: 0 0 6px; color: #c8c6c1; font-size: .82rem; }
+.mie-stickers > div, .mie-colors, .mie-aspects, .mie-layer-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mie-stickers svg { width: 30px; height: 30px; fill: #e8bd68; stroke: #fff8da; }
+.mie-colors button { min-width: 32px; min-height: 32px; width: 32px; height: 32px; border: 2px solid color-mix(in srgb, #fff 70%, transparent); border-radius: 50%; }
+.mie-colors button[aria-pressed="true"] { outline: 3px solid #78b5ed; outline-offset: 2px; }
+.mie-aspects button[aria-pressed="true"] { background: color-mix(in srgb, #9ec8ee 26%, transparent); }
+.mie-layer-actions { margin-top: 8px; }
+.mie-layer-actions .is-danger { color: #ff9e9e; }
+.mie-error { margin: 0; padding: 8px 14px; background: #5e2028; color: white; }
+
+.mie-tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(54px, 1fr));
+  padding: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  border-top: 1px solid var(--mie-line);
+  background: #080b11;
+}
+.mie-tools button { display: grid; place-items: center; gap: 2px; color: #c9c8c3; }
+.mie-tools button[aria-pressed="true"] { color: #c6e2ff; background: color-mix(in srgb, #8dbde9 15%, transparent); }
+.mie-tools svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.mie-tools span { font-size: .72rem; }
+.moment-image-editor :is(button, input):focus-visible { outline: 3px solid #a8d3fa; outline-offset: 2px; }
+.mie-confirm { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgb(0 0 0 / .58); }
+.mie-confirm > div { width: min(360px, 100%); padding: 22px; border: 1px solid var(--mie-line); border-radius: 24px; background: #18202c; box-shadow: 0 20px 60px rgb(0 0 0 / .45); }
+.mie-confirm h2, .mie-confirm p { margin: 0 0 12px; }
+.mie-confirm > div > div { display: flex; justify-content: flex-end; gap: 8px; }
+.mie-confirm .is-danger { color: #ff9e9e; }
+
+@media (min-width: 760px) {
+  .moment-image-editor { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .mie-header { grid-column: 1 / -1; }
+  .mie-workspace { grid-column: 1; grid-row: 2 / 4; }
+  .mie-panel { grid-column: 2; grid-row: 2; max-height: none; border-left: 1px solid var(--mie-line); }
+  .mie-tools { grid-column: 2; grid-row: 3; border-left: 1px solid var(--mie-line); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moment-image-editor *, .moment-image-editor *::before, .moment-image-editor *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .moment-image-editor { --mie-panel: #151b25; --mie-line: #728096; }
+}

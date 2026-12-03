@@ -1,0 +1,99 @@
+/* R1: sole owner of original-image presentation; original media stays untouched. */
+.moment-viewer-overlay {
+  z-index: 1720;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  overscroll-behavior: none;
+}
+.moment-viewer-overlay .moment-image-viewer {
+  --moment-viewer-safe-top: env(safe-area-inset-top, 0px);
+  --moment-viewer-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --moment-viewer-safe-left: env(safe-area-inset-left, 0px);
+  --moment-viewer-safe-right: env(safe-area-inset-right, 0px);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--moment-viewer-safe-top) var(--moment-viewer-safe-right) var(--moment-viewer-safe-bottom) var(--moment-viewer-safe-left);
+  overflow: hidden;
+  color: var(--text);
+  background: var(--bg);
+  overscroll-behavior: none;
+}
+.moment-image-viewer .moment-viewer-toolbar,
+.moment-image-viewer .moment-viewer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 12px;
+  background: var(--glass-bg-strong, var(--surface));
+}
+.moment-image-viewer .moment-viewer-toolbar { border-bottom: 1px solid var(--border); }
+.moment-image-viewer .moment-viewer-footer { border-top: 1px solid var(--border); }
+.moment-image-viewer .moment-viewer-modes { display: flex; gap: 4px; min-width: 0; }
+.moment-image-viewer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background var(--rune-motion-quick), transform var(--rune-motion-instant);
+}
+.moment-image-viewer .moment-viewer-close { width: 44px; padding: 0; }
+.moment-image-viewer .moment-viewer-prev,
+.moment-image-viewer .moment-viewer-next { padding: 0; font-size: 28px; }
+.moment-image-viewer button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  font-weight: 700;
+}
+.moment-image-viewer button:disabled { color: var(--text-3); cursor: default; }
+.moment-image-viewer button:active:not(:disabled) { transform: scale(var(--rune-press-scale, .97)); }
+.moment-image-viewer button:focus-visible,
+.moment-image-viewer .moment-viewer-reader:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.moment-image-viewer .moment-viewer-count { flex: 1; text-align: center; font-size: 13px; color: var(--text-2); }
+.moment-image-viewer .moment-viewer-reader {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  scroll-behavior: auto;
+}
+.moment-image-viewer .moment-viewer-reader img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.moment-image-viewer .moment-viewer-reader[data-mode='fit-width'] { display: flex; flex-direction: column; align-items: center; }
+.moment-image-viewer .moment-viewer-reader[data-mode='fit-width'][data-center='true'] { justify-content: center; }
+.moment-image-viewer .moment-viewer-reader[data-mode='fit-width'] img { flex: 0 0 auto; width: 100%; height: auto; max-height: none; }
+.moment-image-viewer .moment-viewer-reader img[hidden] { display: none; }
+.moment-image-viewer .moment-viewer-message { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; color: var(--text-2); }
+@media (hover: hover) {
+  .moment-image-viewer button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment-image-viewer button { transition: none; }
+  .moment-image-viewer button:active:not(:disabled) { transform: none; }
+}

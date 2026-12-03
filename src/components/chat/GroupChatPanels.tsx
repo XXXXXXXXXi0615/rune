@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AvatarImage } from '@/components/ui/AvatarImage';
+import { FramedAvatar } from '@/components/ui/FramedAvatar';
+import { frameSubjectForIdentity } from '@/features/stash/avatarFrameApply';
 import { AvatarAssetImage, ConversationAvatar, GroupAvatarCollage, IdentityAvatar } from '@/components/chat/ConversationAvatars';
 import { useAppStore } from '@/store/useAppStore';
 import { RelationshipSheet } from '@/components/chat/RelationshipSheet';
@@ -20,6 +22,9 @@ import '@/styles/mooncast.css';
 import '@/styles/group-chat.css';
 
 const PRESENCE_OPTIONS: PresenceStatus[] = ['online', 'invisible', 'busy', 'offline'];
+
+/** Hidden for roleplay theater; store write path is preserved. */
+const SHOW_GROUP_AI_CONTROLS = false;
 
 function CloseIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>;
@@ -183,9 +188,9 @@ function ChatIdentityEditor({ open, onClose, onCreated }: { open: boolean; onClo
       displayName: name,
       avatarVariants: avatarAssetId ? [{ id: variantId, label: '預設頭像', assetId: avatarAssetId, cropX: 50, cropY: 50, zoom: 1 }] : [],
       defaultAvatarVariantId: variantId,
-      bio: bio.trim(),
+      bio: '',
       personaPrompt: '',
-      mentionAliases: aliases.split(',').map((item) => item.trim()).filter(Boolean),
+      mentionAliases: [],
       allowManualSpeaking: true,
       archived: false,
       createdAt: now,
@@ -215,8 +220,6 @@ function ChatIdentityEditor({ open, onClose, onCreated }: { open: boolean; onClo
             </div>
           </div>
           <label className="mc-field"><span>顯示名稱</span><input autoFocus value={displayName} maxLength={48} placeholder="這位角色叫什麼？" onChange={(event) => setDisplayName(event.target.value)} /></label>
-          <label className="mc-field"><span>簡介</span><textarea rows={2} value={bio} placeholder="一句話介紹這個角色" onChange={(event) => setBio(event.target.value)} /></label>
-          <label className="mc-field"><span>稱呼／別名</span><input value={aliases} placeholder="以逗號分隔" onChange={(event) => setAliases(event.target.value)} /></label>
           {error && <p className="gc-identity-error" role="alert">{error}</p>}
         </div>
         <footer className="mc-sheet-footer gc-identity-editor-footer"><button type="button" className="mc-button is-secondary" onClick={onClose}>取消</button><button type="button" className="mc-button is-primary" onClick={submit}>建立角色</button></footer>
@@ -248,6 +251,8 @@ export function CreateGroupSheet({ open, onClose, onCreated }: { open: boolean; 
   const [statusText, setStatusText] = useState('');
   const [manualSpeakerSwitchingEnabled, setManualSpeakerSwitchingEnabled] = useState(true);
   const groupAvatarInput = useRef<HTMLInputElement>(null);
+  const createSheetRef = useRef<HTMLElement>(null);
+  const groupNameInputRef = useRef<HTMLInputElement>(null);
 
   const libraryIdentities = useMemo(
     () => buildGroupLibraryIdentities(identities, conversations),
@@ -266,35 +271,75 @@ export function CreateGroupSheet({ open, onClose, onCreated }: { open: boolean; 
   const previewConversation = useMemo<Conversation>(() => ({
     id: 'group-preview', title: name.trim() || '群聊預覽', kind: 'group', type: 'group', messages: [], createdAt: 0, updatedAt: 0,
     avatarAssetId, avatarCrop,
-    groupParticipants: selected.map((identityId, order) => ({ identityId, order, joinedAt: 0, role: 'member', replyPolicy: 'smart', ...overrides[identityId] })),
+    groupParticipants: ['self', ...selected].map((identityId, order) => ({ identityId, order, joinedAt: 0, role: identityId === 'self' ? 'admin' : 'member', replyPolicy: 'smart', ...overrides[identityId] })),
   }), [avatarAssetId, avatarCrop, name, overrides, selected]);
 
   useEffect(() => {
     if (open) { setSelected([]); setName(''); setStep(1); setQuery(''); setAvatarAssetId(undefined); setOverrides({}); setDefaultSpeakerIdentityId(''); setMuted(false); setStatusMode('auto'); setStatusText(''); setManualSpeakerSwitchingEnabled(true); setIdentityEditorOpen(false); }
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const app = document.getElementById('app');
+    if (!app) return undefined;
+    const previous = { inert: app.inert, hidden: app.getAttribute('aria-hidden') };
+    app.inert = true;
+    app.setAttribute('aria-hidden', 'true');
+    return () => {
+      app.inert = previous.inert;
+      if (previous.hidden === null) app.removeAttribute('aria-hidden');
+      else app.setAttribute('aria-hidden', previous.hidden);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const frame = requestAnimationFrame(() => groupNameInputRef.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || identityEditorOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = [...(createSheetRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])') || [])]
+        .filter((node) => !node.hidden && node.getAttribute('aria-hidden') !== 'true');
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [identityEditorOpen, onClose, open]);
+
   if (!open) return null;
 
   const create = () => {
-    if (memberCount < 2) return;
-    const selectedIdentities = available.filter((i) => selected.includes(i.id));
+    if (!name.trim() || memberCount < 2) return;
     const id = createGroupConversation({
-      title: name.trim() || [selfIdentity.displayName, ...selectedIdentities.map((i) => i.displayName)].join('、'),
+      title: name.trim(),
       identityIds: ['self', ...selected],
       avatarAssetId,
       avatarCrop: avatarAssetId ? avatarCrop : undefined,
-      defaultSpeakerIdentityId: defaultSpeakerIdentityId || 'self',
-      muted,
-      manualSpeakerSwitchingEnabled,
-      statusConfig: { mode: statusMode, customText: statusMode === 'custom' ? statusText.trim() || undefined : undefined, updatedAt: Date.now() },
+      defaultSpeakerIdentityId: 'self',
+      muted: false,
+      manualSpeakerSwitchingEnabled: true,
+      statusConfig: { mode: 'auto', updatedAt: Date.now() },
       groupParticipants: ['self', ...selected].map((identityId, order) => ({
         identityId,
         order,
         joinedAt: Date.now(),
         role: available.find((identity) => identity.id === identityId)?.kind === 'user' ? 'admin' : 'member',
-        replyPolicy: legacyReplyPolicyFromGroupAiMode((overrides[identityId]?.aiParticipationMode as GroupAiParticipationMode | undefined) || (available.find((identity) => identity.id === identityId)?.kind === 'ai' ? 'mention-only' : 'off')),
-        aiParticipationMode: (overrides[identityId]?.aiParticipationMode as GroupAiParticipationMode | undefined) || (available.find((identity) => identity.id === identityId)?.kind === 'ai' ? 'mention-only' : 'off'),
         ...overrides[identityId],
+        replyPolicy: legacyReplyPolicyFromGroupAiMode('off'),
+        aiParticipationMode: 'off',
       })),
     });
     if (!id) return;
@@ -329,7 +374,7 @@ export function CreateGroupSheet({ open, onClose, onCreated }: { open: boolean; 
 
   return createPortal(
     <div className="gc-sheet-overlay" onMouseDown={onClose}>
-      <section className="gc-sheet" onMouseDown={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="gc-create-title">
+      <section ref={createSheetRef} className="gc-sheet gc-create-group-sheet" onMouseDown={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="gc-create-title">
         <div className="gc-sheet-top">
           <header className="gc-sheet-header">
             <h2 id="gc-create-title" className="gc-sheet-title">建立群聊</h2>
@@ -337,14 +382,14 @@ export function CreateGroupSheet({ open, onClose, onCreated }: { open: boolean; 
               <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2}><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
           </header>
-          <div className="gc-builder-steps" aria-label={`建立群聊第 ${step} 步`}><span className={step >= 1 ? 'is-current' : ''}><b>1</b>選擇成員</span><span className={step >= 2 ? 'is-current' : ''}><b>2</b>群聊資料</span><span className={step >= 3 ? 'is-current' : ''}><b>3</b>群聊規則</span></div>
+          <div className="gc-builder-steps" aria-label={`建立群聊第 ${step} 步`}><span className={step >= 1 ? 'is-current' : ''}><b>1</b>群聊資料</span><span className={step >= 2 ? 'is-current' : ''}><b>2</b>選擇成員</span></div>
         </div>
         <div className="gc-sheet-body gc-builder-body">
-          {step === 2 && <>
-            <div className="gc-field"><label className="gc-field-label">群聊名稱</label><input className="gc-input" value={name} maxLength={40} placeholder="替這個群聊取個名字" onChange={(event) => setName(event.target.value)} /></div>
-            <div className="gc-field"><label className="gc-field-label">群聊頭像</label><div className="gc-group-preview"><ConversationAvatar conversation={previewConversation} size={64} /><div><strong>{avatarAssetId ? '自訂圖片' : '自動拼貼'}</strong><small>成員變動時，自動拼貼會同步更新。</small></div></div><input ref={groupAvatarInput} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void uploadGroupAvatar(event.target.files?.[0])} /><div className="gc-inline-actions"><button type="button" className="gc-btn gc-btn-secondary" onClick={() => groupAvatarInput.current?.click()}>上傳自訂圖片</button>{avatarAssetId && <button type="button" className="gc-btn gc-btn-secondary" onClick={() => setAvatarAssetId(undefined)}>恢復自動拼貼</button>}</div></div>
-          </>}
           {step === 1 && <>
+            <div className="gc-field"><label className="gc-field-label" htmlFor="gc-group-name">群聊名稱</label><input ref={groupNameInputRef} id="gc-group-name" className="gc-input" value={name} maxLength={40} placeholder="替這個群聊取個名字" onChange={(event) => setName(event.target.value)} required /></div>
+            <div className="gc-field"><label className="gc-field-label">群聊頭像（選填）</label><input ref={groupAvatarInput} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void uploadGroupAvatar(event.target.files?.[0])} /><div className="gc-group-avatar-picker"><button type="button" className="gc-group-avatar-picker-button" onClick={() => groupAvatarInput.current?.click()} aria-label={avatarAssetId ? '更換群聊頭像' : '上傳群聊頭像'}><ConversationAvatar conversation={previewConversation} size={64} /><span>{avatarAssetId ? '更換圖片' : '未上傳時使用成員頭像'}</span></button>{avatarAssetId && <button type="button" className="gc-group-avatar-reset" onClick={() => setAvatarAssetId(undefined)}>使用成員頭像</button>}</div></div>
+          </>}
+          {step === 2 && <>
             <div className="gc-field">
               <label className="gc-field-label">選擇成員</label>
               <p className="gc-builder-count">已選擇 {selected.length} 位角色，加上你共 {memberCount} 人。群聊至少需要 2 人，最多 12 人。</p>
@@ -365,7 +410,7 @@ export function CreateGroupSheet({ open, onClose, onCreated }: { open: boolean; 
                   return <button key={identity.id} type="button" className={`gc-library-card${checked ? ' is-selected' : ''}`} onClick={() => toggleIdentity(identity.id)}>
                     <IdentityAvatar identityId={identity.id} size={36} />
                     <span className="gc-identity-name">{identity.displayName}</span>
-                    <span className="gc-identity-kind-badge">{identity.kind === 'ai' ? 'AI' : '角色'}</span>
+                    <span className="gc-identity-kind-badge">角色</span>
                     {checked && <span className="gc-library-check" aria-hidden="true">✓</span>}
                   </button>;
                 })}
@@ -383,23 +428,10 @@ export function CreateGroupSheet({ open, onClose, onCreated }: { open: boolean; 
               </div>
             )}
           </>}
-          {step === 3 && <>
-            <div className="gc-group-preview"><GroupAvatarCollage conversation={previewConversation} size={56} /><span>{name.trim() || '群聊預覽'}</span></div>
-            <p className="gc-builder-count">群內設定只影響這個群聊，不會改變角色原始資料。</p>
-            <div className="gc-builder-rules">
-              <label className="mc-field"><span>預設發言身份</span><select value={defaultSpeakerIdentityId} onChange={(event) => setDefaultSpeakerIdentityId(event.target.value)}><option value="">自動選擇安全身份</option>{selected.map((identityId) => { const identity = available.find((item) => item.id === identityId); if (!identity || identity.archived || (identity.kind === 'ai' && !identity.allowManualSpeaking)) return null; return <option key={identityId} value={identityId}>{identity.displayName}</option>; })}</select></label>
-              <label className="gc-switch"><input type="checkbox" checked={manualSpeakerSwitchingEnabled} onChange={(event) => setManualSpeakerSwitchingEnabled(event.target.checked)} /><span className="gc-switch-track"/><span className="gc-switch-label">允許手動切換發言身份</span></label>
-              <label className="gc-switch"><input type="checkbox" checked={muted} onChange={(event) => setMuted(event.target.checked)} /><span className="gc-switch-track"/><span className="gc-switch-label">建立後將通知設為靜音</span></label>
-              <label className="mc-field"><span>群聊狀態</span><select value={statusMode} onChange={(event) => setStatusMode(event.target.value as 'auto' | 'custom')}><option value="auto">依真實狀態自動顯示</option><option value="custom">自訂狀態</option></select></label>
-              {statusMode === 'custom' && <label className="mc-field"><span>自訂狀態文字</span><input value={statusText} maxLength={36} onChange={(event) => setStatusText(event.target.value)} /></label>}
-              <div className="gc-field"><span className="gc-field-label">AI 參與方式</span>{selected.map((identityId) => { const identity = available.find((item) => item.id === identityId); if (identity?.kind !== 'ai') return null; const mode = (overrides[identityId]?.aiParticipationMode as GroupAiParticipationMode | undefined) || 'mention-only'; return <label key={identityId} className="gc-ai-participation-row"><span>{identity.displayName}</span><select value={mode} aria-label={`設定 ${identity.displayName} 的 AI 參與方式`} onChange={(event) => { const next = event.target.value as GroupAiParticipationMode; setOverride(identityId, { aiParticipationMode: next, replyPolicy: legacyReplyPolicyFromGroupAiMode(next) }); }}><option value="off">關閉</option><option value="mention-only">被提及才回</option><option value="automatic">自動參與</option></select></label>; })}</div>
-            </div>
-            <div className="gc-builder-members">{selected.map((identityId, order) => { const identity = available.find((item) => item.id === identityId); const override = overrides[identityId] || {}; const uploadMemberAvatar = async (file?: File) => { if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return; const assetId = `group-member-avatar-${crypto.randomUUID()}`; await putBlob(assetId, file); setOverride(identityId, { customAvatarAssetId: assetId, customAvatarCrop: { x: 50, y: 50, zoom: 1 } }); }; return <article key={identityId} className="gc-builder-member" draggable onDragStart={(event) => event.dataTransfer.setData('text/plain', identityId)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const source = event.dataTransfer.getData('text/plain'); if (source && source !== identityId) setSelected((items) => { const next = items.filter((id) => id !== source); next.splice(next.indexOf(identityId), 0, source); return next; }); }}><IdentityAvatar identityId={identityId} participant={{ identityId, order, joinedAt: 0, role: 'member', replyPolicy: 'smart', ...override }} size={42} /><div className="gc-builder-member-fields"><input className="gc-input" value={override.displayNameOverride ?? identity?.displayName ?? identityId} aria-label="群內顯示名稱" onChange={(event) => setOverride(identityId, { displayNameOverride: event.target.value })} /><select value={override.avatarVariantOverrideId || ''} aria-label="群內頭像版本" onChange={(event) => setOverride(identityId, { avatarVariantOverrideId: event.target.value || undefined })}><option value="">預設頭像</option>{identity?.avatarVariants.map((variant) => <option key={variant.id} value={variant.id}>{variant.name || '頭像版本'}</option>)}</select><select value={override.replyPolicy || 'smart'} aria-label="成員回應政策" onChange={(event) => setOverride(identityId, { replyPolicy: event.target.value as GroupParticipant['replyPolicy'] })}><option value="smart">智慧參與</option><option value="mention">被提及才回</option><option value="roundtable">每輪參與</option><option value="director">暫停發言</option></select><label className="gc-member-avatar-upload">群內自訂頭像<input hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void uploadMemberAvatar(event.target.files?.[0])} /></label>{override.customAvatarAssetId && <button type="button" className="gc-member-avatar-reset" onClick={() => setOverride(identityId, { customAvatarAssetId: undefined, customAvatarCrop: undefined })}>移除自訂頭像</button>}</div><div className="gc-order-actions"><button type="button" onClick={() => moveMember(identityId, -1)} aria-label="往前排序">↑</button><button type="button" onClick={() => moveMember(identityId, 1)} aria-label="往後排序">↓</button></div></article>; })}</div>
-          </>}
         </div>
         <div className="gc-sheet-footer">
           {step > 1 ? <button type="button" className="gc-btn gc-btn-secondary" onClick={() => setStep((value) => value - 1)}>上一步</button> : <span />}
-          {step < 3 ? <button type="button" className="gc-btn gc-btn-primary" disabled={step === 1 && memberCount < 2} onClick={() => setStep((value) => value + 1)}>下一步</button> : <button type="button" className="gc-btn gc-btn-primary" disabled={memberCount < 2} onClick={create}>建立群聊</button>}
+          {step < 2 ? <button type="button" className="gc-btn gc-btn-primary" disabled={!name.trim()} onClick={() => setStep((value) => value + 1)}>下一步</button> : <button type="button" className="gc-btn gc-btn-primary" disabled={memberCount < 2 || !name.trim()} onClick={create}>建立群聊</button>}
         </div>
         <ChatIdentityEditor open={identityEditorOpen} onClose={() => setIdentityEditorOpen(false)} onCreated={createInBuilder} />
       </section>
@@ -566,6 +598,7 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
   const [profileIdentityId, setProfileIdentityId] = useState<string | null>(null);
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [relationshipSheetOpen, setRelationshipSheetOpen] = useState(false);
+  const [drawerSection, setDrawerSection] = useState<'overview' | 'profile' | 'members' | 'settings'>('overview');
   // Crop is a subview: the settings main view never carries position/scale sliders.
   const [cropEditorOpen, setCropEditorOpen] = useState(false);
 
@@ -606,8 +639,13 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
       setConfirmClearHistory(false);
       setStatusText(conversation.statusConfig?.customText || '');
       setCropEditorOpen(false);
+      setDrawerSection('overview');
     }
-  }, [conversation, open]);
+    // Re-initialize only when the drawer opens or switches conversations.
+    // Persisting an edited field replaces the conversation object; treating
+    // that replacement as a fresh open would eject the user from this view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation.id, open]);
 
   useEffect(() => {
     if (open) setProfileIdentityId(null);
@@ -653,11 +691,28 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
     <div className={`mc-drawer-overlay${profileIdentityId ? ' is-member-profile-open' : ''}`} onMouseDown={onClose}>
       <aside className="mc-group-drawer" onMouseDown={(event) => event.stopPropagation()} aria-label="群聊資料">
         <header className="mc-sheet-header mc-group-drawer-header">
-          <div><p className="mc-eyebrow">群聊資料</p><h2>{conversation.customTitle || conversation.title}</h2></div>
+          <div className="mc-group-drawer-title">
+            {drawerSection !== 'overview' && <button type="button" className="mc-group-drawer-back" onClick={() => setDrawerSection('overview')} aria-label="返回群聊資料總覽"><span aria-hidden="true">‹</span></button>}
+            <div>{drawerSection !== 'overview' && <p className="mc-eyebrow">群聊資料</p>}<h2>{drawerSection === 'overview' ? '群聊資料' : drawerSection === 'profile' ? '名稱與外觀' : drawerSection === 'members' ? '成員與關係' : '群聊設定'}</h2></div>
+          </div>
           <button type="button" className="mc-icon-button" onClick={onClose} aria-label="關閉"><CloseIcon /></button>
         </header>
 
         <div className="mc-group-drawer-body">
+        {drawerSection === 'overview' ? (
+          <div className="mc-group-overview">
+            <div className="mc-group-overview-identity">
+              <ConversationAvatar conversation={conversation} size={72} />
+              <div><strong>{conversation.customTitle || conversation.title}</strong><span>{members.length} 位成員</span></div>
+            </div>
+            <nav className="mc-group-overview-actions" aria-label="群聊管理">
+              <button type="button" onClick={() => setDrawerSection('profile')}><span><strong>名稱與外觀</strong><small>群名稱、頭像、公告與狀態</small></span><span aria-hidden="true">›</span></button>
+              <button type="button" onClick={() => setDrawerSection('members')}><span><strong>成員與關係</strong><small>成員、群內頭像與角色關係</small></span><span aria-hidden="true">›</span></button>
+              <button type="button" onClick={() => setDrawerSection('settings')}><span><strong>群聊設定</strong><small>靜音、釘選與聊天記錄</small></span><span aria-hidden="true">›</span></button>
+            </nav>
+          </div>
+        ) : <>
+        {drawerSection === 'profile' && <>
         {cropEditorOpen && conversation.avatarAssetId ? (
           <section className="gc-avatar-crop-panel" aria-label="調整群頭像裁切">
             {/* Preview is the production group-avatar component: same radius,
@@ -729,6 +784,9 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
           {conversation.statusConfig?.mode === 'custom' && <><input className="gc-input" value={statusText} placeholder="狀態文字" onChange={(event) => setStatusText(event.target.value)} onBlur={() => updateGroupConversation(conversation.id, { statusConfig: { ...(conversation.statusConfig || { mode: 'custom' }), mode: 'custom', customText: statusText.trim() || undefined, updatedAt: Date.now() } })} /><div className="gc-status-expiry"><button type="button" onClick={() => updateGroupConversation(conversation.id, { statusConfig: { mode: 'custom', customText: statusText.trim(), updatedAt: Date.now() } })}>永久</button><button type="button" onClick={() => updateGroupConversation(conversation.id, { statusConfig: { mode: 'custom', customText: statusText.trim(), expiresAt: Date.now() + 3600000, updatedAt: Date.now() } })}>1 小時</button><button type="button" onClick={() => { const end = new Date(); end.setHours(23, 59, 59, 999); updateGroupConversation(conversation.id, { statusConfig: { mode: 'custom', customText: statusText.trim(), expiresAt: end.getTime(), updatedAt: Date.now() } }); }}>今天結束</button></div></>}
         </div>
 
+        </>}
+
+        {drawerSection === 'members' && <>
         <div className="gc-field">
           <button type="button" className="gc-relationship-entry" onClick={() => setRelationshipSheetOpen(true)} aria-label="管理角色關係">
             <span className="gc-field-label">角色關係</span>
@@ -736,7 +794,6 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
             <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
           </button>
         </div>
-
         <div className="gc-members-heading">
           <span>成員</span>
         </div>
@@ -790,6 +847,8 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
                 </div>
                 {!m.isSelf && (
                   <div className="gc-member-actions">
+                    {/* AI participation selects remain in the source for the write path, but are hidden in the roleplay theater UI. */}
+                    {SHOW_GROUP_AI_CONTROLS && (
                     <div className="gc-select-wrapper" style={{ width: 118 }}>
                       <select
                         aria-label={`設定 ${m.displayName} 的回應方式`}
@@ -814,6 +873,7 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
                       </select>
                       <svg className="gc-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="m6 9 6 6 6-6" /></svg>
                     </div>
+                    )}
                     {m.participant && (() => {
                       const identity = identities.find((item) => item.id === m.id);
                       const variants = identity?.avatarVariants || [];
@@ -859,7 +919,9 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
         )}
         {query && availableIdentities.length === 0 && <p className="gc-member-search-empty">找不到可加入的角色。</p>}
         {roleError && <p className="gc-identity-error" role="alert">{roleError}</p>}
+        </>}
 
+        {drawerSection === 'settings' && <>
         <div className="gc-field">
           <div className="gc-field-label">設定</div>
           <label className="gc-switch">
@@ -881,6 +943,8 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
           </button>
           {confirmClearHistory && <div className="gc-danger-confirm" role="alertdialog" aria-label="確認清除聊天記錄"><p>這會清除目前群聊的所有訊息，確定繼續？</p><button type="button" onClick={() => setConfirmClearHistory(false)}>取消</button><button type="button" className="gc-btn-danger" onClick={() => { clearConversationMessages(conversation.id); setConfirmClearHistory(false); }}>確認清除</button></div>}
         </div>
+        </>}
+        </>}
         </div>
       </aside>
       <ChatIdentityEditor open={roleEditorOpen} onClose={() => setRoleEditorOpen(false)} onCreated={addIdentityToGroup} />
@@ -891,6 +955,12 @@ export function GroupProfileDrawer({ conversation, open, onClose }: { conversati
 }
 
 export function ParticipantAvatar({ participant, size = 30 }: { participant: ChatParticipant; size?: number }) {
-  if (participant.avatarUrl) return <img className="mc-participant-image" src={participant.avatarUrl} alt={participant.name} style={{ width: size, height: size }} />;
-  return <AvatarImage fallbackInitial={participant.avatarInitial || participant.name.charAt(0)} initial={participant.avatarInitial || participant.name.charAt(0)} color={participant.avatarColor || 'char'} size={size} label={participant.name} />;
+  const subject = frameSubjectForIdentity({
+    identityId: participant.id,
+    isSelf: participant.isSelf === true || participant.id === 'self',
+  });
+  if (participant.avatarUrl) {
+    return <FramedAvatar subject={subject} size={size}><img className="mc-participant-image" src={participant.avatarUrl} alt={participant.name} style={{ width: size, height: size }} /></FramedAvatar>;
+  }
+  return <AvatarImage fallbackInitial={participant.avatarInitial || participant.name.charAt(0)} initial={participant.avatarInitial || participant.name.charAt(0)} color={participant.avatarColor || 'char'} size={size} label={participant.name} frameFor={subject} />;
 }

@@ -100,10 +100,14 @@ export function CharacterStudioPreview({
             <div className="cs-avatar-editor">
               <div
                 className={`cs-avatar-dropzone ${dragOver ? 'is-dragover' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-label="上傳角色頭像"
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={handleDrop}
                 onClick={() => fileRef.current?.click()}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileRef.current?.click(); } }}
               >
                 <input
                   ref={fileRef}

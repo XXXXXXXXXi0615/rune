@@ -1,3 +1,6 @@
+import { consumeTerminalChatDraft } from '@/features/tidewatch/terminalChatDraft';
+import '@/components/chat/ChatThemeStudio.css'; // Keep canonical chat-theme runtime styles on direct Chat loads.
+import { useUsageStore } from '@/store/useUsageStore';
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -8,8 +11,16 @@ import { AttachmentSheet, type ReferenceChip } from '@/components/chat/Attachmen
 import type { GachaContextPayload } from '@/components/chat/ChatGachaPanel';
 import { GachaContextChipEditor, GachaContextChipMenu } from '@/components/chat/GachaContextChipMenu';
 import { GroupProfileDrawer, PerspectiveSheet, SpeakerSheet } from '@/components/chat/GroupChatPanels';
+import { GroupSpeakerRail } from '@/components/chat/GroupQuickTray';
+import { CharacterDmHost, useOpenCharacterDm } from '@/components/chat/CharacterDmOverlays';
+import { GroupMemberProfile } from '@/components/chat/GroupMemberProfile';
+import { listThreadsForViewer, getCharacterDmSnapshot } from '@/features/characterDm/characterDmStorage';
 import { IdentityAvatar, NarratorAvatar } from '@/components/chat/ConversationAvatars';
 import { useAppStore, selectPartnerDisplayName, selectAgentDisplayName } from '@/store/useAppStore';
+import { ChatHistorySidebar } from '@/components/chat/ChatHistorySidebar';
+import { useChatShellOptional } from '@/components/chat/ChatShell';
+import { createConversationOnFirstSend } from '@/features/chat/createConversationOnFirstSend';
+import { useQuestStore } from '@/store/useQuestStore';
 import { useToastStore } from '@/store/useToastStore';
 import { useToiletRiskStore } from '@/store/useToiletRiskStore';
 import { saveAsset } from '@/store/assets';
@@ -28,6 +39,8 @@ import { useLunarisPersonality, computeEmotion, emotionBubbleCSS, type LunarisEm
 import { updateFromAssistantReply, getCompanionState } from '@/utils/companionStateEngine';
 import { createRunePostReplySnapshot, type RunePostReplySnapshot } from '@/features/chat/runePostReplyState';
 import { resolveDirectChatCounterpartTitle } from '@/features/chat/headerIdentity';
+import { planAssistantRegenerate } from '@/features/chat/chatRegenerate';
+import type { ChatPickerModel } from '@/components/chat/ChatModelPicker';
 import { useMemoryVault } from '@/store/useMemoryVault';
 import { parseExpense, type ParsedExpense } from '@/utils/expenseParser';
 import { ChatLedgerConfirmCard } from '@/components/chat/ChatLedgerConfirmCard';
@@ -58,19 +71,19 @@ import { selectEffectiveChatBackground } from '@/config/chatBackground';
 import { useChatBackgroundStore } from '@/store/useChatBackgroundStore';
 import { ChatBackgroundModal } from '@/components/chat/ChatBackgroundModal';
 import { ChatBackgroundLayer } from '@/components/chat/ChatBackgroundLayer';
-import { ChatThemeStudio } from '@/components/chat/ChatThemeStudio';
-import { readStashChatThemeNavigationState } from '@/features/stash/chatThemeDraftBridge';
 import { chatThemeStyle, useChatThemeStore } from '@/store/useChatThemeStore';
 import { DEFAULT_USER_PERSONA_ID, migrateConversationCharacterRefs, useCharacterStore } from '@/store/useCharacterStore';
 import { streamWithMcpTools } from '@/ai/mcpToolMiddleware';
-import { resolveProviderRequestConfig, resolveChatProvider } from '@/ai/providerRuntime';
+import { isChatReasoningEffort, type ChatReasoningEffort } from '@/ai/modelCapabilities';
+import { resolveProviderRequestConfig, resolveChatProvider, resolveProviderRuntimeReadiness, supportsProviderChatReasoning } from '@/ai/providerRuntime';
 import { estimateCost } from '@/ai/costCalculator';
 import { buildSystemPrompt } from '@/ai/prompts';
 import { buildMemoryContext } from '@/ai/memoryContext';
 import { buildReferenceContext } from '@/ai/referenceContext';
 import { retrieveRelevantMemories } from '@/ai/retrieveMemories';
 import { retrieveRelevantContext } from '@/ai/retrieval';
-import { buildCharacterRuntimeContext, assembleCharacterSystemPrompt, resolveCharacterProvider } from '@/features/characters/characterRuntimeContext';
+import { buildCharacterRuntimeContext, assembleCharacterSystemPrompt } from '@/features/characters/characterRuntimeContext';
+import { resolveEffectiveChatProvider, planConversationModelSelection } from '@/features/chat/chatModelSelection';
 import { buildConvMemoryBlock } from '@/ai/convMemory';
 
 function canMemoryEnterAiContext(): boolean {
@@ -148,7 +161,7 @@ function MessageActionPopover({
   onClose: () => void;
   onDelete: (msgId: string) => void;
   onReply: (msg: Message) => void;
-  onAddToTodo: (text: string) => void;
+  onAddToTodo: (messageId: string) => void;
   onPin: (msgId: string) => void;
   onSaveToMemory: (msgId: string) => void;
 }) {
@@ -166,26 +179,49 @@ function MessageActionPopover({
     const target = row?.querySelector<HTMLElement>('.message-bubble, .message-narrator-body') ?? row;
     const pop = popRef.current;
     if (!target || !pop) { onCloseRef.current(); return; }
-    const t = target.getBoundingClientRect();
     const p = pop.getBoundingClientRect();
     const margin = 8;
     const gap = 8;
+    const frame = document.querySelector<HTMLElement>('.cw-main')?.getBoundingClientRect();
+    const frameLeft = Math.max(margin, frame ? frame.left + margin : margin);
+    const frameRight = Math.min(window.innerWidth - margin, frame ? frame.right - margin : window.innerWidth - margin);
+    const canvasTop = document.querySelector<HTMLElement>('.cw-message-canvas')?.getBoundingClientRect().top ?? 0;
+    const availableTop = Math.max(margin, canvasTop + margin);
     const composerTop = document.querySelector<HTMLElement>('.chat-composer-shell')?.getBoundingClientRect().top ?? window.innerHeight;
     const availableBottom = Math.min(window.innerHeight - margin, composerTop - margin);
-
-    let x = t.left + (t.width - p.width) / 2;
-    x = Math.min(Math.max(x, margin), window.innerWidth - p.width - margin);
-
-    let placement: 'above' | 'below' = 'above';
-    let y = t.top - p.height - gap;
-    if (y < margin) {
-      placement = 'below';
-      y = t.bottom + gap;
+    const resolvePosition = () => {
+      const t = target.getBoundingClientRect();
+      let x = t.left + (t.width - p.width) / 2;
+      x = Math.min(Math.max(x, frameLeft), Math.max(frameLeft, frameRight - p.width));
+      let placement: 'above' | 'below' = 'above';
+      let y = t.top - p.height - gap;
+      if (y < availableTop) { placement = 'below'; y = t.bottom + gap; }
+      y = Math.min(Math.max(y, availableTop), Math.max(availableTop, availableBottom - p.height));
+      return { x, y, placement };
+    };
+    let resolved = resolvePosition();
+    if (resolved.placement === 'below' && row) {
+      row.style.setProperty('--message-action-clearance', `${p.height + gap}px`);
+      row.classList.add('message-row--action-clearance-above');
+      resolved = resolvePosition();
     }
-    y = Math.min(Math.max(y, margin), Math.max(margin, availableBottom - p.height));
-
-    setPos({ x, y, placement });
+    const overlapsNeighbor = [...document.querySelectorAll<HTMLElement>('.message-bubble')]
+      .filter((bubble) => !row?.contains(bubble))
+      .some((bubble) => {
+        const rect = bubble.getBoundingClientRect();
+        return resolved.x < rect.right && resolved.x + p.width > rect.left && resolved.y < rect.bottom && resolved.y + p.height > rect.top;
+      });
+    if (overlapsNeighbor && row && !row.classList.contains('message-row--action-clearance-above')) {
+      row.style.setProperty('--message-action-clearance', `${p.height + gap}px`);
+      row.classList.add(`message-row--action-clearance-${resolved.placement}`);
+      resolved = resolvePosition();
+    }
+    setPos(resolved);
     requestAnimationFrame(() => pop.querySelector<HTMLButtonElement>('.msg-action-button:not([disabled])')?.focus());
+    return () => {
+      row?.classList.remove('message-row--action-clearance-above', 'message-row--action-clearance-below');
+      row?.style.removeProperty('--message-action-clearance');
+    };
   }, [messageId]);
 
   useEffect(() => {
@@ -238,33 +274,27 @@ function MessageActionPopover({
         style={{ left: pos?.x ?? -9999, top: pos?.y ?? -9999, position: 'fixed', visibility: pos ? 'visible' : 'hidden' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button type="button" className="msg-action-button" onClick={() => { onReply(message); onClose(); }} aria-label="回覆" title="回覆">
+        <button type="button" className="msg-action-button" onClick={() => { onReply(message); onClose(); }} aria-label="回覆" title="回覆" data-tooltip="回覆">
           <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 17 4 12 9 7" /><path d="M20 18v-2a4 4 0 00-4-4H4" /></svg>
-          <span>回覆</span>
         </button>
         {isText && (
-          <button type="button" className="msg-action-button" onClick={() => { navigator.clipboard.writeText(message.content).then(() => showToast('已複製')).catch(() => {}); onClose(); }} aria-label="複製" title="複製">
+          <button type="button" className="msg-action-button" onClick={() => { navigator.clipboard.writeText(message.content).then(() => showToast('已複製')).catch(() => {}); onClose(); }} aria-label="複製" title="複製" data-tooltip="複製">
             <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" /></svg>
-            <span>複製</span>
           </button>
         )}
-        <button type="button" className={`msg-action-button${message.pinned ? ' is-active' : ''}`} onClick={() => { onPin(messageId); onClose(); }} aria-label={message.pinned ? '取消釘選' : '釘選訊息'} title={message.pinned ? '取消釘選' : '釘選'}>
+        <button type="button" className={`msg-action-button${message.pinned ? ' is-active' : ''}`} onClick={() => { onPin(messageId); onClose(); }} aria-label={message.pinned ? '取消釘選' : '釘選訊息'} title={message.pinned ? '取消釘選' : '釘選'} data-tooltip={message.pinned ? '取消釘選' : '釘選'}>
           <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3L9.5 9.5l-3.5 1 1 3L3 19l2 2 5.5-4 3 1 1-3.5L21 8V3z" /><line x1="9" y1="9.5" x2="12" y2="12.5" /></svg>
-          <span>{message.pinned ? '取消釘選' : '釘選'}</span>
         </button>
-        {isText && (
-          <button type="button" className="msg-action-button" onClick={() => { onAddToTodo(message.content); onClose(); }} aria-label="加入待辦" title="加入待辦">
+        {isText && message.senderParticipantId !== 'narrator' && message.content.trim() && (
+          <button type="button" className="msg-action-button" onClick={() => { onAddToTodo(message.id); onClose(); }} aria-label="加入待辦" title="加入待辦" data-tooltip="待辦">
             <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" /></svg>
-            <span>待辦</span>
           </button>
         )}
-        <button type="button" className="msg-action-button msg-action-memory" onClick={() => { onSaveToMemory(messageId); onClose(); }} aria-label="加入記憶庫" title="加入記憶庫">
+        <button type="button" className="msg-action-button msg-action-memory" onClick={() => { onSaveToMemory(messageId); onClose(); }} aria-label="加入記憶庫" title="加入記憶庫" data-tooltip="記憶庫">
           <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 5.5h11.8c1 0 1.8.8 1.8 1.8v10.2c0 1-.8 1.8-1.8 1.8H5.5c-1 0-1.8-.8-1.8-1.8V7.3c0-1 .8-1.8 1.8-1.8Z" /><path d="M8 10h8M8 13.5h5" /></svg>
-          <span>記憶庫</span>
         </button>
-        <button type="button" className="msg-action-button" aria-label="更多訊息操作" title="更多" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+        <button type="button" className="msg-action-button" aria-label="更多訊息操作" title="更多" data-tooltip="更多" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
           <svg viewBox="0 0 24 24" width={20} height={20} fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-          <span>更多</span>
         </button>
         {moreOpen && (
           <div className="msg-more-menu" role="menu" aria-label="更多訊息操作">
@@ -291,10 +321,11 @@ export function ChatPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const [stashThemeBridge, setStashThemeBridge] = useState(() => readStashChatThemeNavigationState(location.state));
+  const shell = useChatShellOptional();
+  const draftProjectId = (location.state as { draftProjectId?: string } | null)?.draftProjectId;
   const conversations = useAppStore((s) => s.conversations);
   const characters = useCharacterStore((s) => s.characters);
-  const activeConversationId = useAppStore((s) => s.activeConversationId);
+  const activeConversationId = conversationId ?? null;
   const activeConversation = useMemo(
     () => conversations.find((conversation) => conversation.id === activeConversationId),
     [activeConversationId, conversations],
@@ -311,13 +342,16 @@ export function ChatPage() {
   const clearConversationMessages = useAppStore((s) => s.clearConversationMessages);
   const deleteMessageForSelf = useAppStore((s) => s.deleteMessageForSelf);
   const deleteMessageForAll = useAppStore((s) => s.deleteMessageForAll);
+  const deleteMessage = useAppStore((s) => s.deleteMessage);
+  const setDefaultProvider = useAppStore((s) => s.setDefaultProvider);
+  const setAiRole = useAppStore((s) => s.setAiRole);
   const revokeMessage = useAppStore((s) => s.revokeMessage);
   const pinMessage = useAppStore((s) => s.pinMessage);
   const unpinMessage = useAppStore((s) => s.unpinMessage);
   const archiveMessage = useAppStore((s) => s.archiveMessage);
   const archiveConversation = useAppStore((s) => s.archiveConversation);
   const restoreMessage = useAppStore((s) => s.restoreMessage);
-  const addTodo = useAppStore((s) => s.addTodo);
+  const ensureChatMessageQuest = useQuestStore((s) => s.ensureChatMessageQuest);
   const createConversation = useAppStore((s) => s.createConversation);
   const appendAssistantMessages = useAppStore((s) => s.appendAssistantMessages);
   const appendAssistantMessage = useAppStore((s) => s.appendAssistantMessage);
@@ -335,14 +369,29 @@ export function ChatPage() {
   const chatSettings = useAppStore((s) => s.chatSettings);
   const continuousMessages = chatSettings?.continuousMessages ?? true;
   const burstDelay = chatSettings?.burstDelay ?? 4000;
-  const providerState = resolveChatProvider(aiRoles, providers);
+  const providerState = useMemo(() => resolveChatProvider(aiRoles, providers), [aiRoles, providers]);
   const activeProvider = providerState.provider;
   // ── Phase 1.1: Character model override ──
   const activeConv = useAppStore((s) => s.conversations.find((c) => c.id === s.activeConversationId));
   const charCtx = useMemo(() => buildCharacterRuntimeContext(activeConv?.characterIds?.[0]), [activeConv?.characterIds?.[0]]);
-  const charProvider = useMemo(() => resolveCharacterProvider(charCtx, providers, providerState.provider), [charCtx, providers, providerState.provider]);
-  const effectiveProvider = charProvider?.provider ?? activeProvider;
-  const modelSource = charProvider?.source ?? 'global';
+  const setConversationProvider = useAppStore((s) => s.setConversationProvider);
+  const resolvedChatProvider = useMemo(() => resolveEffectiveChatProvider({
+    conversationProviderId: activeConv?.providerId,
+    characterModelProfileId: charCtx?.modelProfileId,
+    providers,
+    globalProvider: activeProvider,
+  }), [activeConv?.providerId, charCtx?.modelProfileId, providers, activeProvider]);
+  const effectiveProvider = resolvedChatProvider.provider ?? activeProvider;
+  const modelSource = resolvedChatProvider.source;
+  const pickerModels = useMemo<ChatPickerModel[]>(() => (
+    providers
+      .filter((provider) => provider.enabled && provider.model.trim())
+      .map((provider) => ({
+        id: provider.id,
+        name: provider.model.trim(),
+        provider: provider.name || provider.type,
+      }))
+  ), [providers]);
   const profile = useAppStore((s) => s.profile);
   const partner = useAppStore((s) => s.partner);
   const addUsagePoints = useAppStore((s) => s.addUsagePoints);
@@ -366,6 +415,9 @@ export function ChatPage() {
     () => resolveSafeGroupSpeaker(activeConversation, chatIdentities),
     [activeConversation, chatIdentities],
   );
+  const characterDmViewerId = activeConversation?.kind === 'group'
+    ? (effectiveGroupSpeaker?.identityId || activeConversation.currentSpeakerParticipantId || '')
+    : '';
   const effectiveGroupPerspective = useMemo(
     () => resolveConversationPerspective(activeConversation, chatIdentities),
     [activeConversation, chatIdentities],
@@ -385,6 +437,12 @@ export function ChatPage() {
   }, [activeConversation, effectiveGroupPerspective, setConversationPerspective]);
 
   const inputRef = useRef<ChatInputHandle>(null);
+  useEffect(() => {
+    if (!conversationId || activeConversationId !== conversationId || !inputRef.current) return;
+    const draft = consumeTerminalChatDraft(conversationId);
+    if (draft) inputRef.current.insertText(draft);
+  }, [conversationId, activeConversationId]);
+  const attachmentTrigger = useRef<HTMLElement | null>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
   const generatingRef = useRef(false);
   const replyFnRef = useRef<() => void>(() => {});
@@ -406,6 +464,8 @@ export function ChatPage() {
   const [interactiveAttachment, setInteractiveAttachment] = useState<InteractiveAttachment | null>(null);
   const [aiState, setAiState] = useState<AIState>('idle');
   const [streamingText, setStreamingText] = useState('');
+  const [streamStartedAt, setStreamStartedAt] = useState<number | undefined>(undefined);
+  const abortRef = useRef<AbortController | null>(null);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024);
 
   // Chat call session status — drives composer suppression + header call-button state.
@@ -421,6 +481,9 @@ export function ChatPage() {
   const [groupProfileOpen, setGroupProfileOpen] = useState(false);
   const [speakerSheetOpen, setSpeakerSheetOpen] = useState(false);
   const [perspectiveSheetOpen, setPerspectiveSheetOpen] = useState(false);
+  const [quickTrayOpen, setQuickTrayOpen] = useState(false);
+  const characterDm = useOpenCharacterDm();
+  const [dmProfileId, setDmProfileId] = useState<string | null>(null);
   const [typingParticipantIds, setTypingParticipantIds] = useState<string[]>([]);
   const groupReplyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [archiveModalOpen, setArchiveModalOpen] = useState(false);
@@ -428,6 +491,14 @@ export function ChatPage() {
   const [partnerCreatorOpen, setPartnerCreatorOpen] = useState(false);
   const [partnerCreatorRole, setPartnerCreatorRole] = useState<'local' | 'ai' | null>(null);
   const [engineDrawerOpen, setEngineDrawerOpen] = useState(false);
+  const closeEngineDrawer = useCallback(() => setEngineDrawerOpen(false), []);
+  const hasEnabledProvider = providers.some(provider => provider.enabled);
+  const modelSettingsLabel = hasEnabledProvider ? '選擇模型' : '設定 Provider';
+  const openModelSettings = () => {
+    if (inputRef.current?.hasDraft() && !window.confirm('前往設定會清除未送出的草稿。要繼續嗎？')) return;
+    closeEngineDrawer();
+    navigate(hasEnabledProvider ? '/settings/chat/ai-connection' : '/settings/chat/ai-connection');
+  };
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const [modelPopoverRect, setModelPopoverRect] = useState<DOMRect | null>(null);
   const [contextTraces, setContextTraces] = useState<Record<string, ContextTracePayload>>({});
@@ -437,24 +508,9 @@ export function ChatPage() {
   const chatBgResolved = selectEffectiveChatBackground({ conversationId: activeConversationId, settings: chatBackgroundSettings });
 
   const [bgModalOpen, setBgModalOpen] = useState(false);
-  const [themeStudioOpen, setThemeStudioOpen] = useState(false);
   const chatTheme = useChatThemeStore((state) => state.currentTheme);
   const [replyTarget, setReplyTarget] = useState<Message | null>(null);
   const [actionMsgId, setActionMsgId] = useState<string | null>(null);
-  useEffect(() => {
-    const bridge = readStashChatThemeNavigationState(location.state);
-    if (!bridge) return;
-    setStashThemeBridge(bridge);
-    setThemeStudioOpen(true);
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.pathname, location.state, navigate]);
-  const closeThemeStudio = useCallback(() => {
-    setThemeStudioOpen(false);
-    if (!stashThemeBridge) return;
-    const stashContext = stashThemeBridge.stashContext;
-    setStashThemeBridge(null);
-    navigate('/stash', { state: { stashContext } });
-  }, [navigate, stashThemeBridge]);
   // Close the action popover when the message list scrolls (popover is fixed-positioned)
   const actionMsgIdRef = useRef(actionMsgId);
   actionMsgIdRef.current = actionMsgId;
@@ -500,6 +556,43 @@ export function ChatPage() {
   }, []);
 
   const hasAi = providerState.configured;
+  const engineModelStatus = !navigator.onLine ? '離線'
+    : !effectiveProvider?.enabled ? '未配置'
+      : !effectiveProvider.model.trim() ? '缺少模型'
+        : !hasAi ? (providerState.reason === 'missing-api-key' ? '缺少金鑰' : '未配置')
+          : effectiveProvider.connectionStatus === 'failed' ? '連線失敗'
+            : effectiveProvider.connectionStatus === 'connected' ? '已連線' : '已設定';
+  const storedEffort = useChatRuntimeStore(s => activeConversationId
+    ? s.states[activeConversationId]?.settings.reasoningEffort : undefined);
+  const reasoningEffort = isChatReasoningEffort(storedEffort) ? storedEffort : 'medium';
+  const reasoningProvider = effectiveProvider && supportsProviderChatReasoning(effectiveProvider)
+    ? effectiveProvider : null;
+  const [reasoningReadiness, setReasoningReadiness] = useState<{
+    provider: typeof effectiveProvider;
+    ready: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (!reasoningProvider) return;
+    let current = true;
+    void resolveProviderRuntimeReadiness(reasoningProvider).then(
+      state => { if (current) setReasoningReadiness({ provider: reasoningProvider, ready: state.configured }); },
+      () => { if (current) setReasoningReadiness({ provider: reasoningProvider, ready: false }); },
+    );
+    return () => { current = false; };
+  }, [reasoningProvider]);
+  const reasoningUnavailable = activeConversation?.kind === 'group' ? '此群聊不使用模型推理檔位'
+    : !navigator.onLine ? '目前離線'
+      : !hasAi || !effectiveProvider ? '尚未完成 Provider 設定'
+        : effectiveProvider.connectionStatus === 'failed' ? 'Provider 連線失敗'
+          : !reasoningProvider ? '此模型或端點不支援 Rune 推理檔位'
+            : reasoningReadiness?.provider !== reasoningProvider ? '正在確認 Provider 憑證'
+              : !reasoningReadiness.ready ? 'Provider 憑證尚未就緒'
+                : undefined;
+  const changeReasoningEffort = (value: ChatReasoningEffort) => {
+    if (activeConversationId && !reasoningUnavailable) {
+      useChatRuntimeStore.getState().updateSettings(activeConversationId, { reasoningEffort: value });
+    }
+  };
   const visionModeRef = useRef(false);
 
   // Detect mobile viewport
@@ -566,9 +659,19 @@ export function ChatPage() {
   }, [conversations, activeConversationId]);
 
   const handleNewChat = useCallback(() => {
-    const id = createConversation();
-    navigate(`/chat/${id}`);
-  }, [createConversation, navigate]);
+    shell?.goToNewChat() ?? navigate('/chat');
+  }, [navigate, shell]);
+
+  const ensureConversationForSend = useCallback(() => {
+    const chatProjectsNow = useAppStore.getState().chatProjects || [];
+    const result = createConversationOnFirstSend(conversationId, draftProjectId, {
+      createConversation: () => useAppStore.getState().createConversation(),
+      createConversationInProject: (projectId) => useAppStore.getState().createConversationInProject(projectId),
+      hasProject: (projectId) => chatProjectsNow.some((project) => project.id === projectId),
+    });
+    if (result.created) navigate(`/chat/${result.id}`, { replace: true, state: {} });
+    return result.id;
+  }, [conversationId, draftProjectId, navigate]);
 
   useEffect(() => {
     const migrated = migrateConversationCharacterRefs(useAppStore.getState().conversations);
@@ -623,7 +726,7 @@ export function ChatPage() {
     };
   }, []);
 
-  const isBusy = !activeConversationId || aiState === 'thinking' || aiState === 'streaming';
+  const isBusy = aiState === 'thinking' || aiState === 'streaming';
   const composerDisabled = isBusy;
 
   useEffect(() => {
@@ -674,13 +777,13 @@ export function ChatPage() {
     }));
   }, [aiState, thinkingStep]);
   useEffect(() => {
-    if (conversationId && !(stashThemeBridge && conversationId === 'theme-studio')) {
+    if (conversationId) {
       const state = useAppStore.getState();
       if (conversationId !== state.activeConversationId) {
         state.setActiveConversation(conversationId);
       }
     }
-  }, [conversationId, stashThemeBridge]);
+  }, [conversationId]);
 
   /* Auto-mark active conversation as read on mount/switch */
   useEffect(() => {
@@ -763,6 +866,25 @@ export function ChatPage() {
 
   const closeActionMenu = () => { setActionMsgId(null); setDeleteConfirmId(null); setDeletionMode(null); };
 
+
+  useEffect(() => {
+    const raw = location.hash;
+    if (!raw.startsWith('#msg-')) return undefined;
+    const id = raw.slice(1);
+    let frame = 0;
+    const tryScroll = () => {
+      const node = document.getElementById(id);
+      if (node) {
+        node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      frame += 1;
+      if (frame < 12) window.setTimeout(tryScroll, 50);
+    };
+    const timer = window.setTimeout(tryScroll, 40);
+    return () => window.clearTimeout(timer);
+  }, [location.hash, activeConversationId, activeConversation?.messages.length]);
+
   const handleMenuDelete = useCallback((msgId: string) => {
     setActionMsgId(null);
     setDeleteConfirmId(msgId);
@@ -778,11 +900,18 @@ export function ChatPage() {
     showToast('已撤回訊息');
   }, [revokeMessage, showToast]);
 
-  const handleAddToTodo = useCallback((text: string) => {
-    const today = new Date().toISOString().slice(0, 10);
-    addTodo({ title: text, date: today, priority: 'medium', category: 'other', repeat: 'none' });
-    showToast('已新增到待辦');
-  }, [addTodo, showToast]);
+  const handleAddToTodo = useCallback((messageId: string) => {
+    if (!activeConversationId) return;
+    const message = messages.find((item) => item.id === messageId);
+    if (message?.type !== 'text' || !message.content.trim()) return;
+    const existing = useQuestStore.getState().quests.find((quest) => quest.chatMessageRef?.conversationId === activeConversationId && quest.chatMessageRef.messageId === messageId);
+    try {
+      ensureChatMessageQuest(activeConversationId, messageId, message.content);
+      showToast(existing?.chatMessageDetached ? '已重新連結待辦' : existing ? '此訊息已加入待辦' : '已新增到待辦');
+    } catch {
+      showToast('待辦未能儲存，請檢查瀏覽器儲存空間後重試');
+    }
+  }, [activeConversationId, messages, ensureChatMessageQuest, showToast]);
 
   const handleDeleteMsg = () => {
     if (!deleteConfirmId || !deletionMode) return;
@@ -825,6 +954,7 @@ export function ChatPage() {
     const pendingTextMsgs = pendingMsgs.filter((m): m is import('@/types').TextMessage & { type: 'text' } => m.type === 'text');
     const combinedText = pendingTextMsgs.map((m) => m.content).join('\n');
     const lastPendingId = pendingMsgs[pendingMsgs.length - 1].id;
+    const requestConversationId = useAppStore.getState().activeConversationId;
 
     // Clear pending
     pendingUserIds.current.clear();
@@ -849,6 +979,9 @@ export function ChatPage() {
     }
     const totalThinkMs = 600;
     const startedAt = Date.now();
+    setStreamStartedAt(startedAt);
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
     const requestId = crypto.randomUUID();
     activeAgentRequestRef.current = requestId;
     emitAgentActivity({ type: 'request_started', requestId });
@@ -1034,10 +1167,19 @@ export function ChatPage() {
             trace[4].detail = `${providerName} · ${providerModel}${hasImages ? ' (Vision)' : ''}`;
             setPipelineTrace([...trace]);
 
+            const selectedEffort = requestConversationId
+              ? useChatRuntimeStore.getState().getSettings(requestConversationId).reasoningEffort
+              : undefined;
             const generator = streamWithMcpTools(
               chatMessages,
-              await resolveProviderRequestConfig(runtimeProvider, systemPrompt),
-              undefined,
+              await resolveProviderRequestConfig(
+                runtimeProvider,
+                systemPrompt,
+                hasImages || !requestConversationId || requestConversationId !== currentState.activeConversationId
+                  ? undefined
+                  : isChatReasoningEffort(selectedEffort) ? selectedEffort : 'medium',
+              ),
+              abortRef.current?.signal,
               {
                 onToolStart: (toolCall) => emitAgentActivity({
                   type: toolCall.function.name.includes('search') ? 'web_search_started' : 'tool_call_started',
@@ -1127,7 +1269,7 @@ export function ChatPage() {
             };
 
             const appendLunaMessages = () => {
-              const msgs = segments.map((content) => ({
+              const msgs = segments.map((content, index) => ({
                 id: crypto.randomUUID(),
                 sender: 'assistant' as const,
                 type: 'text' as const,
@@ -1137,6 +1279,7 @@ export function ChatPage() {
                 memoryContextUsed: retrieval.entries.length > 0,
                 memoryContextMode: retrieval.mode,
                 memoryContextCount: retrieval.entries.length,
+                thinking: index === 0 ? { status: 'done' as const, characterThought: '', runtimeSteps: [], startedAt, finishedAt } : undefined,
               }));
               appendAssistantMessages(msgs as TextMessage[]);
               // Store context trace for each segment
@@ -1166,6 +1309,7 @@ export function ChatPage() {
                 onTypingStart: (msg) => setTypingMessage(msg),
                 onTypingEnd: () => setTypingMessage(null),
                 onDeliver: (msg) => {
+                  const isFirst = queued[0]?.id === msg.id;
                   appendAssistantMessage({
                     id: msg.id,
                     sender: 'assistant' as const,
@@ -1176,6 +1320,7 @@ export function ChatPage() {
                     memoryContextUsed: !!msg.metadata?.memoryContextUsed,
                     memoryContextMode: msg.metadata?.memoryContextMode as 'keyword' | 'trigger' | 'skip' | undefined,
                     memoryContextCount: msg.metadata?.memoryContextCount as number | undefined,
+                    thinking: isFirst ? { status: 'done', characterThought: '', runtimeSteps: [], startedAt, finishedAt } : undefined,
                   } as TextMessage);
                   // Store context trace
                   setContextTraces((prev) => ({ ...prev, [msg.id]: replyTrace }));
@@ -1204,6 +1349,21 @@ export function ChatPage() {
               completePostReplyPresentation(finalMessageId, segments.join(' '), lastUserMsg.current || '');
             }
           } catch (error) {
+            const aborted = abortRef.current?.signal.aborted || (error instanceof DOMException && error.name === 'AbortError');
+            if (aborted) {
+              if (fullContent.trim()) {
+                appendAssistantMessage({
+                  id: crypto.randomUUID(), sender: 'assistant', type: 'text', content: fullContent,
+                  time: new Date().toISOString(), status: 'sent',
+                  thinking: { status: 'done', characterThought: '', runtimeSteps: [], startedAt, finishedAt: Date.now() },
+                } as TextMessage);
+              }
+              setAiState('idle');
+              setGenerating(false);
+              emitAgentActivity({ type: 'request_aborted', requestId });
+              activeAgentRequestRef.current = null;
+              return;
+            }
             /* Update pipeline trace on error */
             trace[4].status = trace[4].status === 'running' ? 'done' : trace[4].status;
             trace[5].status = 'done';
@@ -1234,8 +1394,10 @@ export function ChatPage() {
             showToast(message);
             setTimeout(() => setAiState('idle'), 1800);
           } finally {
+            abortRef.current = null;
             setStreamingText('');
             setThinkingStep(0);
+            if (!generatingRef.current) setStreamStartedAt(undefined);
             if (!queueEngineRef.current?.isRunning) {
               setGenerating(false);
             }
@@ -1246,10 +1408,53 @@ export function ChatPage() {
       }
 
     }, totalThinkMs);
-  }, [addUsagePoints, updateSettings, transitionMessageState, activeProvider, hasAi, addRuntimeLog, aiConfig.memoryContextEnabled, aiConfig.systemPrompt, showToast, appendAssistantMessage, appendAssistantMessages, continuousMessages, setGenerating, completePostReplyPresentation]);
+  }, [addUsagePoints, updateSettings, transitionMessageState, activeProvider, effectiveProvider, hasAi, addRuntimeLog, aiConfig.memoryContextEnabled, aiConfig.systemPrompt, showToast, appendAssistantMessage, appendAssistantMessages, continuousMessages, setGenerating, completePostReplyPresentation]);
 
   // Sync ref
   useEffect(() => { replyFnRef.current = triggerLunaReply; }, [triggerLunaReply]);
+
+  const handleStopGeneration = useCallback(() => {
+    abortRef.current?.abort();
+    queueEngineRef.current?.clear();
+    queueEngineRef.current = null;
+    setTypingMessage(null);
+    setStreamingText('');
+    setGenerating(false);
+    setAiState('idle');
+    setStreamStartedAt(undefined);
+  }, [setGenerating]);
+
+  const handleSelectModel = useCallback((id: string) => {
+    const provider = providers.find((item) => item.id === id);
+    if (!provider) return;
+    const conversationPlan = planConversationModelSelection({
+      conversationId: activeConversationId,
+      providerId: provider.id,
+    });
+    if (conversationPlan) setConversationProvider(conversationPlan.conversationId, conversationPlan.providerId);
+    setDefaultProvider(id);
+    setAiRole('chat', { providerId: provider.id, model: provider.model });
+  }, [activeConversationId, providers, setAiRole, setConversationProvider, setDefaultProvider]);
+
+  const handleRegenerate = useCallback((messageId: string) => {
+    if (activeConversation?.kind === 'group') return;
+    const plan = planAssistantRegenerate(useAppStore.getState().getActiveMessages(), messageId);
+    if (!plan) return;
+    abortRef.current?.abort();
+    queueEngineRef.current?.clear();
+    queueEngineRef.current = null;
+    setTypingMessage(null);
+    setStreamingText('');
+    setGenerating(false);
+    setAiState('idle');
+    lastRepliedId.current = null;
+    plan.removeIds.forEach((id) => deleteMessage(id));
+    lastUserMsg.current = plan.userText;
+    pendingUserIds.current.add(plan.userMessageId);
+    setPendingCount(pendingUserIds.current.size);
+    window.setTimeout(() => replyFnRef.current(), 0);
+  }, [activeConversation?.kind, deleteMessage, setGenerating]);
+
 
   // ── Idle / continuous message timer: reset on each send, trigger after delay ──
   const resetIdleTimer = useCallback(() => {
@@ -1265,6 +1470,8 @@ export function ChatPage() {
   const addLedgerEntry = useAppStore((s) => s.addLedgerEntry);
 
   const handleSend = useCallback((text: string) => {
+    if (!useUsageStore.getState().allowsBoundaryAction('new-work')) return false;
+    ensureConversationForSend();
     // Local, privacy-bounded hook: only explicit outgoing wording is inspected.
     useToiletRiskStore.getState().inferFromText(text);
     if (activeConversation?.kind === 'group') {
@@ -1288,8 +1495,11 @@ export function ChatPage() {
       setAttachDataOpen(false);
       setMessageDeliveryStatus(sentId, 'sent', [speaker.id]);
 
+      // Roleplay theater: never auto-insert local canned replies in group chats.
+      // The selector, templates, and timer path below are kept; this flag is the only behavior change.
+      const GROUP_LOCAL_AUTO_REPLY_ENABLED = false;
       const policy = activeConversation.replyPolicy || 'mention';
-      const responders = selectGroupResponders({
+      const responders = GROUP_LOCAL_AUTO_REPLY_ENABLED ? selectGroupResponders({
         conversation: activeConversation,
         identities: chatIdentities,
         participants,
@@ -1298,7 +1508,7 @@ export function ChatPage() {
         policy,
         messageCount: activeConversation.messages.length,
         presenceByParticipantId: Object.fromEntries(participants.map((participant) => [participant.id, usePresenceStore.getState().getPresence(participant.id).visiblePresenceStatus])),
-      });
+      }) : [];
       if (responders.length === 0) {
         setMessageDeliveryStatus(sentId, 'delivered', participants.map((participant) => participant.id));
         return;
@@ -1345,8 +1555,8 @@ export function ChatPage() {
       : '';
     const finalText = gachaText + text;
 
-    if (interactiveAttachment) sendStructuredText(finalText, { interactive: interactiveAttachment }, replyToData);
-    else sendText(finalText, replyToData);
+    if (interactiveAttachment) sendStructuredText(finalText, { interactive: interactiveAttachment }, replyToData, text);
+    else sendText(finalText, replyToData, text);
     lastUserMsg.current = text;
     setReferences([]);
     setGachaContexts([]);
@@ -1402,7 +1612,7 @@ export function ChatPage() {
     } else {
       resetIdleTimer();
     }
-  }, [activeConversation, activeConversationId, chatIdentities, sendGroupText, setMessageDeliveryStatus, sendText, sendStructuredText, replyTarget, resetIdleTimer, continuousMessages, references, setGenerating, appendAssistantMessage, interactiveAttachment, hasAi, activeProvider, showToast, gachaContexts, markParticipantRead]);
+  }, [activeConversation, activeConversationId, chatIdentities, sendGroupText, setMessageDeliveryStatus, sendText, sendStructuredText, replyTarget, resetIdleTimer, continuousMessages, references, setGenerating, appendAssistantMessage, interactiveAttachment, hasAi, activeProvider, showToast, gachaContexts, markParticipantRead, ensureConversationForSend]);
 
   const handleExpenseConfirm = useCallback((cardId: string, expense: ParsedExpense) => {
     addLedgerEntry({
@@ -1502,11 +1712,15 @@ export function ChatPage() {
     setAttachmentInitialTab(undefined);
     setGachaReplaceIndex(null);
     requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>('[data-testid="composer-utility-trigger"]')?.focus();
+      const trigger = attachmentTrigger.current;
+      attachmentTrigger.current = null;
+      if (trigger?.isConnected) trigger.focus();
+      else document.querySelector<HTMLElement>('[data-composer-tool="image"]')?.focus();
     });
   }, []);
 
   const handleImagePick = async (file: File) => {
+    ensureConversationForSend();
     try {
       const assetId = await saveAsset(file, file.type || 'image/png');
       sendImage(assetId, file.type || 'image/png', {
@@ -1526,6 +1740,7 @@ export function ChatPage() {
   };
 
   const handleVoiceSend = useCallback(async (voice: RecordedVoice) => {
+    ensureConversationForSend();
     if (!canSendVoiceDuration(voice.durationMs)) {
       showToast('錄音時間太短，至少需要 0.6 秒。');
       return;
@@ -1537,23 +1752,25 @@ export function ChatPage() {
     } catch {
       showToast('語音儲存失敗，請再試一次。');
     }
-  }, [sendVoice, showToast, resetIdleTimer]);
+  }, [sendVoice, showToast, resetIdleTimer, ensureConversationForSend]);
 
   const handleScriptedVoice = useCallback((payload: VoiceMessagePayload) => {
+    ensureConversationForSend();
     const messageId = sendVoice(payload);
     if (payload.source === 'tts') {
       void runTtsPipeline({ id: messageId, textSnapshot: payload.textSnapshot, voiceSnapshot: payload.voiceSnapshot });
     }
     resetIdleTimer();
-  }, [sendVoice, resetIdleTimer]);
+  }, [sendVoice, resetIdleTimer, ensureConversationForSend]);
 
   const handleStartCall = useCallback((kind: 'voice' | 'video') => {
-    if (!activeConversationId) {
+    const callConversationId = ensureConversationForSend() || activeConversationId;
+    if (!callConversationId) {
       showToast('請先選擇一個對話。');
       return;
     }
     const callId = useChatCallStore.getState().initiateOutgoingCall({
-      conversationId: activeConversationId,
+      conversationId: callConversationId,
       mode: kind,
     });
     if (!callId) {
@@ -1561,7 +1778,7 @@ export function ChatPage() {
       return;
     }
     // The ChatCallHost will render the active call view inline
-  }, [activeConversationId, showToast]);
+  }, [activeConversationId, showToast, ensureConversationForSend]);
 
   const handleSendQuickReply = useCallback((text: string) => {
     if (!activeConversationId) return;
@@ -1587,7 +1804,7 @@ export function ChatPage() {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       });
-      sendText(`五子棋回合開始 |game:gomoku:${gameUuid}|`, undefined);
+      sendText(`五子棋回合開始 |game:gomoku:${gameUuid}|`, undefined, '');
     }
   }, [activeConversationId, sendText]);
 
@@ -1600,12 +1817,34 @@ export function ChatPage() {
       <ChatEmotionEntry />
 
       <ChatWorkspace
-        collapsed
-        drawerOpen={false}
-        onCloseDrawer={() => {}}
-        sidebar={null}
+        collapsed={shell?.collapsed ?? false}
+        drawerOpen={shell?.drawerOpen ?? false}
+        onCloseDrawer={shell?.closeDrawer ?? (() => {})}
+        sidebar={shell ? <ChatHistorySidebar /> : null}
+        rail={activeConversation?.kind === 'group' ? (
+          <GroupSpeakerRail
+            conversation={activeConversation}
+            membersOpen={quickTrayOpen}
+            onToggleMembers={() => setQuickTrayOpen((open) => !open)}
+            onOpenGroupProfile={() => { setQuickTrayOpen(false); setGroupProfileOpen(true); }}
+            onOpenPerspective={() => { setQuickTrayOpen(false); setPerspectiveSheetOpen(true); }}
+            onOpenDmList={() => { setQuickTrayOpen(false); characterDm.openList(); }}
+            onStartDm={(targetId) => {
+              setQuickTrayOpen(false);
+              characterDm.startDm({
+                parentGroupId: activeConversation.id,
+                parentGroupTitle: activeConversation.customTitle || activeConversation.title,
+                targetId,
+                speakerId: characterDmViewerId,
+              });
+            }}
+            dmCount={characterDmViewerId ? listThreadsForViewer(getCharacterDmSnapshot(), activeConversation.id, characterDmViewerId).length : 0}
+          />
+        ) : undefined}
         header={(
           <ChatWorkspaceHeader
+            trayOpen={quickTrayOpen}
+            onTrayOpenChange={setQuickTrayOpen}
             title={hasConversation ? activeConversationTitle : '聊天'}
             providerLabel={modelTag ? `${modelTag}${modelSource === 'character' ? ' · 角色模型' : ''}` : null}
             modelStatus={!navigator.onLine ? 'offline' : !hasAi || !effectiveProvider ? 'unconfigured' : effectiveProvider.connectionStatus === 'failed' ? 'error' : 'ready'}
@@ -1613,9 +1852,12 @@ export function ChatPage() {
             statusText={companionStateSnap.statusText}
             isArchived={activeConversationArchived}
             onUnarchive={() => { if (activeConversationId) archiveConversation(activeConversationId); }}
-            drawerOpen={false}
-            sidebarCollapsed
-            onToggleSidebar={() => navigate('/chat')}
+            drawerOpen={shell?.drawerOpen ?? false}
+            sidebarCollapsed={shell?.collapsed ?? false}
+            onToggleSidebar={() => {
+              if (shell?.isMobile) shell.toggleDrawer();
+              else shell?.toggleCollapsed();
+            }}
             onNewChat={handleNewChat}
             onModel={(e: React.MouseEvent) => {
               const pill = (e.currentTarget as HTMLElement);
@@ -1624,23 +1866,34 @@ export function ChatPage() {
             }}
             onGameInvite={() => handleSendGameInvite('gomoku')}
             onBackground={() => setBgModalOpen(true)}
-            onTheme={() => setThemeStudioOpen(true)}
             onArchive={() => { if (activeConversationId) archiveConversation(activeConversationId); }}
             onExport={handleExportConversation}
             onClear={handleClearConversation}
             onStartCharacterChat={handleStartCharacterChat}
+            onOpenCharacterDetail={() => setActionMsgId(null)}
             showHeaderNewChat={true}
             isGroup={activeConversation?.kind === 'group'}
             memberCount={effectiveGroupParticipants.length || undefined}
             conversation={activeConversation}
+            onStartDm={activeConversation?.kind === 'group' ? (targetId) => {
+              setQuickTrayOpen(false);
+              characterDm.startDm({
+                parentGroupId: activeConversation.id,
+                parentGroupTitle: activeConversation.customTitle || activeConversation.title,
+                targetId,
+                speakerId: characterDmViewerId,
+              });
+            } : undefined}
+            onOpenDmList={activeConversation?.kind === 'group' ? () => { setQuickTrayOpen(false); characterDm.openList(); } : undefined}
+            dmCount={activeConversation?.kind === 'group' && characterDmViewerId ? listThreadsForViewer(getCharacterDmSnapshot(), activeConversation.id, characterDmViewerId).length : 0}
             onMore={activeConversation?.kind === 'group' ? () => setGroupProfileOpen(true) : undefined}
             onPerspective={activeConversation?.kind === 'group' ? () => setPerspectiveSheetOpen(true) : undefined}
             perspectiveLabel={activeConversation?.kind === 'group' && effectiveGroupPerspective && !effectiveGroupPerspective.isSelf ? effectiveGroupPerspective.displayName : undefined}
           />
         )}
-        composer={hasConversation ? (
+        composer={(
           <div
-            className={`chat-composer-shell${callActive ? ' is-suppressed' : ''}`}
+            className={`chat-composer-shell${callActive ? ' is-suppressed' : ''}${activeConversation?.kind === 'group' ? ' is-group-theater' : ''}`}
             data-pet-safe-region="interactive"
             data-composer-exclusion-zone="true"
           >
@@ -1676,9 +1929,6 @@ export function ChatPage() {
                 <button type="button" onClick={() => setInteractiveAttachment(null)} aria-label="移除互動內容">×</button>
               </div>
             )}
-            {!hasConversation && (
-              <div className="chat-composer-notice" role="status">選擇夥伴後即可開始聊天。</div>
-            )}
             <div className="chat-composer-main">
               {activeConversation?.kind === 'group' && (() => {
                 const speaker = effectiveGroupSpeaker;
@@ -1703,7 +1953,8 @@ export function ChatPage() {
               <ChatInput
                 ref={inputRef}
                 onSend={handleSend}
-                onAttach={(target) => {
+                onAttach={(target, trigger) => {
+                  attachmentTrigger.current = trigger;
                   setAttachmentInitialTab(target);
                   setAttachDataOpen(true);
                 }}
@@ -1714,8 +1965,20 @@ export function ChatPage() {
                 onScriptedVoice={handleScriptedVoice}
                 onStartCall={handleStartCall}
                 aiState={aiState}
-                hasConversation={Boolean(activeConversationId)}
+                hasConversation={true}
                 agentAvailable={Boolean(hasAi && effectiveProvider && navigator.onLine)}
+                modelLabel={effectiveProvider?.model?.trim() || undefined}
+                reasoningEffort={reasoningEffort}
+                reasoningUnavailable={reasoningUnavailable}
+                onReasoningChange={changeReasoningEffort}
+                onOpenEngine={() => setEngineDrawerOpen(true)}
+                modelSettingsLabel={modelSettingsLabel}
+                onOpenModelSettings={openModelSettings}
+                onStop={handleStopGeneration}
+                models={pickerModels}
+                selectedModelId={effectiveProvider?.id}
+                onSelectModel={handleSelectModel}
+                modelUnconfigured={!hasAi || !effectiveProvider}
                 replyName={replyTarget ? resolvePerspectiveReplyLabel(replyTarget, effectiveGroupPerspective?.identityId, replyTarget.sender === 'me' ? '自己' : 'Luna') : undefined}
                 placeholder={activeConversation?.kind === 'group' ? '在群聊中說點什麼…' : undefined}
                 onNarrate={activeConversation?.kind === 'group' ? (text: string) => {
@@ -1728,7 +1991,7 @@ export function ChatPage() {
               />
             </div>
           </div>
-        ) : null}
+        )}
         background={<ChatBackgroundLayer config={chatBgResolved} />}
       >
       <MessageList
@@ -1752,17 +2015,11 @@ export function ChatPage() {
         typingParticipantIds={typingParticipantIds}
         postReplySnapshot={postReplySnapshot}
         onDismissPostReplySnapshot={dismissPostReplySnapshot}
-        emptyTitle={hasConversation ? "今天想聊什麼？" : "還沒有連接對話夥伴"}
-        emptyHint={hasConversation ? "寫下問題、想法，或讓我幫你整理一段混亂。" : "選擇一個角色，或建立新的聊天夥伴後，Rune 就能開始陪你聊天。"}
-        emptyActions={!hasConversation ? (
-          <ChatWorkspaceEmptyActions
-            onPickPartner={() => setPartnerPickerOpen(true)}
-            onCreatePartner={() => {
-              setPartnerCreatorRole('local');
-              setPartnerCreatorOpen(true);
-            }}
-          />
-        ) : undefined}
+        onRegenerate={handleRegenerate}
+        onDeleteMessage={handleMenuDelete}
+        streamStartedAt={streamStartedAt}
+        emptyTitle="今天想聊什麼？"
+        emptyHint="寫下問題、想法，或讓我幫你整理一段混亂。"
       />
       {/* Chat Call Host */}
       {activeConversationId && (
@@ -1782,6 +2039,41 @@ export function ChatPage() {
         <SpeakerSheet conversation={activeConversation} open={speakerSheetOpen} onClose={() => setSpeakerSheetOpen(false)} />
         <PerspectiveSheet conversation={activeConversation} open={perspectiveSheetOpen} onClose={() => setPerspectiveSheetOpen(false)} />
         <GroupProfileDrawer conversation={activeConversation} open={groupProfileOpen} onClose={() => setGroupProfileOpen(false)} />
+      <CharacterDmHost
+        group={activeConversation?.kind === 'group' ? activeConversation : undefined}
+        groups={conversations.map((item) => ({ id: item.id, title: item.title, customTitle: item.customTitle, deletedAt: item.deletedAt }))}
+        members={effectiveGroupParticipants}
+        viewerId={characterDmViewerId}
+        listOpen={characterDm.listOpen}
+        threadId={characterDm.threadId}
+        partnerPick={characterDm.partnerPick}
+        onCloseList={characterDm.closeList}
+        onOpenThread={characterDm.openThread}
+        onStartDm={(targetId) => {
+          if (!activeConversation || activeConversation.kind !== 'group' || !characterDmViewerId) return;
+          characterDm.startDmFromList({
+            parentGroupId: activeConversation.id,
+            parentGroupTitle: activeConversation.customTitle || activeConversation.title,
+            targetId,
+            speakerId: characterDmViewerId,
+          });
+        }}
+        onCloseThread={characterDm.closeThread}
+        onClosePick={characterDm.closePick}
+        onPickSpeaker={(speakerId) => {
+          if (!characterDm.partnerPick || !activeConversation || activeConversation.kind !== 'group') return;
+          characterDm.startDm({
+            parentGroupId: activeConversation.id,
+            parentGroupTitle: activeConversation.customTitle || activeConversation.title,
+            targetId: characterDm.partnerPick,
+            speakerId,
+          });
+        }}
+        onViewProfile={(identityId) => setDmProfileId(identityId)}
+      />
+      {dmProfileId && activeConversation?.kind === 'group' && (
+        <GroupMemberProfile conversation={activeConversation} identityId={dmProfileId} onClose={() => setDmProfileId(null)} />
+      )}
       </>}
       {archivedMessages.length > 0 && (
         <div className="archived-trigger-row">
@@ -2048,14 +2340,21 @@ export function ChatPage() {
       <ChatEngineDrawer
         open={engineDrawerOpen}
         conversationId={activeConversationId}
-        onClose={() => setEngineDrawerOpen(false)}
+        reasoningEffort={reasoningEffort}
+        reasoningUnavailable={reasoningUnavailable}
+        onReasoningChange={changeReasoningEffort}
+        provider={effectiveProvider}
+        modelStatus={engineModelStatus}
+        modelSourceLabel={modelSource === 'conversation' ? '此對話' : modelSource === 'character' ? '角色模型' : aiRoles?.chat?.model && aiRoles.chat.providerId === effectiveProvider?.id ? '聊天角色設定' : undefined}
+        modelSettingsLabel={modelSettingsLabel}
+        onOpenModelSettings={openModelSettings}
+        onClose={closeEngineDrawer}
       />
       <ChatBackgroundModal
         open={bgModalOpen}
         onClose={() => setBgModalOpen(false)}
         conversationId={activeConversationId}
       />
-      <ChatThemeStudio open={themeStudioOpen} onClose={closeThemeStudio} seed={stashThemeBridge?.chatThemeDraftSeed} openPaletteMapping={stashThemeBridge?.openPaletteMapping} />
     </section>
   );
 }

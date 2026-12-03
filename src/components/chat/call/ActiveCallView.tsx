@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useAppStore, selectPartnerDisplayName, selectPartnerAvatar } from '@/store/useAppStore';
-import { AvatarAssetImage, IdentityAvatar } from '@/components/chat/ConversationAvatars';
+import { useAppStore, selectPartnerDisplayName } from '@/store/useAppStore';
 import { AvatarImage } from '@/components/ui/AvatarImage';
 import { useChatCallStore } from '@/store/useChatCallStore';
 import type { ChatCallSession, CallAppearance, PipCorner } from '@/types/call';
@@ -43,8 +42,6 @@ export function formatCallDuration(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const AVATAR_PX = 76;
-
 const PIP_CORNERS: Record<PipCorner, { top: string; left: string; right: string; bottom: string }> = {
   'left-top':    { top: '16px', left: '16px', right: 'auto', bottom: 'auto' },
   'right-top':   { top: '16px', left: 'auto', right: '16px', bottom: 'auto' },
@@ -71,7 +68,6 @@ export function ActiveCallView({
   const partner = useAppStore((s) => s.partner);
   const profile = useAppStore((s) => s.profile);
   const partnerName = selectPartnerDisplayName(partner);
-  const partnerAvatar = selectPartnerAvatar(partner);
   const userName = profile.displayName?.trim() || '使用者';
   const bgUrl = useAssetBlobUrl(appearance.backgroundAssetId ?? '');
   const hasBackground = !!appearance.backgroundAssetId && !!bgUrl;
@@ -350,17 +346,6 @@ export function ActiveCallView({
               ) : (
                 <div className="cc-active-video-fallback">
                   <div className="cc-active-video-fallback-bg" />
-                  <div className="cc-active-video-fallback-avatar">
-                    {partnerAvatar?.key ? (
-                      <AvatarAssetImage
-                        assetId={partnerAvatar.key}
-                        alt={partnerName}
-                        fallback={<IdentityAvatar identityId="lunaris" size={AVATAR_PX} label={partnerName} />}
-                      />
-                    ) : (
-                      <IdentityAvatar identityId="lunaris" size={AVATAR_PX} label={partnerName} />
-                    )}
-                  </div>
                   <div className="cc-active-video-fallback-name">{partnerName}</div>
                   <div className="cc-active-video-fallback-hint">尚未設定視訊畫面</div>
                   <button
@@ -412,6 +397,7 @@ export function ActiveCallView({
                       color={profile.avatarColor || 'user'}
                       size={60}
                       label={userName}
+                      frameFor="user"
                     />
                   </div>
                 )}
@@ -441,43 +427,6 @@ export function ActiveCallView({
            ═══════════════════════════════════════════ */
         <>
           <div className="cc-active-stage">
-            {/* Participants */}
-            <div className="cc-active-participants" data-testid="call-participants">
-              <div className="cc-active-pair">
-                <div
-                  className={`cc-active-avatar${voiceState === 'speaking' ? ' is-speaking' : ''}`}
-                  data-testid="call-avatar-lunaris"
-                >
-                  {partnerAvatar?.key ? (
-                    <AvatarAssetImage
-                      assetId={partnerAvatar.key}
-                      alt={partnerName}
-                      fallback={<IdentityAvatar identityId="lunaris" size={AVATAR_PX} label={partnerName} />}
-                    />
-                  ) : (
-                    <IdentityAvatar identityId="lunaris" size={AVATAR_PX} label={partnerName} />
-                  )}
-                </div>
-                <div
-                  className={`cc-active-avatar${micStreaming ? ' is-speaking' : ''}`}
-                  data-testid="call-avatar-user"
-                >
-                  <AvatarImage
-                    avatarConfig={profile.avatarImage}
-                    fallbackInitial={userName.charAt(0)}
-                    initial={userName.charAt(0)}
-                    color={profile.avatarColor || 'user'}
-                    size={AVATAR_PX}
-                    label={userName}
-                  />
-                </div>
-              </div>
-              <div className="cc-active-names">
-                <span className={voiceState === 'speaking' ? 'is-active' : undefined}>{partnerName}</span>
-                <span className={micStreaming ? 'is-active' : undefined}>{userName}</span>
-              </div>
-            </div>
-
             {/* Waveform */}
             <div className="cc-active-wave">
               <canvas ref={canvasRef} className="cc-active-waveform" aria-hidden="true" />

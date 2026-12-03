@@ -1,12 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AvatarAssetImage } from './ConversationAvatars';
 import { BUILTIN_LUNARIS, useCharacterStore } from '@/store/useCharacterStore';
 import { CharacterStudio } from './CharacterStudio/CharacterStudio';
 import type { CharacterProfile } from '@/types';
 import './CharacterLibrary.css';
+import { useCharacterFrame } from './useCharacterFrame';
 
 export function CharacterLibrary({ open, onClose, onStartChat }: { open: boolean; onClose: () => void; onStartChat: (characterId: string) => void }) {
+  const frame = useCharacterFrame();
+  const dialogRef = useRef<HTMLElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const characters = useCharacterStore((state) => state.characters);
   const folders = useCharacterStore((state) => state.folders);
   const updateCharacter = useCharacterStore((state) => state.updateCharacter);
@@ -16,11 +22,38 @@ export function CharacterLibrary({ open, onClose, onStartChat }: { open: boolean
   const [query, setQuery] = useState(''); const [folderId, setFolderId] = useState('all'); const [tag, setTag] = useState('all'); const [editing, setEditing] = useState<CharacterProfile | null | 'new'>(null);
   const tags = useMemo(() => [...new Set(characters.flatMap((item) => item.tags))], [characters]);
   const visible = characters.filter((item) => !item.isArchived && (folderId === 'all' || item.folderId === folderId) && (tag === 'all' || item.tags.includes(tag)) && `${item.name} ${item.subtitle} ${item.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
+  useEffect(() => {
+    if (!open) return;
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>('header button')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('.cs-shell')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeRef.current();
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const controls = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled])'));
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      const target = returnFocusRef.current;
+      if (target?.isConnected && target !== document.body) target.focus();
+      else document.querySelector<HTMLElement>('.cw-conversation-avatar-button')?.focus();
+    };
+  }, [open]);
   if (!open) return null;
   return createPortal(
     <>
-      <div className="character-library-backdrop">
-        <section className="character-library" role="dialog" aria-modal="true" aria-label="角色庫">
+      <div className="character-library-backdrop" style={{ left: frame.left, width: Math.max(0, frame.right - frame.left), top: frame.top, height: Math.max(0, frame.bottom - frame.top) }}>
+        <section ref={dialogRef} className="character-library" role="dialog" aria-modal={!editing} aria-label="角色庫" aria-hidden={Boolean(editing)} inert={Boolean(editing)}>
           <header>
             <div><p>CHARACTER LIBRARY</p><h1>角色庫</h1></div>
             <button type="button" onClick={onClose} aria-label="關閉角色庫">×</button>

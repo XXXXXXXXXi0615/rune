@@ -2,14 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AvatarAssetImage, ConversationAvatar, IdentityAvatar } from '@/components/chat/ConversationAvatars';
+import { FramedAvatar } from '@/components/ui/FramedAvatar';
 import { CharacterLibrary } from '@/components/chat/CharacterLibrary';
+import { useCharacterFrame } from '@/components/chat/useCharacterFrame';
 import { GroupQuickTray, type TrayParticipant } from '@/components/chat/GroupQuickTray';
 import { BUILTIN_LUNARIS_ID, useCharacterStore } from '@/store/useCharacterStore';
 import { useAppStore, selectPartnerDisplayName } from '@/store/useAppStore';
 import { usePresenceStore } from '@/store/usePresenceStore';
-import { groupAiModeFromLegacy } from '@/features/groupChat/participants';
 import { resolveGroupStatus, resolveParticipantPresence } from '@/utils/messageIdentity';
-import type { ChatParticipant, GroupAiParticipationMode, GroupParticipant } from '@/types';
+import type { ChatParticipant, GroupParticipant } from '@/types';
 import { resolveCharacterDisplayName } from '@/features/characters/legacyCharacterBranding';
 import { resolveDirectChatCounterpartTitle } from '@/features/chat/headerIdentity';
 import type { Conversation } from '@/types';
@@ -24,6 +25,7 @@ interface ChatWorkspaceProps {
   children: ReactNode;
   composer: ReactNode;
   background?: ReactNode;
+  rail?: ReactNode;
   collapsed: boolean;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
@@ -44,6 +46,8 @@ interface ChatWorkspaceHeaderProps {
   onModel: (e: React.MouseEvent) => void;
   onMore?: () => void;
   onPerspective?: () => void;
+  trayOpen?: boolean;
+  onTrayOpenChange?: (open: boolean) => void;
   perspectiveLabel?: string;
   onBackground?: () => void;
   onTheme?: () => void;
@@ -56,6 +60,10 @@ interface ChatWorkspaceHeaderProps {
   memberCount?: number;
   conversation?: Conversation;
   onStartCharacterChat?: (characterId: string) => void;
+  onOpenCharacterDetail?: () => void;
+  onStartDm?: (targetId: string) => void;
+  onOpenDmList?: () => void;
+  dmCount?: number;
 }
 
 interface ChatWorkspaceEmptyActionsProps {
@@ -81,14 +89,41 @@ function Icon({ name }: { name: 'menu' | 'plus' | 'search' | 'memory' | 'book' |
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}><path d="m12 3 1.7 5.2L19 10l-5.3 1.8L12 17l-1.7-5.2L5 10l5.3-1.8z" /><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>;
 }
 
-export function ChatWorkspace({ sidebar, header, children, composer, background, collapsed, drawerOpen, onCloseDrawer }: ChatWorkspaceProps) {
+export function ChatWorkspace({ sidebar, header, children, composer, background, rail, collapsed, drawerOpen, onCloseDrawer }: ChatWorkspaceProps) {
   useEffect(() => {
     if (!drawerOpen) return undefined;
+    const root = document.querySelector('.chat-workspace.is-drawer-open .cw-sidebar') as HTMLElement | null;
+    const focusables = () => {
+      if (!root) return [];
+      return Array.from(root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter((el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true');
+    };
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = requestAnimationFrame(() => focusables()[0]?.focus());
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCloseDrawer();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseDrawer();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = focusables();
+      if (!nodes.length) return;
+      const index = nodes.indexOf(document.activeElement as HTMLElement);
+      if (event.shiftKey && index <= 0) {
+        event.preventDefault();
+        nodes[nodes.length - 1]?.focus();
+      } else if (!event.shiftKey && (index === nodes.length - 1 || index === -1)) {
+        event.preventDefault();
+        nodes[0]?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+      requestAnimationFrame(() => previous?.focus({ preventScroll: true }));
+    };
   }, [drawerOpen, onCloseDrawer]);
 
   return (
@@ -97,8 +132,9 @@ export function ChatWorkspace({ sidebar, header, children, composer, background,
       {sidebar}
       <main className="cw-main" aria-label="聊天工作區">
         {header}
-        <div className="cw-message-canvas">
+        <div className={`cw-message-canvas${rail ? ' has-group-rail' : ''}`}>
           {background}
+          {rail}
           <div className="cw-message-content">{children}</div>
         </div>
         {composer}
@@ -107,14 +143,7 @@ export function ChatWorkspace({ sidebar, header, children, composer, background,
   );
 }
 
-/** Presentation labels for the conversation-level AI response mode. */
-const GROUP_AI_MODE_LABELS: Record<GroupAiParticipationMode, string> = {
-  automatic: '自動回應',
-  'mention-only': '僅在被提及時回應',
-  off: '關閉',
-};
-
-const QUICK_TRAY_MAX_HEIGHT = 320;
+const QUICK_TRAY_MAX_HEIGHT = 400;
 
 /**
  * Single participant-preview derivation for the group header: normalised tiles
@@ -153,6 +182,8 @@ export function ChatWorkspaceHeader({
   onModel,
   onMore,
   onPerspective,
+  trayOpen,
+  onTrayOpenChange,
   perspectiveLabel,
   onBackground,
   onTheme,
@@ -165,7 +196,14 @@ export function ChatWorkspaceHeader({
   memberCount,
   conversation,
   onStartCharacterChat = () => {},
+  onOpenCharacterDetail,
+  onStartDm,
+  onOpenDmList,
+  dmCount,
 }: ChatWorkspaceHeaderProps) {
+  const characterTriggerRef = useRef<HTMLButtonElement>(null);
+  const characterCardRef = useRef<HTMLElement>(null);
+  const [characterAnchor, setCharacterAnchor] = useState({ left: 0, bottom: 0 });
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const presences = usePresenceStore((state) => state.presences);
@@ -174,10 +212,49 @@ export function ChatWorkspaceHeader({
   const [statusClock, setStatusClock] = useState(() => Date.now());
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [quickTrayOpen, setQuickTrayOpen] = useState(false);
+  const [internalTrayOpen, setInternalTrayOpen] = useState(false);
+  const quickTrayOpen = onTrayOpenChange ? (trayOpen ?? false) : internalTrayOpen;
+  const setQuickTrayOpen = (next: boolean | ((open: boolean) => boolean)) => {
+    const value = typeof next === 'function' ? next(quickTrayOpen) : next;
+    if (onTrayOpenChange) onTrayOpenChange(value);
+    else setInternalTrayOpen(value);
+  };
   const [quickTrayMaxHeight, setQuickTrayMaxHeight] = useState(QUICK_TRAY_MAX_HEIGHT);
   const [infoPanel, setInfoPanel] = useState<'user' | 'partner' | 'conversation' | null>(null);
   const [characterLibraryOpen, setCharacterLibraryOpen] = useState(false);
+  const characterFrame = useCharacterFrame(infoPanel === 'partner' || characterLibraryOpen);
+  const characterFrameWidth = characterFrame.right - characterFrame.left;
+  const characterDetailMobile = characterFrameWidth <= 640;
+  const characterDetailWidth = Math.min(360, Math.max(0, characterFrameWidth - 24));
+  const characterDetailLeft = Math.max(characterFrame.left + 12, Math.min(characterAnchor.left, characterFrame.right - characterDetailWidth - 12));
+  const characterDetailTop = Math.max(characterFrame.top + 8, Math.min(characterAnchor.bottom + 8, characterFrame.bottom - 290));
+  useEffect(() => {
+    if (infoPanel !== 'partner') return;
+    characterCardRef.current?.querySelector<HTMLElement>('.cw-header-info-close')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setInfoPanel(null);
+        characterTriggerRef.current?.focus();
+      }
+      if (event.key !== 'Tab' || !characterDetailMobile || !characterCardRef.current) return;
+      const controls = Array.from(characterCardRef.current.querySelectorAll<HTMLButtonElement>('button'));
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!characterCardRef.current?.contains(event.target as Node)) setInfoPanel(null);
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [infoPanel, characterDetailMobile]);
   const characters = useCharacterStore((state) => state.characters);
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -200,7 +277,9 @@ export function ChatWorkspaceHeader({
   const closeQuickTray = useCallback((returnFocus = false) => {
     if (!quickTrayOpenRef.current) return;
     setQuickTrayOpen(false);
-    if (returnFocus) quickTrayTriggerRef.current?.focus();
+    if (returnFocus) {
+      (quickTrayTriggerRef.current || document.querySelector<HTMLElement>('[data-testid="group-quick-settings-trigger"]'))?.focus();
+    }
   }, []);
 
   const toggleQuickTray = useCallback(() => {
@@ -225,7 +304,9 @@ export function ChatWorkspaceHeader({
       if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) setMoreMenuOpen(false);
       // The tray is the header's anchored sibling layer, so a click in either is not "outside".
       const insideTray = quickTrayAnchorRef.current?.contains(event.target as Node);
-      if (headerRef.current && !insideTray && !headerRef.current.contains(event.target as Node)) closeQuickTray(false);
+      const targetEl = event.target instanceof Element ? event.target : (event.target as Node).parentElement;
+      const insideRail = targetEl?.closest('[data-testid="group-speaker-rail"]');
+      if (headerRef.current && !insideTray && !insideRail && !headerRef.current.contains(event.target as Node)) closeQuickTray(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -296,13 +377,15 @@ export function ChatWorkspaceHeader({
   const participants = conversation?.groupParticipants || [];
   const legacyParticipants = conversation?.participants || [];
   const groupCount = memberCount || participants.length || legacyParticipants.length;
-  const conversationTitle = conversation && !isGroup ? resolveDirectChatCounterpartTitle(conversation, characters, partnerName) : title;
+  const namedTitle = conversation?.customTitle?.trim() || conversation?.title?.trim();
+  const conversationTitle = conversation && !isGroup
+    ? (namedTitle && namedTitle !== '新對話' ? namedTitle : resolveDirectChatCounterpartTitle(conversation, characters, partnerName))
+    : title;
 
   /* One derivation of the participant preview, shared by the header stack and the
      quick tray — no second participant source. */
   const previewParticipants = toTrayParticipants(participants, legacyParticipants);
 
-  const aiModeLabel = GROUP_AI_MODE_LABELS[groupAiModeFromLegacy(conversation?.replyPolicy)];
   const trayStatusLabel = !conversation
     ? ''
     : groupStatus.mode === 'custom'
@@ -312,30 +395,29 @@ export function ChatWorkspaceHeader({
   return (
     <>
     <header className={`cw-pill-header${quickTrayOpen ? ' is-quick-tray-open' : ''}`} ref={headerRef}>
-      <button type="button" className="cw-pill-button cw-pill-button--menu" data-pet-safe-region="interactive" onClick={onToggleSidebar} aria-label="返回聊天列表">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+      <button type="button" className="cw-pill-button cw-pill-button--menu" data-pet-safe-region="interactive" onClick={onToggleSidebar} aria-label="開啟聊天紀錄">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
       </button>
-      <div className={`cw-pill-title${isGroup ? ' is-group' : ' is-paired'}`} data-pet-safe-region="interactive">
-        {conversation && !isGroup && (
-          <button type="button" className="cw-conversation-avatar-button" onClick={() => setInfoPanel('partner')} aria-label={`查看角色：${displayPartnerName}`}>
-            <ConversationAvatar conversation={conversation} size={44} />
+      <div className={`cw-pill-title${isGroup ? ' is-group' : ' is-paired'}${conversation && !isGroup && !characters.find((item) => item.id === conversation.characterIds?.[0])?.avatarAssetId ? ' is-title-only' : ''}`} data-pet-safe-region="interactive">
+        {conversation && !isGroup && characters.find((item) => item.id === conversation.characterIds?.[0])?.avatarAssetId && (
+          <button type="button" ref={characterTriggerRef} className="cw-conversation-avatar-button is-header-compact" onClick={(event) => { onOpenCharacterDetail?.(); const rect = event.currentTarget.getBoundingClientRect(); setCharacterAnchor({ left: rect.left, bottom: rect.bottom }); setInfoPanel('partner'); }} aria-label={`查看角色：${displayPartnerName}`}>
+            <ConversationAvatar conversation={conversation} size={28} />
           </button>
         )}
-        {conversation && isGroup && (
-          <button type="button" className="cw-group-avatar-stack" onClick={openFullGroupSettings} aria-label="查看群聊成員">
-            {conversation.avatarAssetId || conversation.avatarUrl
-              ? <ConversationAvatar conversation={conversation} size={44} />
-              : <>
-                {previewParticipants.slice(0, 4).map((item) => (
-                  <IdentityAvatar key={item.identityId} identityId={item.identityId} participant={item.participant} legacyParticipant={item.legacyParticipant} size={36} label={item.label} />
-                ))}
-                {groupCount > 4 && <span className="cw-group-avatar-more">+{groupCount - 4}</span>}
-              </>}
-          </button>
-        )}
-        <div className="cw-pill-title-copy">
-          <button type="button" className="cw-conversation-title-button" onClick={() => isGroup ? openFullGroupSettings() : setInfoPanel('conversation')} aria-label={`查看對話詳情：${conversationTitle}`}>
-            {conversationTitle}
+        <div className={`cw-pill-title-copy${isGroup ? ' is-group-title' : ''}`}>
+          <button
+            type="button"
+            className={`cw-conversation-title-button${isGroup ? ' is-group-title-line' : ''}`}
+            onClick={() => isGroup ? openFullGroupSettings() : setInfoPanel('conversation')}
+            aria-label={isGroup ? `查看群聊資料：${conversationTitle}，${groupCount} 位成員` : `查看對話詳情：${conversationTitle}`}
+            title={isGroup ? `${conversationTitle} (${groupCount})` : conversationTitle}
+          >
+            {isGroup ? (
+              <>
+                <span className="cw-group-title-name">{conversationTitle}</span>
+                <span className="cw-group-title-count"> ({groupCount})</span>
+              </>
+            ) : conversationTitle}
             {isArchived && (
               <span className="cw-archived-badge" title="此對話已封存">
                 <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -346,17 +428,19 @@ export function ChatWorkspaceHeader({
               </span>
             )}
           </button>
-          <small>{!conversation ? '選擇你的對話夥伴' : (isGroup ? <>{groupCount} 位成員 · {groupStatus.mode === 'custom' ? groupStatus.text : `${onlineCount} 人在線`}{perspectiveLabel && <span className="cw-perspective-indicator"> · 以 {perspectiveLabel} 視角</span>}</> : modelStatus === 'unconfigured' ? (
+          {!isGroup && (
+          <small>{!conversation ? '寫下第一則訊息就會開始紀錄' : (modelStatus === 'unconfigured' ? (
             <button
               type="button"
               className="cw-status-link"
-              onClick={() => navigate('/settings/advanced/providers')}
+              onClick={() => navigate('/settings/chat/ai-connection')}
               aria-label="尚未連結模型，前往設定連接模型"
               data-testid="header-model-status-link"
             >
               尚未連結模型
             </button>
           ) : stateLabel)}</small>
+          )}
         </div>
       </div>
       {!conversation && showModelPill && (
@@ -400,40 +484,23 @@ export function ChatWorkspaceHeader({
             )}
           </div>
         )}
-        {isGroup && onMore && (
-          <button
-            type="button"
-            ref={quickTrayTriggerRef}
-            className="cw-pill-button cw-quick-tray-trigger"
-            data-testid="group-quick-settings-trigger"
-            onClick={toggleQuickTray}
-            aria-label="群聊快速設定"
-            aria-haspopup="true"
-            aria-expanded={quickTrayOpen}
-            aria-controls="cw-quick-tray"
-          >
-            <Icon name="settings" />
-          </button>
-        )}
         <div className="cw-plus-menu-wrap" ref={moreMenuRef}>
           <button type="button" className="cw-pill-button" onClick={() => { setQuickTrayOpen(false); setMoreMenuOpen((open) => !open); }} aria-label="更多對話操作" aria-haspopup="menu" aria-expanded={moreMenuOpen}><Icon name="more" /></button>
           {moreMenuOpen && <div className="cw-plus-menu" role="menu" aria-label="對話操作" data-pet-safe-region="interactive">
-            {isGroup && onMore && <button type="button" role="menuitem" onClick={openFullGroupSettings}><Icon name="user"/><span>群聊資料</span></button>}
-            {isGroup && onPerspective && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onPerspective(); }}><Icon name="book"/><span>閱讀視角</span></button>}
             {onBackground && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onBackground(); }}><Icon name="theme"/><span>聊天背景</span></button>}
-            {onTheme && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onTheme(); }}><Icon name="spark"/><span>Chat Theme Studio</span></button>}
+            {onTheme && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onTheme(); }}><Icon name="spark"/><span>聊天外觀編輯器</span></button>}
             {onArchive && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onArchive(); }}><Icon name="book"/><span>{isArchived ? '取消封存' : '封存對話'}</span></button>}
             {onExport && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onExport(); }}><Icon name="memory"/><span>匯出對話</span></button>}
             {onClear && <button type="button" className="is-danger" role="menuitem" onClick={() => { setMoreMenuOpen(false); onClear(); }}><Icon name="more"/><span>清除訊息</span></button>}
           </div>}
         </div>
       </div>
-      {infoPanel === 'partner' && createPortal(<aside className="cw-character-quick-card" role="dialog" aria-label="角色 Quick Card" data-pet-safe-region="interactive">
-        <button type="button" className="cw-header-info-close" onClick={() => setInfoPanel(null)} aria-label="關閉">×</button>
-        <div className="cw-character-quick-avatar">{activeCharacter?.avatarAssetId ? <AvatarAssetImage assetId={activeCharacter.avatarAssetId} crop={activeCharacter.avatarCrop} alt={displayPartnerName}/> : <IdentityAvatar identityId="lunaris" size={62} label={displayPartnerName}/>}</div>
+      {infoPanel === 'partner' && createPortal(<div className={`cw-character-detail-layer${characterDetailMobile ? ' is-mobile' : ''}`} style={{ left: characterFrame.left, top: characterFrame.top, width: characterFrameWidth, height: characterFrame.bottom - characterFrame.top }}><aside ref={characterCardRef} className="cw-character-quick-card" role="dialog" aria-modal={characterDetailMobile} aria-label="角色 Quick Card" data-pet-safe-region="interactive" style={characterDetailMobile ? undefined : { left: characterDetailLeft - characterFrame.left, top: characterDetailTop - characterFrame.top, width: characterDetailWidth }}>
+        <button type="button" className="cw-header-info-close" onClick={() => { setInfoPanel(null); characterTriggerRef.current?.focus(); }} aria-label="關閉">×</button>
+        <div className="cw-character-quick-avatar">{activeCharacter?.avatarAssetId ? <FramedAvatar subject={{ characterId: activeCharacter.id }} size={62}><AvatarAssetImage assetId={activeCharacter.avatarAssetId} crop={activeCharacter.avatarCrop} alt={displayPartnerName}/></FramedAvatar> : <IdentityAvatar identityId="lunaris" size={62} label={displayPartnerName}/>}</div>
         <div><p className="cw-header-info-kicker">{activeCharacter?.folderId === 'core' ? '核心陪伴' : '角色'}</p><h2>{displayPartnerName}</h2><p>{activeCharacter?.subtitle || 'Rune 角色'}</p><small>{stateLabel}{providerLabel ? ` · ${providerLabel}` : ''}</small></div>
         <div className="cw-character-quick-actions"><button type="button" onClick={() => { setInfoPanel(null); setCharacterLibraryOpen(true); }}>查看角色卡</button><button type="button" onClick={() => { setInfoPanel(null); setCharacterLibraryOpen(true); }}>編輯</button><button type="button" onClick={onModel}>模型狀態</button><button type="button" onClick={() => activeCharacter && onStartCharacterChat(activeCharacter.id)}>開始新對話</button></div>
-      </aside>, document.body)}
+      </aside></div>, document.body)}
       {infoPanel && infoPanel !== 'partner' && <div className="cw-header-info-backdrop" role="presentation" onClick={() => setInfoPanel(null)}>
         <section className="cw-header-info" role="dialog" aria-modal="true" aria-label={infoPanel === 'user' ? '目前發言身份' : '對話詳情'} onClick={(event) => event.stopPropagation()}>
           <button type="button" className="cw-header-info-close" onClick={() => setInfoPanel(null)} aria-label="關閉">×</button>
@@ -454,12 +521,14 @@ export function ChatWorkspaceHeader({
           open={quickTrayOpen}
           conversation={conversation}
           memberCount={groupCount}
-          aiModeLabel={aiModeLabel}
           statusLabel={trayStatusLabel}
           participants={previewParticipants}
           maxHeight={quickTrayMaxHeight}
           reducedMotion={reducedMotion}
           onEditGroup={openFullGroupSettings}
+          onStartDm={onStartDm}
+          onOpenDmList={onOpenDmList}
+          dmCount={dmCount}
         />
       </div>
     )}

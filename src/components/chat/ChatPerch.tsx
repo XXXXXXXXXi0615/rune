@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 export type ChatPerchState = 'idle' | 'focused' | 'typing' | 'paused' | 'sending' | 'waiting' | 'received' | 'sleepy';
 
@@ -33,6 +33,13 @@ export function ChatPerch({ state }: { state: ChatPerchState }) {
     '--chat-perch-image-bottom-pad-ratio': (asset.rawHeight - bottom) / visibleHeight,
   } as CSSProperties;
   const src = `${import.meta.env.BASE_URL}assets/chat-perch/rune/${asset.file}`;
+  const [failed, setFailed] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState(src);
+  if (loadedSrc !== src) {
+    setLoadedSrc(src);
+    setFailed(false);
+  }
+  if (failed) return null;
   return (
     <div
       className="chat-perch"
@@ -43,7 +50,13 @@ export function ChatPerch({ state }: { state: ChatPerchState }) {
       style={style}
       aria-hidden="true"
     >
-      <img className="chat-perch__image" src={src} alt="" draggable={false} />
+      <img
+        className="chat-perch__image"
+        src={src}
+        alt=""
+        draggable={false}
+        onError={() => setFailed(true)}
+      />
     </div>
   );
 }
