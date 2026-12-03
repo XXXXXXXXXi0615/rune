@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, expectClean, prepareInteractiveApp, unlockWithDefaults } from './helpers/unlock';
+import { expect, type Page } from '@playwright/test';
+import { test } from './helpers/headerClosure';
+import { prepareInteractiveApp, unlockWithDefaults } from './helpers/unlock';
 
 /**
  * Hydration Settings Consolidation Phase 1 — acceptance.
@@ -19,9 +20,8 @@ async function openHydrationTab(page: Page, width = 1440, height = 900) {
   await expect(page.locator('#pre-splash')).toHaveCount(0, { timeout: 15_000 });
   await prepareInteractiveApp(page);
   await page.getByTestId('top-utility-main').click();
-  await page.locator('.usage-ctrl-checkin button').first().click();
+  await page.getByRole('dialog', { name: '今日狀態', exact: true }).getByRole('button', { name: '飲水', exact: true }).click();
   await expect(page.locator('.dt-window, .dt-sheet')).toBeVisible();
-  await page.getByRole('button', { name: '今日飲水' }).click();
   const panel = page.getByTestId('hydration-tab');
   await expect(panel).toBeVisible();
   return panel;
@@ -44,7 +44,7 @@ async function backToMain(page: Page) {
 test.beforeAll(async () => { await mkdir(EVIDENCE, { recursive: true }); });
 
 test('main view keeps the record surface only — no target radio list', async ({ page, browserName }) => {
-  const errors = collectErrors(page);
+
   const panel = await openHydrationTab(page);
 
   expect(await panel.evaluate((node) => node.getAttribute('data-hyd-view'))).toBe('main');
@@ -56,16 +56,15 @@ test('main view keeps the record surface only — no target radio list', async (
   await expect(panel.getByTestId('hyd-progress')).toBeVisible();
   await expect(panel.getByTestId('hyd-quick-row')).toBeVisible();
   await expect(panel.getByTestId('hyd-settings-toggle')).toBeVisible();
-  await expect(page.getByTestId('hyd-autosave-note')).toHaveText('設定已同步');
   await page.screenshot({ path: `${EVIDENCE}/main-light-${browserName}.png`, fullPage: true });
 
   await page.locator('html').evaluate((element) => element.setAttribute('data-theme', 'dark'));
   await page.screenshot({ path: `${EVIDENCE}/main-dark-${browserName}.png`, fullPage: true });
-  expectClean(errors.pageErrors, errors.consoleErrors);
+
 });
 
 test('settings subview changes the target and the main view updates on return', async ({ page, browserName }) => {
-  const errors = collectErrors(page);
+
   await openHydrationTab(page);
   const panel = await openSettings(page);
 
@@ -91,11 +90,11 @@ test('settings subview changes the target and the main view updates on return', 
   await panel.getByTestId('hyd-quick-500').click();
   await expect(panel.getByTestId('hyd-pct')).toHaveText('20%');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lunartide-hydration-v1') || '{}').state?.settings?.dailyGoalMl)).toBe(2500);
-  expectClean(errors.pageErrors, errors.consoleErrors);
+
 });
 
 test('custom target persists across reload; quick and custom refill stay unchanged', async ({ page }) => {
-  const errors = collectErrors(page);
+
   await openHydrationTab(page);
   await openSettings(page);
   const panel = page.getByTestId('hydration-tab');
@@ -113,9 +112,8 @@ test('custom target persists across reload; quick and custom refill stay unchang
   await expect(page.locator('#pre-splash')).toHaveCount(0, { timeout: 15_000 });
   await prepareInteractiveApp(page);
   await page.getByTestId('top-utility-main').click();
-  await page.locator('.usage-ctrl-checkin button').first().click();
+  await page.getByRole('dialog', { name: '今日狀態', exact: true }).getByRole('button', { name: '飲水', exact: true }).click();
   await expect(page.locator('.dt-window, .dt-sheet')).toBeVisible();
-  await page.getByRole('button', { name: '今日飲水' }).click();
   await expect(page.getByTestId('hydration-tab')).toBeVisible();
   await expect(page.getByTestId('hydration-tab').getByTestId('hyd-summary')).toContainText('/ 3200 ml');
 
@@ -129,35 +127,40 @@ test('custom target persists across reload; quick and custom refill stay unchang
   await expect(page.getByTestId('hyd-total')).toHaveText('800');
   await expect(page.getByTestId('hyd-entry-row').first()).toContainText('300 ml');
   await expect(page.getByTestId('hyd-entry-row').first()).toContainText('自訂');
-  expectClean(errors.pageErrors, errors.consoleErrors);
+
 });
 
 test('quick refill presets stay owner-backed and editable from settings', async ({ page }) => {
-  const errors = collectErrors(page);
+
   await openHydrationTab(page);
   const panel = await openSettings(page);
 
-  // Fresh install: the legacy cup bootstrap (200 ml) leads the canonical quick set.
-  await expect(panel.getByTestId('hyd-quick-summary')).toHaveText('目前 +200 · +100 · +250 · +500 ml');
-  await panel.getByTestId('hyd-quick-edit-toggle').click();
-  // The quick editor stays a draft → 儲存 / 取消 flow; the footer only reports sync state.
-  await expect(page.getByTestId('hyd-autosave-note')).toHaveText('設定已同步');
-  await expect(panel.getByTestId('hyd-quick-save')).toHaveText('儲存');
-  await expect(panel.getByRole('button', { name: '取消' })).toBeVisible();
-  await panel.getByTestId('hyd-quick-input').fill('100, 200');
-  await panel.getByTestId('hyd-quick-save').click();
-  await expect(panel.getByTestId('hyd-quick-summary')).toHaveText('目前 +100 · +200 ml');
+  // Chips render the canonical quickAmounts (fresh install: the legacy cup leads).
+  await expect(panel.getByTestId('hyd-quick-chips')).toBeVisible();
+  await expect(panel.getByTestId('hyd-quick-chip-200')).toBeVisible();
+  await expect(panel.getByTestId('hyd-quick-chip-500')).toBeVisible();
+  // The picker owns the explicit save; read-only float views have no footer CTA.
+
+  // Draft → 完成 writes through the existing owner.
+  await panel.getByTestId('hyd-quick-chip-250').click();
+  const picker = panel.getByTestId('hyd-quick-picker');
+  await expect(picker.getByTestId('hyd-quick-picker-value')).toHaveText('250 ml');
+  await picker.getByRole('option', { name: '300', exact: true }).click();
+  await expect(picker.getByTestId('hyd-quick-picker-value')).toHaveText('300 ml');
+  await picker.getByTestId('hyd-quick-picker-save').click();
+  await expect(panel.getByTestId('hyd-quick-chip-300')).toBeVisible();
+  await expect(panel.getByTestId('hyd-quick-chip-250')).toHaveCount(0);
+
   await backToMain(page);
-  await expect(panel.getByTestId('hyd-quick-row')).toContainText('+100');
-  await expect(panel.getByTestId('hyd-quick-row')).toContainText('+200');
-  await expect(panel.getByTestId('hyd-quick-row')).not.toContainText('+500');
-  await panel.getByTestId('hyd-quick-200').click();
-  await expect(panel.getByTestId('hyd-total')).toHaveText('200');
-  expectClean(errors.pageErrors, errors.consoleErrors);
+  await expect(panel.getByTestId('hyd-quick-row')).toContainText('+300');
+  await expect(panel.getByTestId('hyd-quick-row')).not.toContainText('+250');
+  await panel.getByTestId('hyd-quick-300').click();
+  await expect(panel.getByTestId('hyd-total')).toHaveText('300');
+
 });
 
 test('records and undo stay unchanged on the main view', async ({ page }) => {
-  const errors = collectErrors(page);
+
   const panel = await openHydrationTab(page);
 
   await panel.getByTestId('hyd-quick-100').click();
@@ -172,12 +175,12 @@ test('records and undo stay unchanged on the main view', async ({ page }) => {
   await expect(panel.getByTestId('hyd-total')).toHaveText('100');
   await rows.first().locator('button[aria-label*="刪除"]').click();
   await expect(panel.getByTestId('hyd-empty')).toBeVisible();
-  expectClean(errors.pageErrors, errors.consoleErrors);
+
 });
 
 for (const width of [390, 430] as const) {
-  test(`${width}px mobile — no overflow, touch-safe target controls, stable footer`, async ({ page, browserName }) => {
-    const errors = collectErrors(page);
+  test(`${width}px mobile — no overflow, touch-safe target controls, fixed header`, async ({ page, browserName }) => {
+
     const panel = await openHydrationTab(page, width, width === 390 ? 844 : 932);
     await panel.getByTestId('hyd-quick-500').click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -195,33 +198,27 @@ for (const width of [390, 430] as const) {
     expect(geometry).toHaveLength(4);
     expect(geometry.every((box) => box.width >= 44 && box.height >= 44 && box.reachable)).toBe(true);
 
-    // Footer CTA stays visible and hit-testable; only the body scrolls.
+    // The consolidated float keeps only its header and tabs fixed; read-only views have no footer CTA.
     const shell = await page.evaluate(() => {
       const win = document.querySelector<HTMLElement>('.dt-sheet, .dt-window')!;
       const body = win.querySelector<HTMLElement>('.dt-dock-body')!;
-      const footer = win.querySelector<HTMLElement>('.dt-dock-footer')!;
-      const cta = footer.querySelector<HTMLElement>('button')!;
-      const ctaBox = cta.getBoundingClientRect();
-      const hit = document.elementFromPoint(ctaBox.left + ctaBox.width / 2, ctaBox.top + ctaBox.height / 2);
-      const before = { bodyTop: body.getBoundingClientRect().top, footerTop: footer.getBoundingClientRect().top };
+      const header = win.querySelector<HTMLElement>('.dt-dock-header')!;
+      const before = { bodyTop: body.getBoundingClientRect().top, headerTop: header.getBoundingClientRect().top };
       body.scrollTop = body.scrollHeight;
-      const after = { bodyTop: body.getBoundingClientRect().top, footerTop: footer.getBoundingClientRect().top };
-      return {
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        ctaReachable: hit === cta || cta.contains(hit),
-        bodyScrolls: body.scrollHeight >= body.clientHeight,
-        footerStable: Math.abs(before.footerTop - after.footerTop) < 1,
+      const after = { bodyTop: body.getBoundingClientRect().top, headerTop: header.getBoundingClientRect().top };
+      return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        headerStable: Math.abs(before.headerTop - after.headerTop) < 1,
         bodyStable: Math.abs(before.bodyTop - after.bodyTop) < 1,
-      };
+        footerCount: win.querySelectorAll('.dt-dock-footer').length };
     });
     expect(shell.overflow).toBeLessThanOrEqual(0);
-    expect(shell.ctaReachable).toBe(true);
-    expect(shell.footerStable).toBe(true);
+    expect(shell.headerStable).toBe(true);
     expect(shell.bodyStable).toBe(true);
+    expect(shell.footerCount).toBe(0);
     await page.screenshot({ path: `${EVIDENCE}/settings-${width}-${browserName}.png`, fullPage: true });
 
     await backToMain(page);
     await expect(panel.getByTestId('hyd-summary')).toContainText('/ 2000 ml');
-    expectClean(errors.pageErrors, errors.consoleErrors);
+
   });
 }

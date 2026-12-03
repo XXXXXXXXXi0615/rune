@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { HomeWidgetSize } from '@/features/home/types';
 import { getDailyEntries, getDailyTotal, useHydrationStore } from '@/store/useHydrationStore';
 import { deriveWaterProgress } from '@/features/home/dailyRitualPresentation';
-import { useTideRailStore } from '@/store/useTideRailStore';
 import { toLocalDateString } from '@/utils/date';
 import { HomeWidgetIcon } from './HomeWidgetIcon';
 import './HomeHydrationWidget.css';
@@ -19,7 +18,6 @@ export function HomeHydrationWidget({ size }: { size: HomeWidgetSize }) {
   const entries = useHydrationStore((s) => s.entries);
   const settings = useHydrationStore((s) => s.settings);
   const addEntry = useHydrationStore((s) => s.addEntry);
-  const openWindow = useTideRailStore((s) => s.openWindow);
 
   const dateKey = toLocalDateString();
   const total = useMemo(() => getDailyTotal(entries, dateKey), [entries, dateKey]);
@@ -31,7 +29,6 @@ export function HomeHydrationWidget({ size }: { size: HomeWidgetSize }) {
   const iconSize = size === 'small' ? 'sm' : 'md';
   const quickAmounts = settings.quickAmounts.length ? settings.quickAmounts : [100, 250, 500];
 
-  const openPanel = () => openWindow('hydration');
 
   if (size === 'small') {
     return (
@@ -41,10 +38,6 @@ export function HomeHydrationWidget({ size }: { size: HomeWidgetSize }) {
         data-home-widget-state={total > 0 ? 'active' : 'empty'}
         data-home-widget-size="small"
         data-testid="home-hydration-widget"
-        role="button"
-        tabIndex={0}
-        onClick={openPanel}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(); } }}
       >
         <span className="hyd-widget__icon" style={{ '--hwg-icon-color': 'var(--hyd-accent)', '--hwg-icon-tint': 'var(--hyd-tint)', '--hwg-icon-border': 'var(--hyd-border)' } as React.CSSProperties}>
           <HomeWidgetIcon name="hydration" size="sm" decorative label="今日飲水" />
@@ -79,10 +72,6 @@ export function HomeHydrationWidget({ size }: { size: HomeWidgetSize }) {
         data-home-widget-state={total > 0 ? 'active' : 'empty'}
         data-home-widget-size="wide"
         data-testid="home-hydration-widget"
-      role="button"
-      tabIndex={0}
-      onClick={openPanel}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(); } }}
     >
       <span className="hyd-widget__icon" style={{ '--hwg-icon-color': 'var(--hyd-accent)', '--hwg-icon-tint': 'var(--hyd-tint)', '--hwg-icon-border': 'var(--hyd-border)' } as React.CSSProperties}>
         <HomeWidgetIcon name="hydration" size={iconSize} decorative label="今日飲水" />

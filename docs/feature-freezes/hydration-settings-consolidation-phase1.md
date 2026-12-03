@@ -29,9 +29,15 @@ information lives in the settings subview only.
 
 - 每日目標 — `1500 / 2000 / 2500 / 自訂`; a preset click persists immediately; 自訂 uses the
   existing clamped numeric input.
-- 快捷補水設定 — the existing `quickAmounts` owner with its **draft → 儲存 / 取消** editor
+- 快捷補水設定 — the existing `quickAmounts` owner with a **draft → explicit save** editor
   (deliberately not auto-saved).
 - 恢復預設 — existing `resetSettings` behaviour.
+
+**Amendment (2026-09-20, Hydration Settings Phase 2 — Quick Amount Picker, separately
+authorized):** the quick-amount editor *presentation* is now a touch-first chip list over
+`quickAmounts` plus an in-surface wheel picker (step 50 ml). The frozen semantics are
+unchanged: draft → 完成 → `setQuickAmounts()`; 取消 never writes. Owner, schema and the
+main hydration view are untouched — see `docs/reports/hydration-quick-amount-picker-phase2.md`.
 
 ## Freeze boundary
 
@@ -48,6 +54,8 @@ Without an explicit, separately authorized reopen, do not:
 ## Validation baseline
 
 - Acceptance `e2e/hydration-settings-consolidation-phase1.spec.ts`: **14/14** (7 scenarios × Chromium/WebKit).
+  Re-verified 14/14 after the Phase 2 quick-amount picker amendment (its quick-editor scenario now
+  drives the picker; the save semantics it asserts are unchanged).
 - Focused closure run (acceptance + `daily-ritual-visual-polish`): **20/20**.
 - TypeScript: **0 errors**. Production build: **PASS**. `git diff --check`: **PASS**.
 - Vitest (repository): **1605/1605**.

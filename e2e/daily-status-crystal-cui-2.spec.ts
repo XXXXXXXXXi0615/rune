@@ -1,0 +1,90 @@
+import { expect, type Locator } from '@playwright/test';
+import { test, seedHeader, openHeader, readyHeader } from './helpers/headerClosure';
+
+async function geometry(dialog: Locator) {
+ const measured = await dialog.evaluate(el => {
+  const f = document.getElementById('app')!.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const body = el.querySelector('.dt-dock-body')!;
+  const controls = Array.from(el.querySelectorAll<HTMLElement>('button,input,select')).filter(e => e.getClientRects().length && !e.closest('[hidden]')).map(e => ({ name: e.getAttribute('aria-label') || e.textContent, width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height }));
+  return { frame: f.toJSON(), dialog: r.toJSON(), overflow: body.scrollWidth > body.clientWidth + 1, controls };
+ });
+ expect(measured.dialog.left).toBeGreaterThanOrEqual(measured.frame.left);
+ expect(measured.dialog.right).toBeLessThanOrEqual(measured.frame.right + 1);
+ expect(measured.overflow).toBe(false);
+ for (const c of measured.controls) { expect(c.width, c.name || '').toBeGreaterThanOrEqual(44); expect(c.height, c.name || '').toBeGreaterThanOrEqual(44); }
+ return measured;
+}
+for (const width of [360,390,430,1024,1440]) for (const theme of ['light','dark']) test(`${width} ${theme}: Water actions and truthful Discipline`, async ({page}, info) => {
+ await page.setViewportSize({width,height:932}); await seedHeader(page); await openHeader(page);
+ await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+ const trigger = page.getByTestId('top-utility-main'); await trigger.click();
+ const dialog = page.getByRole('dialog',{name:'今日狀態',exact:true});
+ await dialog.getByRole('button',{name:'飲水',exact:true}).click();
+ await expect(dialog).toHaveClass(/dt-crystal-hydration/);
+ const panel = page.getByTestId('hydration-tab');
+ await panel.getByTestId('hyd-quick-500').click();
+ await expect(panel.getByTestId('hyd-total')).toHaveText('500');
+ await expect(panel.getByTestId('hyd-progress')).toHaveAttribute('aria-valuenow','25');
+ const records = () => page.evaluate(() => JSON.parse(localStorage.getItem('lunartide-hydration-v1')!).state.entries);
+ const saved = await records();
+ const vessel = panel.getByTestId('hyd-progress'); await vessel.click();
+ const b = (await vessel.boundingBox())!; await page.mouse.move(b.x+12,b.y+20); await page.mouse.down(); await page.mouse.move(b.x+60,b.y+100); await page.mouse.up();
+ expect(await records()).toEqual(saved);
+ await expect(vessel.locator('input,[role="slider"],[tabindex]')).toHaveCount(0);
+ await panel.getByTestId('hyd-custom-toggle').click(); await panel.getByTestId('hyd-custom-input').fill('300'); await panel.getByTestId('hyd-custom-add').click();
+ await expect(panel.getByTestId('hyd-total')).toHaveText('800');
+ await panel.getByRole('button',{name:'刪除 300 ml',exact:true}).click(); await expect(panel.getByTestId('hyd-total')).toHaveText('500');
+ await panel.getByTestId('hyd-undo').click(); await expect(panel.getByTestId('hyd-total')).toHaveText('0');
+ await panel.getByTestId('hyd-settings-toggle').click(); await panel.getByTestId('hyd-goal-option-2500').click();
+ await panel.getByTestId('hyd-quick-chip-250').click();
+ const picker = panel.getByTestId('hyd-quick-picker');
+ await expect(picker).toHaveAttribute('data-hyd-picker-phase','positioned');
+ await expect(picker.getByTestId('hyd-quick-picker-value')).toHaveText('250 ml');
+ await expect.poll(() => picker.getByRole('listbox').evaluate(el => Math.round(el.scrollTop / 44))).toBe(4);
+ await picker.getByRole('listbox').press('ArrowDown'); await expect(picker.getByTestId('hyd-quick-picker-value')).toHaveText('300 ml');
+ await picker.getByTestId('hyd-quick-picker-cancel').click(); await expect(panel.getByTestId('hyd-quick-chip-250')).toBeVisible();
+ await panel.getByTestId('hyd-quick-chip-250').click(); await expect(picker).toHaveAttribute('data-hyd-picker-phase','positioned');
+ await expect(picker.getByTestId('hyd-quick-picker-value')).toHaveText('250 ml');
+ await expect.poll(() => picker.getByRole('listbox').evaluate(el => Math.round(el.scrollTop / 44))).toBe(4);
+ await picker.getByRole('option',{name:'300',exact:true}).click(); await picker.getByTestId('hyd-quick-picker-save').click();
+ await expect(panel.getByTestId('hyd-quick-chip-300')).toBeVisible();
+ const settingsGeometry = await geometry(dialog);
+ await panel.getByTestId('hyd-settings-back').click(); await panel.getByTestId('hyd-quick-300').click();
+ await expect(vessel).toHaveAttribute('aria-valuenow','12');
+ const waterGeometry = await geometry(dialog);
+ await page.screenshot({path:`docs/reports/evidence/daily-status-crystal-cui-2/${width}-${theme}-${info.project.name}-water.png`});
+ await page.keyboard.press('Escape'); await expect(trigger).toBeFocused();
+ await page.reload(); await readyHeader(page); await page.evaluate(theme => document.documentElement.dataset.theme = theme,theme); await trigger.click();
+ await dialog.getByRole('button',{name:'飲水',exact:true}).click();
+ await expect(panel.getByTestId('hyd-total')).toHaveText('300'); await expect(panel.getByTestId('hyd-summary')).toContainText('/ 2500 ml');
+ await panel.getByTestId('hyd-settings-toggle').click(); await panel.getByTestId('hyd-settings-reset').click();
+ await expect(panel.getByTestId('hyd-quick-chip-250')).toBeVisible(); await panel.getByTestId('hyd-settings-back').click();
+ await expect(panel.getByTestId('hyd-total')).toHaveText('300'); await expect(vessel).toHaveAttribute('aria-valuenow','15');
+ await dialog.getByRole('button',{name:'作息',exact:true}).click(); await expect(dialog).toHaveClass(/dt-crystal-usage/);
+ await page.evaluate(async () => {
+  const source = await (await fetch('/src/hooks/useUsageTracker.ts')).text();
+  const u = (await import(source.match(/from "([^"]*\/src\/store\/useUsageStore\.ts[^"]*)"/)![1])).useUsageStore;
+  (window as any).__cuiUsage = u; u.getState().pauseSession(); const b = u.getState().boundary;
+  u.setState({boundary:{...b,rules:{...b.rules,dailyLimitMinutes:null,continuousLimitMinutes:null,lateNightBoundary:null}}}); u.getState().reconcileUsage();
+ });
+ const ring = dialog.locator('.usage-ring'); await expect(ring).toHaveClass(/is-unbounded/); await expect(ring).toHaveAttribute('aria-label',/未設定每日上限/);
+ await expect(ring.locator('.usage-ring-progress')).toHaveAttribute('stroke-dasharray','0 100');
+ await dialog.getByRole('button',{name:'編輯規則',exact:true}).click();
+ await geometry(dialog); await dialog.locator('.boundary-editor').getByRole('button',{name:'關閉',exact:true}).click();
+ await page.evaluate(() => (window as any).__cuiUsage.setState({durability:'unavailable'}));
+ await expect(ring).toHaveAttribute('aria-label','界限狀態暫時無法可靠確認'); await expect(ring.locator('.usage-ring-value')).toHaveText('—');
+ await page.evaluate(() => {const u=(window as any).__cuiUsage; u.setState({durability:'ready'}); const b=u.getState().boundary; u.setState({boundary:{...b,rules:{...b.rules,dailyLimitMinutes:60,lateNightBoundary:{startMinute:0,endMinute:1439}}}}); u.getState().reconcileUsage();});
+ await expect(dialog.locator('.boundary-status')).toHaveAttribute('data-state','lateNightRestricted');
+ const expectedPercent = await page.evaluate(() => Math.min(100, (window as any).__cuiUsage.getState().getTodayTotalMs() / 3600000 * 100));
+ expect(Number((await ring.locator('.usage-ring-progress').getAttribute('stroke-dasharray'))!.split(' ')[0])).toBeCloseTo(expectedPercent, 1);
+ await expect(ring.locator('svg')).toHaveAttribute('viewBox','0 0 128 128');
+ expect(await page.evaluate(() => (window as any).__cuiUsage.getState().allowsBoundaryAction('new-work'))).toBe(false);
+ const disciplineGeometry = await geometry(dialog);
+ await page.keyboard.press('Tab'); const tab=dialog.getByRole('button',{name:'飲水',exact:true}); await tab.focus(); expect(await tab.evaluate(e=>getComputedStyle(e).outlineStyle)).toBe('solid');
+ if(width<768) for(let i=0;i<8;i++){await page.keyboard.press('Tab');expect(await dialog.evaluate(e=>e.contains(document.activeElement))).toBe(true);}
+ await page.emulateMedia({reducedMotion:'reduce'}); expect(await ring.evaluate(e=>getComputedStyle(e).animationName)).toBe('none');
+ await page.screenshot({path:`docs/reports/evidence/daily-status-crystal-cui-2/${width}-${theme}-${info.project.name}-discipline.png`});
+ await info.attach('cui2-geometry',{body:JSON.stringify({settingsGeometry,waterGeometry,disciplineGeometry}),contentType:'application/json'});
+ await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
+ expect(await page.evaluate(() => (window as any).__cuiUsage.getState().allowsBoundaryAction('new-work'))).toBe(false);
+});

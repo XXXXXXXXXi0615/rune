@@ -3,6 +3,7 @@ import {
   useHydrationStore,
   getDailyEntries,
   getDailyTotal,
+  getDailyRawTotal,
   getLatestEntryOfDay,
   migrateHydrationState,
   migrateLegacyAppWaterState,
@@ -218,10 +219,15 @@ describe('HydrationStore — settings', () => {
     useHydrationStore.getState().setDailyGoal(3000);
     useHydrationStore.getState().setQuickAmounts([50, 60]);
     useHydrationStore.getState().resetSettings();
-    expect(useHydrationStore.getState().settings).toEqual({
+    expect(useHydrationStore.getState().settings).toMatchObject({
       dailyGoalMl: HYDRATION_DEFAULT_GOAL_ML,
       quickAmounts: HYDRATION_DEFAULT_QUICK_AMOUNTS,
+      selectedDrinkId: 'water',
+      selectedAmountMl: 240,
     });
+    expect(useHydrationStore.getState().settings.drinks?.map((d) => d.id)).toEqual(
+      ['water', 'tea', 'coffee', 'milk', 'yogurt', 'juice', 'beer'],
+    );
   });
 });
 
@@ -280,19 +286,37 @@ describe('HydrationStore — v1 → v2 migration', () => {
     };
     const envelope = { state, version: 2 };
     const migrated = migrateHydrationState(envelope, 2);
-    expect(migrated).toEqual({
-      ...state,
-      legacyAppWaterMigrationVersion: 0,
+    expect(migrated.legacyAppWaterMigrationVersion).toBe(0);
+    expect(migrated.entries[0]).toMatchObject({
+      amountMl: 250,
+      drinkId: 'water',
+      ratioPercent: 100,
+      hydratedMl: 250,
     });
+    expect(migrated.settings).toMatchObject({
+      dailyGoalMl: 2000,
+      quickAmounts: [100, 250, 500],
+    });
+    expect(migrated.settings.drinks?.some((d) => d.id === 'water')).toBe(true);
   });
 
-  it('passes v3 canonical state through unchanged', () => {
+  it('upgrades v3 canonical state to v4 and stamps plain records as water', () => {
     const state = {
-      entries: [makeEntry({ amountMl: 250 })],
+      entries: [makeEntry({ id: 'keep', amountMl: 250 })],
       settings: { dailyGoalMl: 2000, quickAmounts: [100, 250, 500] },
       legacyAppWaterMigrationVersion: 1,
     };
-    expect(migrateHydrationState(state, 3)).toBe(state);
+    const migrated = migrateHydrationState(state, 3);
+    expect(migrated).not.toBe(state);
+    expect(migrated.legacyAppWaterMigrationVersion).toBe(1);
+    expect(migrated.entries[0]).toMatchObject({
+      id: 'keep',
+      amountMl: 250,
+      drinkId: 'water',
+      ratioPercent: 100,
+      hydratedMl: 250,
+    });
+    expect(migrated.settings.selectedDrinkId).toBe('water');
   });
 
   it('preserves legacy history across days (no deletion)', () => {
@@ -332,7 +356,7 @@ describe('HydrationStore — legacy AppData.water closure', () => {
     expect(migrated.entries.map(entry => [entry.dateKey, entry.amountMl])).toEqual([
       ['2026-08-21', 900], ['2026-08-22', 750],
     ]);
-    expect(migrated.settings).toEqual({ dailyGoalMl: 2600, quickAmounts: [300, 100, 250, 500] });
+    expect(migrated.settings).toEqual({ dailyGoalMl: 2600, quickAmounts: [300, 100, 200, 250, 500] });
     expect(migrated.legacyAppWaterMigrationVersion).toBe(1);
   });
 
@@ -357,5 +381,55 @@ describe('HydrationStore — legacy AppData.water closure', () => {
     const migrated = migrateLegacyAppWaterState(empty(), { ...legacyWater, dailyLogs: {} });
     expect(migrated.entries).toHaveLength(1);
     expect(migrated.entries[0]).toMatchObject({ dateKey: '2026-08-22', amountMl: 750, source: 'migration' });
+  });
+});
+
+
+describe('HydrationStore — v4 drinks and hydrated totals', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', {
+      _data: {} as Record<string, string>,
+      getItem(key: string) { return (this as any)._data[key] ?? null; },
+      setItem(key: string, value: string) { (this as any)._data[key] = value; },
+      removeItem(key: string) { delete (this as any)._data[key]; },
+    });
+    useHydrationStore.setState({
+      entries: [],
+      settings: { dailyGoalMl: 2000, quickAmounts: [...HYDRATION_DEFAULT_QUICK_AMOUNTS] },
+      legacyAppWaterMigrationVersion: 0,
+    });
+  });
+
+  it('treats one-tap addEntry as water at 100%', () => {
+    expect(useHydrationStore.getState().addEntry(250, 'quick_add')).toBe(true);
+    const entry = useHydrationStore.getState().entries[0];
+    expect(entry).toMatchObject({ amountMl: 250, drinkId: 'water', ratioPercent: 100, hydratedMl: 250 });
+    expect(getDailyTotal(useHydrationStore.getState().entries, entry.dateKey)).toBe(250);
+  });
+
+  it('records coffee at 80% and keeps the frozen ratio after later edits', () => {
+    const today = localToday();
+    expect(useHydrationStore.getState().addDrinkEntry({ amountMl: 240, drinkId: 'coffee', source: 'picker' })).toBe(true);
+    expect(getDailyTotal(useHydrationStore.getState().entries, today)).toBe(192);
+    useHydrationStore.getState().setDrinkRatio('coffee', 50);
+    expect(getDailyTotal(useHydrationStore.getState().entries, today)).toBe(192);
+    expect(useHydrationStore.getState().settings.drinks?.find((d) => d.id === 'coffee')?.ratioPercent).toBe(50);
+  });
+
+  it('adds a custom drink, then records it at the chosen ratio', () => {
+    const created = useHydrationStore.getState().addCustomDrink({ label: '椰奶', ratioPercent: 70 });
+    expect(created?.id.startsWith('custom:')).toBe(true);
+    expect(useHydrationStore.getState().addDrinkEntry({ amountMl: 200, drinkId: created!.id, source: 'picker' })).toBe(true);
+    const today = localToday();
+    expect(getDailyTotal(useHydrationStore.getState().entries, today)).toBe(140);
+    expect(getDailyRawTotal(useHydrationStore.getState().entries, today)).toBe(200);
+  });
+
+  it('falls back to raw ml for pre-v4 records that have no hydratedMl', () => {
+    const today = localToday();
+    useHydrationStore.setState({
+      entries: [makeEntry({ id: 'legacy', dateKey: today, amountMl: 300 })],
+    });
+    expect(getDailyTotal(useHydrationStore.getState().entries, today)).toBe(300);
   });
 });

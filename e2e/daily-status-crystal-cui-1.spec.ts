@@ -1,0 +1,101 @@
+import { writeFile } from 'node:fs/promises';
+import { expect } from '@playwright/test';
+import { test, seedHeader, openHeader, readyHeader } from './helpers/headerClosure';
+
+for (const width of [360, 390, 430, 1024, 1440]) for (const theme of ['light', 'dark']) {
+ test(`${width} ${theme}: crystal truth, geometry and preserved actions`, async ({ page }, info) => {
+  await page.clock.install({ time: new Date('2026-10-11T14:26:00') });
+  await page.setViewportSize({ width, height: 932 });
+  await seedHeader(page);
+  await page.addInitScript(() => {
+   (window as any).__crystalRejections = [];
+   window.addEventListener('unhandledrejection', event => (window as any).__crystalRejections.push(String(event.reason)));
+   if (sessionStorage.getItem('crystal-seeded')) return;
+   sessionStorage.setItem('crystal-seeded', 'yes');
+   const record = (date: string, status: string) => ({ id: date, date, kind: 'clock_in', status, clockInAt: status === 'late' ? `${date}T12:00:00` : null, clockOutAt: null, isLate: status === 'late', graceMinutesUsed: 0, report: null, makeupReason: null, moonDewAwarded: 0, ticketNumber: date, createdAt: `${date}T12:00:00`, updatedAt: `${date}T12:00:00` });
+   localStorage.setItem('lunartide-check-in', JSON.stringify({ version: 1, state: { records: [record('2026-10-10', 'late'), record('2026-10-09', 'makeup_required'), record('2026-10-08', 'pending')], corrections: [], settlements: [], policy: { mode: 'simple', clockInDeadline: '23:59', clockOutDeadline: '23:59', graceMinutes: 30, makeupHours: 48, consequenceLevel: 'standard', requireReport: false }, milestoneRewards: [], dismissedTodayDate: null } }));
+  });
+  await openHeader(page);
+  await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+  const trigger = page.getByTestId('top-utility-main');
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: '今日狀態', exact: true });
+  await expect(dialog).toHaveAttribute('data-motion', 'open');
+  await expect(dialog).toHaveClass(/dt-crystal-checkin/);
+  if (width < 768) { for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); expect(await dialog.evaluate(e => e.contains(document.activeElement))).toBe(true); } }
+  await expect(page.getByTestId('report-today-pending')).toContainText('目前時間');
+  await expect(page.locator('.dt-crystal-date')).toContainText('2026-10-11');
+  await expect(page.getByTestId('report-rail-value')).toHaveText('本月報備 1 / 31 天');
+  await expect(dialog.getByRole('progressbar', { name: '本月報備天數' })).toHaveAttribute('value', '1');
+  await expect(dialog.locator('[data-date-key="2026-10-10"]')).toHaveAttribute('aria-label', /遲到/);
+  await expect(dialog.locator('[data-date-key="2026-10-09"]')).toHaveAttribute('aria-label', /漏簽/);
+  await expect(dialog.locator('[data-date-key="2026-10-08"]')).toHaveAttribute('aria-label', /未報備/);
+  await expect(dialog.locator('[data-date-key="2026-10-12"]')).toHaveAttribute('aria-label', /尚未到來/);
+  const geometry = await dialog.evaluate(el => {
+   const r = el.getBoundingClientRect(), f = document.getElementById('app')!.getBoundingClientRect();
+   const dates = Array.from(el.querySelectorAll<HTMLElement>('[data-date-key]')).map(e => ({ date: e.dataset.dateKey, rect: e.getBoundingClientRect().toJSON() }));
+   const rows = Array.from(el.querySelectorAll('.dt-honeycomb-week')).map(e => getComputedStyle(e).transform);
+   const body = el.querySelector('.dt-dock-body')!;
+   return { rect: r.toJSON(), frame: f.toJSON(), dates, rows, overflow: body.scrollWidth > body.clientWidth + 1 };
+  });
+  expect(geometry.rect.left).toBeGreaterThanOrEqual(geometry.frame.left);
+  expect(geometry.rect.right).toBeLessThanOrEqual(geometry.frame.right + 1);
+  expect(geometry.overflow).toBe(false);
+  for (const d of geometry.dates) { expect(d.rect.width).toBeGreaterThanOrEqual(44); expect(d.rect.height).toBeGreaterThanOrEqual(44); }
+  expect(geometry.rows.every(v => v === 'none')).toBe(true);
+  // October 2026 starts Thursday: Sunday-first index 4; Oct 11 is Sunday.
+  const first = geometry.dates.find(d => d.date === '2026-10-01')!;
+  const sunday = geometry.dates.find(d => d.date === '2026-10-11')!;
+  expect(first.rect.x).toBeGreaterThan(sunday.rect.x);
+  const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem('lunartide-check-in')!).state);
+  const before = await snapshot();
+  await dialog.locator('[data-date-key="2026-10-10"]').click();
+  await expect(page.getByTestId('report-selected-date')).toContainText('遲到');
+  expect((await snapshot()).records).toEqual(before.records);
+  const rail = dialog.locator('.dt-crystal-rail');
+  await expect(rail.locator('input,[role="slider"],[tabindex]')).toHaveCount(0);
+  await rail.click();
+  const railBox = (await rail.boundingBox())!;
+  await page.mouse.move(railBox.x + 8, railBox.y + railBox.height - 8);
+  await page.mouse.down(); await page.mouse.move(railBox.x + railBox.width - 8, railBox.y + railBox.height - 8); await page.mouse.up();
+  expect((await snapshot()).records).toEqual(before.records);
+  await dialog.locator('[data-date-key="2026-10-11"]').click();
+  const today = dialog.locator('[data-date-key="2026-10-11"]');
+  await page.keyboard.press('Tab');
+  await today.focus();
+  await expect.poll(() => today.locator('polygon').evaluate(e => getComputedStyle(e).stroke)).not.toBe('rgba(0, 0, 0, 0)');
+  await today.press('Enter');
+  await page.getByTestId('report-action').click();
+  await expect(page.getByTestId('report-today-result')).toContainText('報備時刻');
+  await expect(page.getByTestId('report-rail-value')).toHaveText('本月報備 2 / 31 天');
+  const saved = await snapshot();
+  const receipt = saved.records.find((r: any) => r.date === '2026-10-11');
+  expect(receipt.status).toBe('completed');
+  expect(saved.settlements).toHaveLength(1);
+  expect(saved.settlements[0].moonDewAmount).toBe(receipt.moonDewAwarded);
+  expect(receipt.moonDewAwarded).toBeGreaterThan(0);
+  await dialog.getByRole('slider', { name: '今日心境', exact: true }).press('End');
+  await expect(dialog.getByRole('slider', { name: '今日心境', exact: true })).toHaveValue('10');
+  await dialog.getByRole('tab', { name: '飲水', exact: true }).click();
+  await page.getByTestId('hyd-quick-250').click();
+  await expect(page.getByTestId('hyd-total')).toHaveText('250');
+  await dialog.getByRole('tab', { name: '作息', exact: true }).click();
+  await expect(dialog.getByLabel('作息狀態', { exact: true })).toBeVisible();
+  await expect(dialog.locator('.boundary-status')).toBeVisible();
+  await dialog.getByRole('tab', { name: '報備', exact: true }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await dialog.evaluate(e => getComputedStyle(e).animationName)).toBe('none');
+  await page.screenshot({ path: `docs/reports/evidence/daily-status-crystal-cui-1/${width}-${theme}-${info.project.name}.png` });
+  await writeFile(`docs/reports/evidence/daily-status-crystal-cui-1/${width}-${theme}-${info.project.name}-geometry.json`, JSON.stringify(geometry, null, 2));
+  await info.attach('crystal-geometry', { body: JSON.stringify(geometry), contentType: 'application/json' });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
+  await page.reload(); await readyHeader(page); await trigger.click();
+  await expect(page.getByTestId('report-rail-value')).toHaveText('本月報備 2 / 31 天');
+  const reloaded = await snapshot();
+  expect(reloaded.records.filter((r: any) => r.date === '2026-10-11')).toHaveLength(1);
+  expect(reloaded.settlements).toEqual(saved.settlements);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => (window as any).__crystalRejections)).toEqual([]);
+ });
+}

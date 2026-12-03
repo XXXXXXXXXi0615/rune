@@ -1,0 +1,61 @@
+/* ── 今日飲水 tab — Hydration Cup 2.5D ────────────────────────────────
+   Layout only. The face check-in / undo buttons keep their existing
+   `#daily-status-surface` rules in response-protocol.css; colours come from
+   the Daily Status terminal scope. No second palette, no new glass layer.
+   ──────────────────────────────────────────────────────────────────── */
+
+.hyd-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 4px 8px;
+  min-height: 0;
+}
+
+/* The shared Daily Status shell sets `gap: 16px` on every `.dt-dock-content`;
+   this tab wins on specificity rather than on stylesheet order. */
+:root[data-theme] .rp-surface .dt-dock-content.hyd-tab {
+  gap: 12px;
+}
+
+.hyd-tab .hyd-check-in-actions {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+/* Vessel sits below the face row so the two never overlap. */
+.hyd-vessel-stage {
+  --hyd-stage-h: clamp(160px, 42vw, 220px);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  gap: 0;
+  flex: 0 0 auto;
+  height: var(--hyd-stage-h);
+  min-height: 148px;
+  padding: 0;
+}
+
+.hyd-vessel-stage .hyd-cup {
+  width: calc(var(--hyd-stage-h) * 0.882);
+  max-width: 100%;
+}
+
+/* Goal reached — one soft pill over the water line, as before. */
+.hyd-vessel-stage > .hyd-vessel__complete {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  backdrop-filter: blur(5px);
+}

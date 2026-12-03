@@ -1,0 +1,170 @@
+/* ── Hydration Cup 2.5D ───────────────────────────────────────────────
+   Presentation only. No backdrop-filter: the cup sits inside the Daily
+   Status surface, which already owns the glass. Adding a second blurred
+   layer here would nest two backdrop roots and cost a full-screen sample.
+   ──────────────────────────────────────────────────────────────────── */
+
+.hyd-cup {
+  position: relative;
+  width: clamp(104px, 30vw, 150px);
+  max-width: 100%;
+  margin: 0 auto;
+  color: var(--text);
+}
+
+.hyd-cup__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* Lifts the glass off a pale panel without painting an opaque body — the
+     vessel still reads as glass, not as a flat block. */
+  filter: drop-shadow(0 8px 16px rgba(24, 46, 66, 0.22));
+}
+
+.hyd-cup__amount {
+  position: absolute;
+  top: 12%;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  font-size: clamp(13px, 3.6vw, 16px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--text);
+  text-shadow: 0 1px 6px rgba(8, 16, 24, 0.5);
+  pointer-events: none;
+}
+
+.hyd-cup__amount small {
+  font-size: 0.7em;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.hyd-cup.is-empty .hyd-cup__amount {
+  color: var(--text-3, var(--text));
+  text-shadow: none;
+}
+
+.hyd-cup__decoration { color: var(--text); }
+
+/* One-shot rim highlight on a successful record. */
+.hyd-cup.is-pulsing .hyd-cup__shine {
+  animation: hyd-cup-pulse 820ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes hyd-cup-pulse {
+  0% { stroke-opacity: 0.9; stroke-width: 4; }
+  35% { stroke-opacity: 1; stroke-width: 7; }
+  100% { stroke-opacity: 1; stroke-width: 4; }
+}
+
+/* ── Right-side vertical level slider ────────────────────────────────
+   Native range input: keyboard, touch and screen-reader semantics stay
+   native. Vertical presentation is CSS only, so the value contract is
+   untouched. */
+.hyd-level {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: visible;
+  align-items: center;
+  justify-items: center;
+  gap: 4px;
+  width: 44px;
+  flex: 0 0 44px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3, var(--text-2));
+}
+
+.hyd-level__cap { opacity: 0.72; }
+
+.hyd-level__slider {
+  -webkit-appearance: none;
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 44px;
+  height: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.hyd-level__slider::-webkit-slider-runnable-track {
+  width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text, #fff) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text, #fff) 10%, transparent);
+}
+
+.hyd-level__slider::-moz-range-track {
+  width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text, #fff) 14%, transparent);
+}
+
+.hyd-level__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-left: -10px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, #bfe7ff 55%, transparent);
+  background: radial-gradient(circle at 34% 30%, #f4fcff 0%, #b9e2f6 42%, #6ea8c8 100%);
+  box-shadow: 0 2px 8px rgba(8, 20, 32, 0.42);
+}
+
+.hyd-level__slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, #bfe7ff 55%, transparent);
+  background: radial-gradient(circle at 34% 30%, #f4fcff 0%, #b9e2f6 42%, #6ea8c8 100%);
+  box-shadow: 0 2px 8px rgba(8, 20, 32, 0.42);
+}
+
+.hyd-level__slider:focus-visible {
+  outline: 2px solid var(--accent, #8fdcff);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+/* Legacy engines without vertical `writing-mode` on range inputs: rotate a
+   horizontal slider inside the same 44px column. Hit-testing follows the
+   transform, so the vertical bar stays the only interactive area. */
+.hyd-level--rotated .hyd-level__slider {
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  width: 96px;
+  height: 44px;
+  min-height: 0;
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hyd-cup.is-pulsing .hyd-cup__shine { animation: none; }
+}
+
+/* Light theme: the glass edge is near-white, which disappears on the cream
+   surface. A darker hairline keeps the vessel readable at 0 ml. */
+[data-theme='light'] .hyd-cup__body > path {
+  stroke: color-mix(in srgb, #2f4a5e 52%, transparent);
+  stroke-width: 2.4;
+}
+
+[data-theme='light'] .hyd-cup__reflection ellipse:first-child {
+  stroke-opacity: 0.55;
+}

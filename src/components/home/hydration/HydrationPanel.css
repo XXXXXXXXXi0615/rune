@@ -1,0 +1,494 @@
+.hyd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 2px 20px;
+  color: var(--status-ink, var(--text));
+}
+
+.hyd-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hyd-hero__readout {
+  text-align: center;
+}
+
+.hyd-hero__total {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.hyd-hero__total strong {
+  font-weight: 650;
+}
+
+.hyd-hero__total span {
+  font-size: 18px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.hyd-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 10%, transparent);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* Hero already shows 1,212 / 2,000 ml; the on-cup label sat on the rim. */
+.hyd-panel .hyd-cup__amount { display: none; }
+
+.hyd-hero__vessel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.hyd-panel .hyd-cup {
+  width: min(148px, 40vw);
+}
+
+.hyd-hero__caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hyd-hero__drink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hyd-face {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 8%, transparent);
+  color: inherit;
+  font-family: "Noto Sans Symbols", "Apple Symbols", "Segoe UI Symbol", "PingFang TC", "Noto Sans CJK TC", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.hyd-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hyd-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: 0.78;
+  cursor: pointer;
+}
+
+.hyd-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 16px 8px 2px;
+  scrollbar-width: none;
+}
+
+.hyd-rail::-webkit-scrollbar { display: none; }
+
+.hyd-rail__item,
+.hyd-picker__item {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 52px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hyd-rail__orb,
+.hyd-picker__orb,
+.hyd-entry-row__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hyd-drink, #6eb6d6) 32%, color-mix(in srgb, #fff 18%, transparent));
+  color: var(--hyd-drink, #6eb6d6);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hyd-drink, #6eb6d6) 35%, transparent);
+}
+
+.hyd-rail__item.is-selected .hyd-rail__orb,
+.hyd-picker__item.is-selected .hyd-picker__orb {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #c9b3dd 90%, white), 0 0 0 4px color-mix(in srgb, #c9b3dd 45%, transparent);
+}
+
+.hyd-add {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #d8c6ea 0%, #c9b3dd 48%, #b399d0 100%);
+  color: #2b2140;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px color-mix(in srgb, #c9b3dd 38%, transparent);
+}
+
+.hyd-add--compact { min-height: 44px; font-size: 15px; }
+
+.hyd-add__hint {
+  margin: -8px 0 0;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.62;
+}
+
+.hyd-sizes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.hyd-size {
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 9%, transparent);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hyd-size.is-selected {
+  background: color-mix(in srgb, #c9b3dd 42%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c9b3dd 70%, transparent);
+}
+
+.hyd-size--custom {
+  border: 1px dashed color-mix(in srgb, var(--status-ink, #fff) 28%, transparent);
+  background: transparent;
+}
+
+.hyd-stack {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 10%, transparent);
+}
+
+.hyd-stack i { display: block; height: 100%; }
+
+.hyd-empty {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.62;
+}
+
+.hyd-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hyd-entry-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.hyd-entry-row__meta,
+.hyd-entry-row__amount {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hyd-entry-row__meta strong,
+.hyd-entry-row__amount b { font-size: 14px; font-weight: 650; }
+
+.hyd-entry-row__meta small,
+.hyd-entry-row__amount small { font-size: 11px; opacity: 0.62; }
+
+.hyd-entry-row__amount { text-align: right; }
+
+.hyd-entry-row__remove,
+.hyd-sheet__close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hyd-undo-link { align-self: flex-start; }
+
+#daily-status-surface > .hyd-sheet-backdrop,
+.hyd-sheet-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 58px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 14px;
+  background: color-mix(in srgb, #1a1224 28%, transparent);
+  border-radius: 0 0 28px 28px;
+}
+
+.hyd-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  padding: 12px 16px 28px;
+  border-radius: 22px;
+  background: color-mix(in srgb, #1c1626 96%, #2a2236);
+  color: var(--status-ink, var(--text));
+  box-shadow: 0 -16px 40px color-mix(in srgb, #110c18 45%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+.hyd-sheet__grab {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin: 0;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 28%, transparent);
+}
+
+.hyd-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin: 0 0 8px;
+}
+
+.hyd-sheet__head h3 { margin: 0; font-size: 17px; }
+
+.hyd-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px 6px;
+  margin-bottom: 8px;
+}
+
+.hyd-rail__orb.is-dashed,
+.hyd-picker__orb.is-dashed,
+.hyd-picker__item--custom .hyd-picker__orb {
+  box-sizing: border-box;
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed color-mix(in srgb, var(--status-ink, #fff) 55%, transparent);
+  color: var(--status-ink, inherit);
+}
+
+.hyd-ratio-card,
+.hyd-goal-card,
+.hyd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hyd-ratio-card,
+.hyd-goal-card {
+  margin-top: 2px;
+  padding: 8px 12px 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 7%, transparent);
+}
+
+.hyd-ratio-card h4,
+.hyd-goal-card h4 { margin: 0 0 6px; font-size: 14px; }
+
+.hyd-ratio-card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+
+.hyd-ratio-card__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.hyd-ratio-card input[type='range'] {
+  --hyd-bar: var(--hyd-drink, #c9b3dd);
+  --hyd-track: color-mix(in srgb, var(--status-ink, #fff) 18%, transparent);
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.hyd-ratio-card input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--hyd-bar) 0 var(--hyd-ratio, 0%),
+    var(--hyd-track) var(--hyd-ratio, 0%) 100%
+  );
+}
+.hyd-ratio-card input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hyd-bar);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hyd-bar) 55%, #fff);
+  cursor: pointer;
+}
+.hyd-ratio-card input[type='range']::-moz-range-track {
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hyd-track);
+}
+.hyd-ratio-card input[type='range']::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hyd-bar);
+}
+.hyd-ratio-card input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hyd-bar);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hyd-bar) 55%, #fff);
+  cursor: pointer;
+}
+
+.hyd-disclaimer {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  opacity: 0.68;
+}
+
+.hyd-field span { font-size: 12px; opacity: 0.72; }
+
+.hyd-field input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--status-ink, #fff) 10%, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+@media (max-width: 360px) {
+  .hyd-hero__total { font-size: 24px; }
+  .hyd-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 4px; }
+  .hyd-add { font-size: 14px; }
+}
+
+html[data-theme='day'] .hyd-add,
+html[data-appearance='light'] .hyd-add,
+.theme-day .hyd-add {
+  color: #2b2140;
+}
+
+html[data-theme='day'] .hyd-sheet,
+html[data-appearance='light'] .hyd-sheet,
+.theme-day .hyd-sheet,
+html[data-theme='light'] .hyd-sheet {
+  background: color-mix(in srgb, #fbf8fc 96%, #ffffff);
+  color: var(--status-ink, #2a2433);
+}
+
+/* Light-theme milk and yogurt: cream circles stay warm, icons darken to ≥ 3:1. */
+html[data-theme='light'] :is(.hyd-rail__orb, .hyd-picker__orb, .hyd-entry-row__icon)[data-drink='milk'],
+html[data-appearance='light'] :is(.hyd-rail__orb, .hyd-picker__orb, .hyd-entry-row__icon)[data-drink='milk'],
+.theme-day :is(.hyd-rail__orb, .hyd-picker__orb, .hyd-entry-row__icon)[data-drink='milk'] {
+  --hyd-drink-glyph: #7a5a28;
+  color: var(--hyd-drink-glyph);
+  background: color-mix(in srgb, #ead9b0 72%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c4a35a 40%, transparent);
+}
+html[data-theme='light'] :is(.hyd-rail__orb, .hyd-picker__orb, .hyd-entry-row__icon)[data-drink='yogurt'],
+html[data-appearance='light'] :is(.hyd-rail__orb, .hyd-picker__orb, .hyd-entry-row__icon)[data-drink='yogurt'],
+.theme-day :is(.hyd-rail__orb, .hyd-picker__orb, .hyd-entry-row__icon)[data-drink='yogurt'] {
+  --hyd-drink-glyph: #8b4e3a;
+  color: var(--hyd-drink-glyph);
+  background: color-mix(in srgb, #edcbb8 76%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c48a72 42%, transparent);
+}
+
+html[data-theme='light'] .hyd-ratio-card input[type='range'],
+html[data-appearance='light'] .hyd-ratio-card input[type='range'],
+.theme-day .hyd-ratio-card input[type='range'],
+html[data-theme='light'] .hyd-sheet .hyd-ratio-card input[type='range'] {
+  --hyd-track: color-mix(in srgb, #2a2433 16%, transparent);
+}
+
+/* Light-theme milk and yogurt slider fills: keep the cream/peach hue, darken the bar and thumb. */
+html[data-theme='light'] .hyd-ratio-card input[data-drink='milk'],
+html[data-appearance='light'] .hyd-ratio-card input[data-drink='milk'],
+.theme-day .hyd-ratio-card input[data-drink='milk'] {
+  --hyd-bar: #8a6428;
+}
+html[data-theme='light'] .hyd-ratio-card input[data-drink='yogurt'],
+html[data-appearance='light'] .hyd-ratio-card input[data-drink='yogurt'],
+.theme-day .hyd-ratio-card input[data-drink='yogurt'] {
+  --hyd-bar: #a05a42;
+}

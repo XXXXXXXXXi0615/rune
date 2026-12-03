@@ -1,450 +1,506 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   getDailyEntries,
   getDailyTotal,
-  getLatestEntryOfDay,
+  getResolvedDrinks,
+  getSelectedAmountMl,
+  getSelectedDrink,
   useHydrationStore,
-  HYDRATION_MAX_ENTRY_ML,
   type HydrationEntry,
 } from '@/store/useHydrationStore';
 import { toLocalDateString } from '@/utils/date';
-import { deriveWaterProgress } from '@/features/home/dailyRitualPresentation';
-import { WheelPicker } from '@/components/ui/WheelPicker';
+import {
+  HYDRATION_DEFAULT_SIZE_ML,
+  HYDRATION_DISCLAIMER,
+  HYDRATION_SIZE_PRESETS,
+  type DrinkDef,
+  type DrinkId,
+  formatHydrationMl,
+  hydrateVolume,
+} from '@/features/home/hydrationDrinks';
+import { HydrationCup } from '@/components/home/HydrationCup';
+import { DrinkGlyph, PlusGlyph } from '@/components/home/hydration/HydrationIcons';
+import './HydrationTabContent.css';
+import './hydration/HydrationPanel.css';
 
-const SOURCE_LABEL: Record<HydrationEntry['source'], string> = {
-  quick_add: '快捷',
-  custom: '自訂',
-  migration: '匯入',
-};
+const FACE_ADD_ML = 100;
+type Sheet = 'drinks' | 'records' | 'settings' | 'custom-size' | 'custom-drink' | null;
 
 function formatTime(ts: number): string {
-  const d = new Date(ts);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const date = new Date(ts);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-/**
- * 今日飲水 — second tab of the daily dock.
- *
- * Phase 1 consolidation:
- *   main view     — current / goal summary, water vessel, quick refill,
- *                   today's records (+ undo), 飲水設定 entry
- *   settings view — 每日目標 (1500 / 2000 / 2500 / 自訂) and 快捷補水設定,
- *                   reusing the existing `useHydrationStore` owners only
- *
- * Exactly one subview exists at a time inside the same Daily Tide window. Goal
- * presets persist immediately; the quick-amounts editor keeps an explicit
- * draft → 儲存 / 取消 flow, so the footer reads the neutral 「設定已同步」.
- */
-/**
- * Phase 2 — quick-amount picker:
- *   the settings quick section lists the canonical `quickAmounts` as touch
- *   chips; tapping one (or ＋) opens an in-surface wheel picker whose draft is
- *   only written on 完成 (`setQuickAmounts`) — 取消 never writes. The wheel
- *   steps by 50 ml up to the owner's single-entry cap; an existing off-grid
- *   value is kept representable inside its own picker session.
- */
-const GOAL_PRESETS = [1500, 2000, 2500] as const;
-const QUICK_AMOUNT_STEP = 50;
-/** Mirrors `useHydrationStore.setQuickAmounts`'s six-entry cap (owner validation). */
-const QUICK_AMOUNT_MAX_COUNT = 6;
-const QUICK_AMOUNT_ADD_FALLBACKS = [500, 250, 100, 750, 1000, 150];
+function drinkLabel(drinks: DrinkDef[], entry: HydrationEntry): string {
+  const found = drinks.find((drink) => drink.id === entry.drinkId);
+  return found?.label ?? '水';
+}
 
-function buildQuickAmountOptions(current: number): number[] {
-  const options: number[] = [];
-  for (let amount = QUICK_AMOUNT_STEP; amount <= HYDRATION_MAX_ENTRY_ML; amount += QUICK_AMOUNT_STEP) {
-    options.push(amount);
-  }
-  if (current > 0 && !options.includes(current)) options.push(current);
-  return options.sort((a, b) => a - b);
+function drinkColor(drinks: DrinkDef[], id: string | undefined): string {
+  return drinks.find((drink) => drink.id === id)?.color ?? '#6eb6d6';
 }
 
 export function HydrationTabContent() {
-  const entries = useHydrationStore((s) => s.entries);
-  const settings = useHydrationStore((s) => s.settings);
-  const addEntry = useHydrationStore((s) => s.addEntry);
-  const removeEntry = useHydrationStore((s) => s.removeEntry);
-  const undoLastEntry = useHydrationStore((s) => s.undoLastEntry);
-  const setDailyGoal = useHydrationStore((s) => s.setDailyGoal);
-  const setQuickAmounts = useHydrationStore((s) => s.setQuickAmounts);
-  const resetSettings = useHydrationStore((s) => s.resetSettings);
+  const entries = useHydrationStore((state) => state.entries);
+  const settings = useHydrationStore((state) => state.settings);
+  const addDrinkEntry = useHydrationStore((state) => state.addDrinkEntry);
+  const removeEntry = useHydrationStore((state) => state.removeEntry);
+  const undoLastEntry = useHydrationStore((state) => state.undoLastEntry);
+  const setSelectedDrink = useHydrationStore((state) => state.setSelectedDrink);
+  const setSelectedAmount = useHydrationStore((state) => state.setSelectedAmount);
+  const setDrinkRatio = useHydrationStore((state) => state.setDrinkRatio);
+  const setDailyGoal = useHydrationStore((state) => state.setDailyGoal);
+  const addCustomDrink = useHydrationStore((state) => state.addCustomDrink);
 
   const dateKey = toLocalDateString();
-  const todayEntries = useMemo(
-    () => getDailyEntries(entries, dateKey).slice().reverse(),
-    [entries, dateKey],
-  );
+  const drinks = useMemo(() => getResolvedDrinks(settings), [settings]);
+  const selected = useMemo(() => getSelectedDrink(settings), [settings]);
+  const sizeMl = getSelectedAmountMl(settings);
+  const todayEntries = useMemo(() => getDailyEntries(entries, dateKey).slice().reverse(), [entries, dateKey]);
   const total = useMemo(() => getDailyTotal(entries, dateKey), [entries, dateKey]);
   const goal = settings.dailyGoalMl;
-  const remaining = Math.max(0, goal - total);
-  const pct = deriveWaterProgress(total, goal);
-  const lastEntry = useMemo(() => getLatestEntryOfDay(entries, dateKey), [entries, dateKey]);
+  const [pulse, setPulse] = useState(0);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [customSize, setCustomSize] = useState(String(sizeMl));
+  const [customName, setCustomName] = useState('');
+  const [customRatio, setCustomRatio] = useState('100');
+  const [goalDraft, setGoalDraft] = useState(String(goal));
+  const openerRef = useRef<HTMLElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
-  const [view, setView] = useState<'main' | 'settings'>('main');
-  const [customAmount, setCustomAmount] = useState('');
-  const [customError, setCustomError] = useState<string | null>(null);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [showAllEntries, setShowAllEntries] = useState(false);
-  const [customGoalOpen, setCustomGoalOpen] = useState(false);
-  const [goalInput, setGoalInput] = useState(String(goal));
-  const [quickPicker, setQuickPicker] = useState<{ index: number | null; value: number; removed: boolean; options: number[] } | null>(null);
+  const hydratedPreview = hydrateVolume(sizeMl, selected.ratioPercent);
+  const isPresetSize = (HYDRATION_SIZE_PRESETS as readonly number[]).includes(sizeMl);
 
-  const submitCustom = () => {
-    const value = Number(customAmount);
-    if (customAmount.trim() === '' || !Number.isFinite(value) || value <= 0) {
-      setCustomError('請輸入大於 0 的飲水量（ml）。');
-      return;
-    }
-    if (value > 3000) {
-      setCustomError('單筆上限 3000 ml，請調低後再紀錄。');
-      return;
-    }
-    if (addEntry(value, 'custom')) {
-      setCustomAmount('');
-      setCustomError(null);
-      setCustomOpen(false);
-    }
+  const openSheet = (next: Sheet, opener?: HTMLElement | null) => {
+    openerRef.current = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setSheet(next);
   };
 
-  const applyGoal = () => {
-    if (goalInput.trim() === '') return;
-    const value = Number(goalInput);
-    if (!Number.isFinite(value)) return;
-    const clamped = Math.max(250, Math.min(6000, Math.round(value)));
-    setDailyGoal(clamped);
-    setGoalInput(String(clamped));
-    setCustomGoalOpen(false);
-  };
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+    requestAnimationFrame(() => openerRef.current?.focus());
+  }, []);
 
-  const selectGoalPreset = (amount: number) => {
-    setDailyGoal(amount);
-    setGoalInput(String(amount));
-    setCustomGoalOpen(false);
-  };
-
-  const openQuickPicker = (index: number | null, value: number) => {
-    setQuickPicker({ index, value, removed: false, options: buildQuickAmountOptions(value) });
-  };
-
-  const pickerOpen = quickPicker !== null;
-  /**
-   * The wheel positions itself inside its own mount frame, before the browser
-   * has laid the new subtree out, so that first assignment would be clamped to
-   * the top (and the snap event would rewrite the draft). Mount it on one frame
-   * with index 0, then move it to the real index on the next frame.
-   */
-  const [quickWheelPhase, setQuickWheelPhase] = useState<'idle' | 'mounted' | 'positioned'>('idle');
   useEffect(() => {
-    if (!pickerOpen) {
-      setQuickWheelPhase('idle');
-      return undefined;
-    }
-    setQuickWheelPhase('mounted');
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setQuickWheelPhase('positioned'));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
+    if (!sheet) return undefined;
+    const node = sheetRef.current;
+    const focusable = node?.querySelector<HTMLElement>('button, input, [href], [tabindex]:not([tabindex="-1"])');
+    focusable?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeSheet();
     };
-  }, [pickerOpen]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [sheet, closeSheet]);
 
-  const confirmQuickPicker = () => {
-    if (!quickPicker) return;
-    const { index, value, removed } = quickPicker;
-    const next = removed && index !== null
-      ? settings.quickAmounts.filter((_, i) => i !== index)
-      : index === null
-        ? [...settings.quickAmounts, value]
-        : settings.quickAmounts.map((amount, i) => (i === index ? value : amount));
-    setQuickAmounts(next.filter((amount, i) => next.indexOf(amount) === i));
-    setQuickPicker(null);
+  const addCurrent = useCallback((amount = sizeMl, source: HydrationEntry['source'] = 'picker') => {
+    if (addDrinkEntry({ amountMl: amount, drinkId: selected.id, source })) setPulse((value) => value + 1);
+  }, [addDrinkEntry, selected.id, sizeMl]);
+
+  const breakdown = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const entry of todayEntries) {
+      const id = entry.drinkId ?? 'water';
+      totals.set(id, (totals.get(id) ?? 0) + (entry.hydratedMl ?? entry.amountMl));
+    }
+    const sum = [...totals.values()].reduce((acc, value) => acc + value, 0) || 1;
+    return [...totals.entries()].map(([id, value]) => ({
+      id,
+      value,
+      color: drinkColor(drinks, id),
+      share: (value / sum) * 100,
+    }));
+  }, [todayEntries, drinks]);
+
+  const applyCustomSize = () => {
+    const amount = Math.round(Number(customSize));
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    setSelectedAmount(amount);
+    closeSheet();
   };
 
-  const defaultAddAmount = QUICK_AMOUNT_ADD_FALLBACKS.find((amount) => !settings.quickAmounts.includes(amount)) ?? QUICK_AMOUNT_STEP;
-
-  const handleResetSettings = () => {
-    resetSettings();
-    setGoalInput(String(2000));
-    setQuickPicker(null);
-    setCustomGoalOpen(false);
+  const applyCustomDrink = () => {
+    const created = addCustomDrink({ label: customName, ratioPercent: Number(customRatio) });
+    if (created) {
+      setCustomName('');
+      setCustomRatio('100');
+      closeSheet();
+    }
   };
-
-  const isPresetGoal = (GOAL_PRESETS as readonly number[]).includes(goal);
-
-  if (view === 'settings') {
-    return (
-      <div className="dt-dock-content hyd-tab" data-testid="hydration-tab" data-hyd-view="settings">
-        <div className="hyd-settings-view" data-testid="hyd-settings-view">
-          <button
-            type="button"
-            className="hyd-settings-back"
-            data-testid="hyd-settings-back"
-            onClick={() => setView('main')}
-          >
-            <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-            返回
-          </button>
-
-          <div className="hyd-section">
-            <div className="hyd-section__title">每日目標</div>
-            <div className="hyd-goal-options" role="radiogroup" aria-label="每日飲水目標">
-              {GOAL_PRESETS.map((amount) => (
-                <button
-                  key={amount}
-                  type="button"
-                  role="radio"
-                  aria-checked={goal === amount}
-                  className={`hyd-goal-option${goal === amount ? ' is-active' : ''}`}
-                  data-testid={`hyd-goal-option-${amount}`}
-                  onClick={() => selectGoalPreset(amount)}
-                >
-                  {amount} ml
-                </button>
-              ))}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!isPresetGoal}
-                className={`hyd-goal-option${!isPresetGoal ? ' is-active' : ''}`}
-                data-testid="hyd-goal-option-custom"
-                onClick={() => { setGoalInput(String(goal)); setCustomGoalOpen(true); }}
-              >
-                自訂
-              </button>
-            </div>
-            {customGoalOpen && (
-              <div className="hyd-custom-row">
-                <input
-                  type="number"
-                  min={250}
-                  max={6000}
-                  inputMode="numeric"
-                  autoFocus
-                  value={goalInput}
-                  onChange={(e) => setGoalInput(e.target.value)}
-                  onBlur={applyGoal}
-                  onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                  aria-label="每日目標（ml）"
-                  data-testid="hyd-goal-input"
-                />
-                <button type="button" className="hyd-mini-btn hyd-mini-btn--primary" onClick={applyGoal} data-testid="hyd-goal-save">儲存</button>
-              </div>
-            )}
-            <span className="hyd-settings__hint">已自動儲存</span>
-          </div>
-
-          <div className="hyd-section">
-            <div className="hyd-section__title">快捷補水設定</div>
-            {!quickPicker ? (
-              <div className="hyd-quick-chips" data-testid="hyd-quick-chips">
-                {settings.quickAmounts.map((amount, index) => (
-                  <button
-                    key={amount}
-                    type="button"
-                    className="hyd-quick-chip"
-                    data-testid={`hyd-quick-chip-${amount}`}
-                    onClick={() => openQuickPicker(index, amount)}
-                  >
-                    +{amount}<small>ml</small>
-                  </button>
-                ))}
-                {settings.quickAmounts.length < QUICK_AMOUNT_MAX_COUNT && (
-                  <button
-                    type="button"
-                    className="hyd-quick-chip hyd-quick-chip--add"
-                    data-testid="hyd-quick-add"
-                    aria-label="新增快捷量"
-                    onClick={() => openQuickPicker(null, defaultAddAmount)}
-                  >＋</button>
-                )}
-              </div>
-            ) : (
-              <div className="hyd-quick-picker" data-testid="hyd-quick-picker" data-hyd-picker-phase={quickWheelPhase}>
-                {quickPicker.removed && quickPicker.index !== null ? (
-                  <p className="hyd-quick-picker__remove" data-testid="hyd-quick-picker-remove-note">
-                    將移除 +{settings.quickAmounts[quickPicker.index]} ml
-                  </p>
-                ) : (
-                  <>
-                    <p className="hyd-settings__current" data-testid="hyd-quick-picker-value">{quickPicker.value} ml</p>
-                    {quickWheelPhase !== 'idle' && <WheelPicker
-                      height={216}
-                      separators={['ml']}
-                      columns={[{
-                        items: quickPicker.options.map((amount) => String(amount)),
-                        selectedIndex: quickWheelPhase === 'positioned'
-                          ? Math.max(0, quickPicker.options.indexOf(quickPicker.value))
-                          : 0,
-                        onChange: (optionIndex) => setQuickPicker((current) => (
-                          current ? { ...current, value: current.options[optionIndex] } : current
-                        )),
-                        ariaLabel: '快捷補水量（ml）',
-                      }]}
-                    />}
-                  </>
-                )}
-                <div className="hyd-quick-picker__actions">
-                  {quickPicker.index !== null && (
-                    <button
-                      type="button"
-                      className={`hyd-mini-btn hyd-mini-btn--ghost${quickPicker.removed ? ' is-armed' : ''}`}
-                      aria-pressed={quickPicker.removed}
-                      data-testid="hyd-quick-picker-delete"
-                      onClick={() => setQuickPicker((current) => (current ? { ...current, removed: !current.removed } : current))}
-                    >{quickPicker.removed ? '取消移除' : '刪除'}</button>
-                  )}
-                  <button type="button" className="hyd-mini-btn hyd-mini-btn--ghost" data-testid="hyd-quick-picker-cancel" onClick={() => setQuickPicker(null)}>取消</button>
-                  <button type="button" className="hyd-mini-btn hyd-mini-btn--primary" data-testid="hyd-quick-picker-save" onClick={confirmQuickPicker}>完成</button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="hyd-section hyd-settings-reset">
-            <button type="button" className="hyd-section__link hyd-section__link--danger" onClick={handleResetSettings} data-testid="hyd-settings-reset">恢復預設</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="dt-dock-content hyd-tab" data-testid="hydration-tab" data-hyd-view="main">
-      <div className="dt-panel-date" data-testid="hyd-date">{dateKey} · 今日飲水</div>
-
-      {/* 1. 今日摘要 */}
-      <div className="hyd-summary" data-testid="hyd-summary">
-        <div className="hyd-summary__total">
-          <span data-testid="hyd-total">{total}</span>
-          <small>/ {goal} ml</small>
+    <div className="dt-dock-content hyd-tab hyd-panel" data-testid="hydration-tab" data-hyd-view="main">
+      <div className="hyd-hero">
+        <div className="hyd-hero__readout">
+          <p className="hyd-hero__total" data-testid="hyd-total">
+            <strong>{formatHydrationMl(total)}</strong>
+            <span> / {formatHydrationMl(goal)} ml</span>
+          </p>
+          <span className="hyd-chip" data-testid="hyd-estimate-chip">折算水分・估算</span>
         </div>
-        <div className="hyd-summary__goal">
-          <span className="hyd-summary__remaining" data-testid="hyd-remaining">
-            {remaining > 0 ? `還差 ${remaining} ml` : '今日補水完成'}
-          </span>
-        </div>
-      </div>
-
-      {/* 2. 水位進度 */}
-      <div className="hyd-vessel-stage">
-      <div
-        className={`hyd-progress hyd-vessel${pct >= 100 ? ' hyd-progress--done' : ''}`}
-        role="progressbar"
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="今日飲水進度"
-        data-testid="hyd-progress"
-      >
-        <div className="hyd-vessel__shine" aria-hidden="true" />
-        <div className="hyd-progress__wave" style={{ height: `${pct}%` }} data-testid="hyd-progress-wave">
-          <i />
-          <i />
-        </div>
-        <b data-testid="hyd-pct">{pct}%</b>
-        {pct >= 100 && <span className="hyd-vessel__complete" data-testid="hyd-complete">今日潮位已滿</span>}
-      </div>
-      </div>
-
-      {/* 3. 快捷補水 */}
-      <div className="hyd-section">
-        <div className="hyd-section__title">快捷補水</div>
-        <div className="hyd-quick-row" data-testid="hyd-quick-row">
-          {settings.quickAmounts.map((amount) => (
+        <div className="hyd-hero__vessel">
+          <HydrationCup ml={total} capacityMl={goal} pulse={pulse} liquidColor={selected.color} />
+          <div className="hyd-hero__caption">
+            <span className="hyd-hero__drink" data-testid="hyd-selected-label" style={{ color: selected.color }}>
+              <DrinkGlyph drinkId={selected.id} />
+              {selected.label}
+            </span>
             <button
-              key={amount}
               type="button"
-              className="hyd-quick-btn"
-              data-testid={`hyd-quick-${amount}`}
-              data-amount={amount}
-              onClick={() => addEntry(amount, 'quick_add')}
+              className="hyd-face"
+              data-testid="hyd-face"
+              aria-label={`快速記錄 ${selected.label} ${FACE_ADD_ML} ml`}
+              onClick={() => addCurrent(FACE_ADD_ML, 'quick_add')}
             >
-              +{amount}<small>ml</small>
+              (╹▽╹)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section className="hyd-rail-block">
+        <div className="hyd-section-head">
+          <span>飲品</span>
+          <button type="button" className="hyd-text-link" data-testid="hyd-all-drinks" onClick={(event) => openSheet('settings', event.currentTarget)}>
+            全部
+            <Chevron />
+          </button>
+        </div>
+        <div className="hyd-rail" data-testid="hyd-drink-rail">
+          {drinks.map((drink) => (
+            <button
+              key={drink.id}
+              type="button"
+              className={`hyd-rail__item${selected.id === drink.id ? ' is-selected' : ''}`}
+              data-testid={`hyd-drink-chip-${drink.id}`}
+              aria-pressed={selected.id === drink.id}
+              onClick={() => setSelectedDrink(drink.id)}
+            >
+              <span className="hyd-rail__orb" data-drink={drink.id} style={{ '--hyd-drink': drink.color, '--hyd-ratio': `${drink.ratioPercent}%` } as CSSProperties}>
+                <DrinkGlyph drinkId={drink.id} />
+              </span>
+              <span>{drink.label}</span>
             </button>
           ))}
           <button
             type="button"
-            className="hyd-quick-btn hyd-quick-btn--custom"
-            data-testid="hyd-custom-toggle"
-            aria-expanded={customOpen}
-            onClick={() => setCustomOpen((v) => !v)}
+            className="hyd-rail__item"
+            data-testid="hyd-drink-chip-custom"
+            aria-label="自訂飲品"
+            onClick={(event) => {
+              setCustomName('');
+              setCustomRatio('100');
+              openSheet('custom-drink', event.currentTarget);
+            }}
           >
-            自訂
+            <span className="hyd-rail__orb is-dashed">
+              <PlusGlyph />
+            </span>
+            <span>自訂</span>
           </button>
         </div>
-        {customOpen && (
-          <div className="hyd-custom-row" data-testid="hyd-custom-row">
-            <input
-              type="number"
-              min={1}
-              max={3000}
-              inputMode="numeric"
-              placeholder="輸入 ml（上限 3000）"
-              value={customAmount}
-              onChange={(e) => { setCustomAmount(e.target.value); setCustomError(null); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') submitCustom(); }}
-              data-testid="hyd-custom-input"
-            />
-            <button type="button" className="hyd-mini-btn hyd-mini-btn--primary" onClick={submitCustom} disabled={!customAmount} data-testid="hyd-custom-add">紀錄</button>
-          </div>
-        )}
-        {customError && (
-          <p className="hyd-error" role="alert" data-testid="hyd-error">{customError}</p>
-        )}
+      </section>
+
+      <button
+        type="button"
+        className="hyd-add"
+        data-testid="hyd-add"
+        onClick={() => addCurrent(sizeMl, 'picker')}
+      >
+        ＋ 加一杯{selected.label}・{sizeMl} ml
+      </button>
+      <p className="hyd-add__hint">這次約折算 {hydratedPreview} ml 水分</p>
+
+      <div className="hyd-sizes" role="group" aria-label="容量">
+        {HYDRATION_SIZE_PRESETS.map((amount) => (
+          <button
+            key={amount}
+            type="button"
+            className={`hyd-size${sizeMl === amount ? ' is-selected' : ''}`}
+            data-testid={`hyd-size-${amount}`}
+            aria-pressed={sizeMl === amount}
+            onClick={() => setSelectedAmount(amount)}
+          >
+            {amount}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`hyd-size hyd-size--custom${!isPresetSize ? ' is-selected' : ''}`}
+          data-testid="hyd-size-custom"
+          aria-pressed={!isPresetSize}
+          onClick={(event) => {
+            setCustomSize(String(sizeMl));
+            openSheet('custom-size', event.currentTarget);
+          }}
+        >
+          {!isPresetSize ? `${sizeMl}` : '自訂'}
+        </button>
       </div>
 
-      {/* 4. 今日紀錄 */}
-      <div className="hyd-section">
-        <div className="hyd-section__title hyd-section__title--row">
-          <span>今日紀錄</span>
-          {lastEntry && <button type="button" className="hyd-section__link" onClick={undoLastEntry} data-testid="hyd-undo">
-            復原最後一筆
-          </button>}
+      <section className="hyd-today">
+        <div className="hyd-section-head">
+          <span data-testid="hyd-today-count">今天・{todayEntries.length} 筆</span>
+          <button type="button" className="hyd-text-link" data-testid="hyd-view-all" onClick={(event) => openSheet('records', event.currentTarget)}>
+            查看全部
+            <Chevron />
+          </button>
         </div>
+        {todayEntries.length > 0 && (
+          <div className="hyd-stack" data-testid="hyd-stacked-bar" aria-hidden="true">
+            {breakdown.map((part) => (
+              <i key={part.id} style={{ width: `${part.share}%`, background: part.color }} />
+            ))}
+          </div>
+        )}
         {todayEntries.length === 0 ? (
-          <p className="hyd-empty" data-testid="hyd-empty">今天的第一口水還沒記下</p>
+          <p className="hyd-empty" data-testid="hyd-empty">今天的第一口還沒記下</p>
         ) : (
           <ul className="hyd-entry-list" data-testid="hyd-entry-list">
-            {(showAllEntries ? todayEntries : todayEntries.slice(0, 5)).map((entry) => (
-              <li key={entry.id} className="hyd-entry-row" data-testid="hyd-entry-row">
-                <i />
-                <span>
-                  <strong>{entry.amountMl} ml</strong>
-                  <small>{formatTime(entry.recordedAt)} · {SOURCE_LABEL[entry.source]}</small>
-                </span>
-                <button
-                  type="button"
-                  className="hyd-entry-remove"
-                  aria-label={`刪除 ${entry.amountMl} ml`}
-                  onClick={() => removeEntry(entry.id)}
-                  data-testid={`hyd-entry-remove-${entry.id}`}
-                >
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              </li>
+            {todayEntries.slice(0, 4).map((entry) => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                label={drinkLabel(drinks, entry)}
+                color={drinkColor(drinks, entry.drinkId)}
+                onRemove={() => removeEntry(entry.id)}
+              />
             ))}
           </ul>
         )}
-        {todayEntries.length > 5 && <button type="button" className="hyd-section__link hyd-entry-more" onClick={() => setShowAllEntries((value) => !value)}>
-          {showAllEntries ? '收合紀錄' : `查看其餘 ${todayEntries.length - 5} 筆`}
-        </button>}
-      </div>
+        {todayEntries.length > 0 && (
+          <button type="button" className="hyd-text-link hyd-undo-link" data-testid="hyd-undo" onClick={undoLastEntry}>
+            撤回上一筆
+          </button>
+        )}
+      </section>
 
-      {/* 5. 飲水設定入口 */}
-      <div className="hyd-section hyd-settings">
-        <button
-          type="button"
-          className="hyd-settings__toggle"
-          onClick={() => setView('settings')}
-          data-testid="hyd-settings-toggle"
-        >
-          飲水設定
-          <span className="hyd-settings__chevron">›</span>
-        </button>
-      </div>
+      {sheet && createPortal(
+        <div className="hyd-sheet-backdrop" data-testid="hyd-sheet-backdrop" onClick={closeSheet}>
+          <div
+            className="hyd-sheet"
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            data-testid={sheet === 'drinks' || sheet === 'settings' ? 'hyd-drink-sheet' : `hyd-sheet-${sheet}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="hyd-sheet__grab" aria-hidden="true" />
+            {sheet === 'custom-size' && (
+              <>
+                <header className="hyd-sheet__head">
+                  <h3>自訂容量</h3>
+                  <CloseSheet onClose={closeSheet} />
+                </header>
+                <label className="hyd-field">
+                  <span>毫升</span>
+                  <input inputMode="numeric" value={customSize} onChange={(event) => setCustomSize(event.target.value)} data-testid="hyd-custom-size-input" />
+                </label>
+                <button type="button" className="hyd-add hyd-add--compact" data-testid="hyd-custom-size-save" onClick={applyCustomSize}>使用這個容量</button>
+              </>
+            )}
+
+            {sheet === 'custom-drink' && (
+              <>
+                <header className="hyd-sheet__head">
+                  <h3>自訂飲品</h3>
+                  <CloseSheet onClose={closeSheet} />
+                </header>
+                <label className="hyd-field">
+                  <span>名稱</span>
+                  <input value={customName} onChange={(event) => setCustomName(event.target.value)} data-testid="hyd-custom-name" maxLength={16} />
+                </label>
+                <label className="hyd-field">
+                  <span>折算比例 %</span>
+                  <input inputMode="numeric" value={customRatio} onChange={(event) => setCustomRatio(event.target.value)} data-testid="hyd-custom-ratio" />
+                </label>
+                <button type="button" className="hyd-add hyd-add--compact" data-testid="hyd-custom-drink-save" onClick={applyCustomDrink}>加入並選用</button>
+              </>
+            )}
+
+            {sheet === 'records' && (
+              <>
+                <header className="hyd-sheet__head">
+                  <h3>今天・{todayEntries.length} 筆</h3>
+                  <CloseSheet onClose={closeSheet} />
+                </header>
+                {todayEntries.length === 0 ? (
+                  <p className="hyd-empty">還沒有紀錄</p>
+                ) : (
+                  <ul className="hyd-entry-list">
+                    {todayEntries.map((entry) => (
+                      <EntryRow
+                        key={entry.id}
+                        entry={entry}
+                        label={drinkLabel(drinks, entry)}
+                        color={drinkColor(drinks, entry.drinkId)}
+                        onRemove={() => removeEntry(entry.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            {(sheet === 'drinks' || sheet === 'settings') && (
+              <>
+                <header className="hyd-sheet__head">
+                  <h3>選擇飲品</h3>
+                  <CloseSheet onClose={closeSheet} />
+                </header>
+                <div className="hyd-picker" data-testid="hyd-picker-grid">
+                  {drinks.map((drink) => (
+                    <button
+                      key={drink.id}
+                      type="button"
+                      className={`hyd-picker__item${selected.id === drink.id ? ' is-selected' : ''}`}
+                      data-testid={`hyd-pick-${drink.id}`}
+                      onClick={() => setSelectedDrink(drink.id)}
+                    >
+                      <span className="hyd-picker__orb" data-drink={drink.id} style={{ '--hyd-drink': drink.color, '--hyd-ratio': `${drink.ratioPercent}%` } as CSSProperties}>
+                        <DrinkGlyph drinkId={drink.id} />
+                      </span>
+                      <span>{drink.label}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="hyd-picker__item hyd-picker__item--custom"
+                    data-testid="hyd-pick-custom"
+                    onClick={() => {
+                      setCustomName('');
+                      setCustomRatio('100');
+                      setSheet('custom-drink');
+                    }}
+                  >
+                    <span className="hyd-picker__orb is-dashed">
+                      <PlusGlyph />
+                    </span>
+                    <span>自訂</span>
+                  </button>
+                </div>
+
+                <div className="hyd-ratio-card">
+                  <h4>折算成水分</h4>
+                  <ul>
+                    {drinks.map((drink) => (
+                      <li key={drink.id}>
+                        <div className="hyd-ratio-card__row">
+                          <span>{drink.label}</span>
+                          <strong>{drink.ratioPercent}%</strong>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={5}
+                          value={drink.ratioPercent}
+                          aria-label={`${drink.label}折算比例`}
+                          data-testid={`hyd-ratio-${drink.id}`}
+                          data-drink={drink.id}
+                          onChange={(event) => setDrinkRatio(drink.id, Number(event.target.value))}
+                          style={{ '--hyd-drink': drink.color, '--hyd-ratio': `${drink.ratioPercent}%` } as CSSProperties}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="hyd-disclaimer" data-testid="hyd-disclaimer">{HYDRATION_DISCLAIMER}</p>
+                </div>
+
+                {sheet === 'settings' && (
+                  <div className="hyd-goal-card" data-testid="hyd-settings-sheet">
+                    <h4>每日目標</h4>
+                    <div className="hyd-sizes">
+                      {[1500, 2000, 2500].map((amount) => (
+                        <button
+                          key={amount}
+                          type="button"
+                          className={`hyd-size${goal === amount ? ' is-selected' : ''}`}
+                          data-testid={`hyd-goal-${amount}`}
+                          onClick={() => { setDailyGoal(amount); setGoalDraft(String(amount)); }}
+                        >
+                          {amount}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="hyd-field">
+                      <span>自訂目標（ml）</span>
+                      <input inputMode="numeric" value={goalDraft} onChange={(event) => setGoalDraft(event.target.value)} data-testid="hyd-goal-input" />
+                    </label>
+                    <button
+                      type="button"
+                      className="hyd-add hyd-add--compact"
+                      data-testid="hyd-goal-save"
+                      onClick={() => {
+                        const amount = Math.round(Number(goalDraft));
+                        if (Number.isFinite(amount) && amount > 0) setDailyGoal(amount);
+                      }}
+                    >
+                      儲存目標
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      , document.getElementById('daily-status-surface') ?? document.body)}
     </div>
   );
 }
+
+function Chevron() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function CloseSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <button type="button" className="hyd-sheet__close" aria-label="關閉" onClick={onClose}>
+      ×
+    </button>
+  );
+}
+
+function EntryRow({
+  entry,
+  label,
+  color,
+  onRemove,
+}: {
+  entry: HydrationEntry;
+  label: string;
+  color: string;
+  onRemove: () => void;
+}) {
+  const hydrated = entry.hydratedMl ?? entry.amountMl;
+  return (
+    <li className="hyd-entry-row" data-testid="hyd-entry-row">
+      <span className="hyd-entry-row__icon" data-drink={entry.drinkId ?? 'water'} style={{ '--hyd-drink': color } as CSSProperties}>
+        <DrinkGlyph drinkId={entry.drinkId ?? 'water'} />
+      </span>
+      <span className="hyd-entry-row__meta">
+        <strong>{label}</strong>
+        <small>{formatTime(entry.recordedAt)}</small>
+      </span>
+      <span className="hyd-entry-row__amount">
+        <b>{entry.amountMl} ml</b>
+        <small>折算 {hydrated}</small>
+      </span>
+      <button type="button" className="hyd-entry-row__remove" aria-label={`刪除 ${label} ${entry.amountMl} ml`} data-testid={`hyd-entry-remove-${entry.id}`} onClick={onRemove}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M6 7h12M10 7V5h4v2M9 7v12m6-12v12M8 7l.7 12h6.6L16 7" />
+        </svg>
+      </button>
+    </li>
+  );
+}
+
+export { HYDRATION_DEFAULT_SIZE_ML };
