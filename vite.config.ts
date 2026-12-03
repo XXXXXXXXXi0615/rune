@@ -5,7 +5,7 @@ import path from 'path'
 
 function companionReleaseGatePlugin(includeLogos: boolean): Plugin {
   return {
-    name: 'lunartide-companion-release-gate',
+    name: 'noctivelle-companion-release-gate',
     apply: 'build',
     closeBundle() {
       if (!includeLogos) {

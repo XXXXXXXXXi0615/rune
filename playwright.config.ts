@@ -17,17 +17,17 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /voice-runtime\.spec\.ts/,
+      testIgnore: [/voice-runtime\.spec\.ts/, /retired\//],
       use: { browserName: 'chromium' },
     },
     {
       name: 'chrome-local',
-      testIgnore: /voice-runtime\.spec\.ts/,
+      testIgnore: [/voice-runtime\.spec\.ts/, /retired\//],
       use: { channel: 'chrome' },
     },
     {
       name: 'webkit',
-      testIgnore: /voice-runtime\.spec\.ts/,
+      testIgnore: [/voice-runtime\.spec\.ts/, /retired\//],
       use: { browserName: 'webkit' },
     },
     {

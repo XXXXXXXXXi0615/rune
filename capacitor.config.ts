@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.lunartide.app',
-  appName: 'Rune',
+  appName: 'Noctivelle',
   webDir: 'dist',
   plugins: {
     Keyboard: { resize: 'native', resizeOnFullScreen: true },

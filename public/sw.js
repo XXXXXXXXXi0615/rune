@@ -3,6 +3,7 @@
    Do NOT cache user data (API responses, localStorage is client-side). */
 
 const CACHE_NAME = 'lunartide-v3'
+const MAP_OFFLINE_CACHE_NAME = 'lunartide-map-offline-v1'
 const OLD_APP_SHELL_CACHES = new Set(['lunartide-v1', 'lunartide-v2', 'lunartide-app-shell-v1'])
 const APP_BASE = new URL('./', self.registration.scope)
 const INDEX_URL = new URL('index.html', APP_BASE).href
@@ -39,6 +40,46 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
 
   if (request.method !== 'GET' || url.origin !== self.location.origin) {
+    return
+  }
+
+  async function offlineMapResponse(request) {
+    const cache = await caches.open(MAP_OFFLINE_CACHE_NAME)
+    const cached = await cache.match(request)
+    const range = request.headers.get('range')
+    if (cached) {
+      if (!range) return cached
+      const match = /^bytes=(\d+)-(\d*)$/.exec(range)
+      if (match) {
+        const buffer = await cached.arrayBuffer()
+        const start = Number(match[1])
+        const end = match[2] ? Math.min(Number(match[2]), buffer.byteLength - 1) : buffer.byteLength - 1
+        if (Number.isFinite(start) && start <= end && start < buffer.byteLength) {
+          return new Response(buffer.slice(start, end + 1), {
+            status: 206,
+            headers: {
+              'Content-Type': cached.headers.get('content-type') || 'application/octet-stream',
+              'Content-Range': `bytes ${start}-${end}/${buffer.byteLength}`,
+              'Content-Length': String(end - start + 1),
+              'Accept-Ranges': 'bytes',
+            },
+          })
+        }
+        return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${buffer.byteLength}` } })
+      }
+      return cached
+    }
+    try {
+      const response = await fetch(range ? new Request(request.url, { headers: { Range: range } }) : request)
+      if (response.ok && !range) cache.put(request, response.clone()).catch(() => {})
+      return response
+    } catch { return Response.error() }
+  }
+
+  // MapLibre can bypass the service worker for tile fetches in some WebKit builds,
+  // so this remains a fallback; the main thread also reads CacheStorage directly.
+  if (url.pathname.includes('/offline-map/')) {
+    event.respondWith(offlineMapResponse(request))
     return
   }
 
