@@ -1,0 +1,101 @@
+.rune-map-shortcuts {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.rune-map-page .rune-map-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 72px;
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: .76rem;
+  background: var(--map-glass);
+  box-shadow: 0 2px 5px #24182e1a;
+}
+.rune-map-shortcut span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rune-map-shortcut-ok { border-color: var(--map-accent) !important; }
+.rune-map-shortcut-alert { display: grid; place-items: center; width: 16px; height: 16px; margin-left: -2px; border-radius: 50%; color: var(--map-accent-ink); background: var(--map-danger); font-size: .62rem; font-weight: 800; }
+.rune-map-shortcut-prune { position: relative; z-index: 4; display: flex; width: max-content; max-width: 100%; min-height: 34px; margin: 4px 0 0 -4px; padding: 0 10px; border: 1px solid var(--map-danger) !important; border-radius: 999px; color: var(--map-danger); background: var(--map-glass); font-size: .7rem; font-weight: 700; }
+.rune-map-shortcut-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 10px; }
+.rune-map-page .rune-map-shortcut-actions button { flex: 1 1 82px; min-height: 44px; border-radius: 12px; font-size: .7rem; }
+.rune-map-top :is(.rune-map-shortcuts, .rune-map-shortcut-prune) { pointer-events: auto; }
+.rune-map-shortcut-item { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
+.rune-map-page .rune-map-shortcut-settings { min-width: 44px; padding-inline: 0; color: var(--map-muted); background: var(--map-glass); }
+.rune-map-shortcut-picker {
+  position: absolute;
+  z-index: 7;
+  top: calc(100% + 7px);
+  left: 0;
+  display: grid;
+  gap: 4px;
+  width: min(300px, calc(100vw - 24px));
+  max-height: min(310px, 48dvh);
+  padding: 9px 10px 10px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--map-paper);
+}
+.rune-map-shortcut-picker-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rune-map-shortcut-picker-header strong { font-size: .92rem; }
+.rune-map-shortcut-picker p { margin: 2px 0 4px; color: var(--map-muted); font-size: .74rem; }
+.rune-map-page .rune-map-shortcut-remove { min-height: 38px; border-radius: 11px; border-color: var(--map-danger); color: var(--map-danger); background: transparent; font-size: .73rem; }
+.rune-map-shortcut-places { display: grid; max-height: 196px; margin: 2px 0 0; padding: 0 2px 2px 0; overflow: auto; overscroll-behavior: contain; list-style: none; scrollbar-width: thin; }
+.rune-map-shortcut-places li + li { border-top: 1px solid var(--map-edge); }
+.rune-map-shortcut-places .rune-map-row { min-height: 50px; }
+.rune-map-shortcut-check { color: var(--map-accent); font-weight: 800; }
+.rune-map-shortcut-empty { margin: 4px 0 2px; color: var(--map-muted); font-size: .76rem; }
+.rune-map-offline {
+  display: grid;
+  gap: 5px;
+  padding: 7px 8px 8px;
+  border-radius: 12px;
+  background: var(--map-soft);
+  font-size: .75rem;
+}
+.rune-map-offline strong { font-size: .8rem; }
+.rune-map-offline p { margin: 0; color: var(--map-muted); line-height: 1.35; }
+.rune-map-offline [role='status'] { color: var(--map-ink); font-weight: 650; }
+.rune-map-offline-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.rune-map-page .rune-map-offline-actions button { min-height: 38px; border-radius: 10px; font-size: .72rem; }
+.rune-map-offline-range {
+  position: absolute;
+  left: var(--map-gutter);
+  right: var(--map-gutter);
+  top: calc(176px + var(--map-keyboard, 0px));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--map-gutter));
+  padding: 7px 10px;
+  border: 1px solid var(--map-edge);
+  border-radius: 15px;
+  background: var(--map-glass);
+  backdrop-filter: blur(var(--rune-glass-blur-floating, 14px));
+  font-size: .78rem;
+}
+.rune-map-page[data-map-source='offline'] .rune-map-status { top: calc(176px + var(--map-keyboard, 0px)); }
+.rune-map-page[data-map-source='offline'] .rune-map-toast-region { top: calc(176px + var(--map-keyboard, 0px)); }
+.rune-map-page[data-map-source='offline'] .rune-map-global-error { top: calc(233px + var(--map-keyboard, 0px)); }
+@media (min-width: 1024px) {
+  .rune-map-shortcut-picker { width: min(300px, calc(var(--map-top-width, 470px) - 8px)); }
+}
+@media (max-width: 360px) {
+  .rune-map-page .rune-map-shortcut { min-width: 64px; padding-inline: 7px; font-size: .71rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rune-map-shortcut-picker, .rune-map-offline-range { animation: none; }
+}

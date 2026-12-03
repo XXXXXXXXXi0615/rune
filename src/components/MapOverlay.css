@@ -1,0 +1,152 @@
+/* Home map entry + full-screen world overlay.
+   Motion is pure CSS keyframes (no animation library). */
+
+.map-entry-row {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+}
+
+.map-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  min-height: 36px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 999px;
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  letter-spacing: .1em;
+  line-height: 1;
+  color: var(--text-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .2s, color .2s, border-color .2s;
+}
+
+.map-entry-btn:hover {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  color: var(--text);
+}
+
+.map-entry-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.map-entry-btn svg { flex: none; }
+
+/* ── Overlay ──────────────────────────────────────────────────────── */
+
+/* Two-class selector: it must outrank `.mobile-shell-overlay--dialog`
+   regardless of stylesheet injection order. */
+.mobile-shell-overlay.map-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 26px 16px;
+  background: rgba(18, 12, 8, .85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: mapFadeIn .3s cubic-bezier(.34, 1.4, .64, 1);
+}
+
+@keyframes mapFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* The world is a 941×1672 portrait canvas: width is clamped by both viewport
+   axes so the aspect ratio is never stretched and the label still fits. */
+.map-overlay-inner {
+  position: relative;
+  width: min(92vw, calc(76vh * 941 / 1672));
+  animation: mapScaleIn .35s cubic-bezier(.34, 1.4, .64, 1);
+}
+
+@keyframes mapScaleIn {
+  from { transform: scale(.88); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+.map-overlay-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .5);
+}
+
+/* The world keeps its own geometry; only the Home page gutters are dropped. */
+.map-overlay .rune-pixel-world {
+  width: 100%;
+  padding: 0;
+}
+
+.map-overlay .rune-pixel-world__viewport {
+  border-radius: 20px;
+}
+
+/* ── Landscape scene variant (Moonlit Room v0.1) ───────────────────── */
+
+.mobile-shell-overlay.map-overlay.map-overlay--stage {
+  /* Option C: stretch and let the inner pad the loft into vertical centre.
+     Overflow-y is a last-resort fallback on short screens. */
+  align-items: stretch;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.map-overlay.map-overlay--stage .map-overlay-inner {
+  width: 100%;
+  max-width: 1180px;
+  min-height: var(--map-stage-min-height, 100%);
+  box-sizing: border-box;
+  padding-top: var(--map-stage-pad-top, 0px);
+  display: flex;
+  flex-direction: column;
+  animation: mapScaleIn .35s cubic-bezier(.34, 1.4, .64, 1);
+}
+
+.map-overlay--stage .map-overlay-stage {
+  /* Layout C: height follows the loft aspect + the panel below the room. */
+  height: auto;
+  background: #0c1024;
+}
+
+.map-close-btn {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(30, 22, 16, .9);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 252, 246, .8);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .2s;
+  z-index: 5;
+}
+
+.map-close-btn:hover { background: rgba(50, 38, 28, .95); }
+.map-close-btn:focus-visible { outline: 2px solid rgba(255, 240, 214, .8); outline-offset: 2px; }
+
+.map-overlay-label {
+  text-align: center;
+  margin-top: 14px;
+  font-size: 11px;
+  color: rgba(255, 252, 246, .35);
+  letter-spacing: .18em;
+  font-family: var(--font-body, inherit);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-overlay,
+  .map-overlay-inner { animation: none; }
+}
