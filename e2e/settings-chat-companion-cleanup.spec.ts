@@ -78,7 +78,7 @@ test('chat group exposes exactly AI connection and memory rows', async ({ page }
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toHaveAttribute('data-settings-row', 'ai-connection');
   await expect(rows.nth(0)).toContainText('AI 連線與模型');
-  await expect(rows.nth(0)).toContainText('管理 API 連線、提供者與聊天模型');
+  await expect(rows.nth(0)).toContainText('連接 AI 閘道並選擇聊天模型');
   await expect(rows.nth(1)).toHaveAttribute('data-settings-row', 'memory-worldbook');
   await expect(rows.nth(1)).toContainText('記憶與世界書');
   await expect(page.locator('[data-settings-row="rune-profile"]')).toHaveCount(0);
@@ -101,7 +101,7 @@ test('old provider and model routes redirect to the merged page', async ({ page 
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
 
-test('merged page preserves credentials, saves models and survives reload', async ({ page }) => {
+test('legacy providers stay as removable entries and keep their credential ids', async ({ page }) => {
   const errors = collectErrors(page);
   const logs: string[] = [];
   page.on('console', (message) => logs.push(message.text()));
@@ -112,34 +112,31 @@ test('merged page preserves credentials, saves models and survives reload', asyn
   ] });
   await gotoReady(page, '/settings/chat/ai-connection');
 
-  await expect(page.getByTestId('settings-ai-provider-p-openai')).toBeChecked();
-  await expect(page.getByTestId('settings-ai-model-input')).toHaveValue('gpt-4o-cleanup');
-  await expect(page.getByTestId('settings-ai-summary-credential')).toHaveText('已設定');
+  await expect(page.getByTestId('settings-ai-empty')).toBeVisible();
+  await expect(page.getByTestId('settings-ai-status-headline')).toHaveText('尚未連線');
+  await expect(page.getByTestId('settings-ai-status-detail')).toContainText('聊天模型：gpt-4o-cleanup（舊版連線）');
+  await expect(page.getByRole('button', { name: '新增提供者' })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByTestId('settings-ai-provider-p-gemini').check();
-  await expect.poll(async () => (await readState(page)).providers.find((p: any) => p.id === 'p-gemini')?.isDefault).toBe(true);
-  await expect(page.getByTestId('settings-ai-model-input')).toHaveValue('gemini-pro-cleanup');
-  const afterSwitch = await readState(page);
+  await page.getByTestId('settings-ai-legacy').locator('summary').click();
+  await expect(page.getByTestId('settings-ai-legacy-row-p-openai')).toContainText('OpenAI Cleanup');
+  await expect(page.getByTestId('settings-ai-legacy-row-p-gemini')).toContainText('Gemini Cleanup');
+
   // Canonical credential migration moves legacy plaintext keys out of the
   // provider record; the retained flags/ids prove no credential was dropped.
-  expect(afterSwitch.providers.find((p: any) => p.id === 'p-openai')).toMatchObject({ hasCredential: true, credentialId: 'cred-p-openai' });
-  expect(afterSwitch.providers.find((p: any) => p.id === 'p-gemini')).toMatchObject({ hasCredential: true, credentialId: 'cred-p-gemini' });
-  expect(afterSwitch.providers.find((p: any) => p.id === 'p-openai')?.apiKey).toBe('');
-  expect(afterSwitch.providers.find((p: any) => p.id === 'p-gemini')?.apiKey).toBe('');
+  const afterOpen = await readState(page);
+  expect(afterOpen.providers.find((p: any) => p.id === 'p-openai')).toMatchObject({ hasCredential: true, credentialId: 'cred-p-openai' });
+  expect(afterOpen.providers.find((p: any) => p.id === 'p-openai')?.apiKey).toBe('');
 
-  await page.getByTestId('settings-ai-model-input').fill('gemini-cleanup-saved');
-  await page.getByTestId('settings-ai-save-model').click();
-  await expect(page.getByTestId('settings-ai-summary-model')).toHaveText('gemini-cleanup-saved');
-  await expect.poll(async () => (await readState(page)).providers.find((p: any) => p.id === 'p-gemini')?.model).toBe('gemini-cleanup-saved');
+  await page.getByTestId('settings-ai-legacy-remove-p-gemini').click();
+  await page.getByTestId('settings-ai-legacy-confirm-p-gemini').click();
+  await expect.poll(async () => (await readState(page)).providers.map((p: any) => p.id)).toEqual(['p-openai']);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await prepareInteractiveApp(page);
-  await expect(page.getByTestId('settings-ai-model-input')).toHaveValue('gemini-cleanup-saved');
-  await expect(page.getByTestId('settings-ai-summary-provider')).toContainText('Gemini Cleanup');
-  await page.screenshot({ path: `${EVIDENCE}/after-390-ai-connection.png`, fullPage: true });
-
-  await page.getByTestId('settings-ai-provider-p-openai').check();
-  await expect(page.getByTestId('settings-ai-model-input')).toHaveValue('gpt-4o-cleanup');
+  await page.getByTestId('settings-ai-legacy').locator('summary').click();
+  await expect(page.getByTestId('settings-ai-legacy-row-p-openai')).toBeVisible();
+  await expect(page.getByTestId('settings-ai-legacy-row-p-gemini')).toHaveCount(0);
 
   const bodyText = await page.locator('body').innerText();
   expect(bodyText).not.toContain(FAKE_OPENAI_KEY);
@@ -149,27 +146,42 @@ test('merged page preserves credentials, saves models and survives reload', asyn
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
 
-test('switching provider clears a stale chat-role model', async ({ page }) => {
+test('gateway: test connection lists models, enables them as shared-credential records, key is memory-only', async ({ page }) => {
   const errors = collectErrors(page);
-  await seed(page, {
-    providers: [
-      provider('p-openai', 'openai', 'OpenAI Cleanup', 'gpt-4o-cleanup', '', true),
-      provider('p-gemini', 'gemini', 'Gemini Cleanup', 'gemini-pro-cleanup', '', false),
-    ],
-    aiRoles: {
-      chat: { providerId: 'p-openai', model: 'gpt-4o-role', temperature: 0.7, maxTokens: 4096, contextWindow: 20, streaming: true, thinkingUi: false },
-      vision: { providerId: '', model: '', temperature: 0.7, maxTokens: 4096, contextWindow: 20, streaming: true, thinkingUi: false },
-      embedding: { providerId: '', model: '', temperature: 0.7, maxTokens: 4096, contextWindow: 20, streaming: true, thinkingUi: false },
-      speech: { providerId: '', model: '', temperature: 0.7, maxTokens: 4096, contextWindow: 20, streaming: true, thinkingUi: false },
-    },
+  const FIXTURE_GATEWAY_KEY = 'fixture-gateway-key-not-real';
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page);
+  await page.route('https://gw.fixture.test/v1/models', (route) => {
+    const auth = route.request().headers()['authorization'];
+    return route.fulfill({
+      status: auth === `Bearer ${FIXTURE_GATEWAY_KEY}` ? 200 : 401,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ data: [{ id: 'gpt-4o' }, { id: 'deepseek-chat' }, { id: 'qwen-max' }] }),
+    });
   });
   await gotoReady(page, '/settings/chat/ai-connection');
 
-  await expect(page.getByTestId('settings-ai-model-input')).toHaveValue('gpt-4o-role');
-  await page.getByTestId('settings-ai-provider-p-gemini').check();
-  await expect.poll(async () => (await readState(page)).aiRoles.chat).toMatchObject({ providerId: 'p-gemini', model: '' });
-  await expect(page.getByTestId('settings-ai-model-input')).toHaveValue('gemini-pro-cleanup');
-  expectClean(errors.pageErrors, errors.consoleErrors);
+  await page.getByTestId('settings-ai-gateway-url').fill('gw.fixture.test');
+  await page.getByTestId('settings-ai-gateway-key').fill('wrong-fixture-key');
+  await page.getByTestId('settings-ai-test').click();
+  await expect(page.getByTestId('settings-ai-test-error')).toContainText('金鑰無效');
+
+  await page.getByTestId('settings-ai-gateway-key').fill(FIXTURE_GATEWAY_KEY);
+  await page.getByTestId('settings-ai-test').click();
+  await expect(page.getByTestId('settings-ai-status-headline')).toContainText('已連線 · 3 個模型');
+  await page.getByTestId('settings-ai-model-search').fill('deepseek');
+  await page.getByTestId('settings-ai-model-toggle-deepseek-chat').click();
+  const state = await readState(page);
+  expect(state.providers).toHaveLength(1);
+  expect(state.providers[0]).toMatchObject({ id: 'gw:deepseek-chat', model: 'deepseek-chat', baseUrl: 'https://gw.fixture.test/v1', credentialId: 'gateway:default', apiKey: '', isDefault: true });
+  expect(JSON.stringify(await page.evaluate(() => ({ ...localStorage })))).not.toContain(FIXTURE_GATEWAY_KEY);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await prepareInteractiveApp(page);
+  await expect(page.getByTestId('settings-ai-status-headline')).toHaveText('需要重新輸入金鑰');
+  expect((await readState(page)).providers).toHaveLength(1);
+  expectClean(errors.pageErrors, errors.consoleErrors.filter((entry) => !/401|Failed to load resource/.test(entry)));
 });
 
 test('retired deep links keep their canonical owners reachable', async ({ page }) => {
@@ -205,10 +217,11 @@ for (const width of [360, 390, 430, 1440]) {
       await page.evaluate((next) => document.documentElement.setAttribute('data-theme', next), theme);
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-      const buttons = await page.locator('.settings-ai-connection button').evaluateAll((nodes) => nodes.map((node) => {
+      // Buttons inside collapsed <details> have no box; only measure rendered ones.
+      const buttons = (await page.locator('.settings-ai-connection button').evaluateAll((nodes) => nodes.map((node) => {
         const rect = node.getBoundingClientRect();
         return { width: rect.width, height: rect.height };
-      }));
+      }))).filter((box) => box.width > 0 && box.height > 0);
       expect(buttons.every((box) => box.width >= 44 && box.height >= 44)).toBe(true);
       if (width === 390 && theme === 'dark') {
         await page.screenshot({ path: `${EVIDENCE}/after-390-ai-connection-dark.png`, fullPage: true });
@@ -233,8 +246,8 @@ test('reduced motion and reduced transparency keep the page usable', async ({ pa
     });
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)).toBe(true);
   }
-  await expect(page.getByTestId('settings-ai-save-model')).toBeVisible();
-  await expect(page.getByTestId('settings-ai-save-model')).toBeEnabled();
+  await expect(page.getByTestId('settings-ai-test')).toBeVisible();
+  await expect(page.getByTestId('settings-ai-test')).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   expectClean(errors.pageErrors, errors.consoleErrors);
 });

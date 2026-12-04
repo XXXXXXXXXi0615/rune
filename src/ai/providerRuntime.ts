@@ -2,6 +2,8 @@ import { isChatReasoningEffort, supportsChatReasoningEffort } from './modelCapab
 import type { AIProvider } from '@/ai/types';
 import type { ProviderConfig, ProviderType, AiRolesMap, AiRole } from '@/types';
 import { getCredentialStore, makeCredentialId } from './credentialStore';
+import { GATEWAY_CREDENTIAL_ID } from './gatewayConnection';
+import { getGatewayKey } from './gatewayCredential';
 
 export interface ProviderRuntimeState {
   provider: ProviderConfig | null;
@@ -23,6 +25,7 @@ export function providerRequiresApiKey(provider: ProviderConfig): boolean {
 
 export async function resolveProviderApiKey(provider: ProviderConfig): Promise<string> {
   if (!providerRequiresApiKey(provider)) return '';
+  if (provider.credentialId === GATEWAY_CREDENTIAL_ID) return (await getGatewayKey()).trim();
   if (provider.apiKey?.trim()) return provider.apiKey.trim();
   const credId = provider.credentialId || makeCredentialId(provider.id);
   const store = await getCredentialStore();

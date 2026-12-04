@@ -32,7 +32,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     { key: 'calendar-holidays', title: '節假日地區', subtitle: '選擇要顯示的節假日曆', icon: 'globe', route: '/settings/appearance/calendar-holidays' },
   ] },
   { key: 'chat', label: '聊天與陪伴', description: 'API 連線、模型與記憶', icon: 'chat', rows: [
-    { key: 'ai-connection', title: 'AI 連線與模型', subtitle: '管理 API 連線、提供者與聊天模型', icon: 'plug', route: '/settings/chat/ai-connection' },
+    { key: 'ai-connection', title: 'AI 連線與模型', subtitle: '連接 AI 閘道並選擇聊天模型', icon: 'plug', route: '/settings/chat/ai-connection' },
     { key: 'memory-worldbook', title: '記憶與世界書', subtitle: '管理既有記憶與世界書內容', icon: 'brain', route: '/settings/lunaris/memory' },
   ] },
   { key: 'data', label: '資料與隱私', description: '功能權限、本機資料與備份', icon: 'shield', rows: [

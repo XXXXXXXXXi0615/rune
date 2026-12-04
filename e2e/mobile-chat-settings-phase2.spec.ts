@@ -8,25 +8,17 @@ async function open(page: Page, route: string, width = 390, height = 844) {
   await prepareInteractiveApp(page);
 }
 
-test('provider editor is a centered full-screen mobile route surface', async ({ page }) => {
+test('AI connection is a plain route page with no provider dialog', async ({ page }) => {
   const errors = collectErrors(page);
   await open(page, '/settings/advanced/providers');
-  await page.getByRole('button', { name: /新增提供者/ }).first().click();
-  const dialog = page.getByRole('dialog', { name: '新增提供者' });
-  await expect(dialog).toBeVisible();
-  const box = await dialog.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.width).toBeGreaterThanOrEqual(388);
-  expect(box!.height).toBeGreaterThanOrEqual(840);
-  await dialog.getByRole('button', { name: '進階選項' }).click();
-  await expect(dialog.getByText('上下文保留訊息數')).toBeVisible();
-  await expect(dialog.getByText('思考動畫')).toHaveCount(0);
-  await expect(dialog.locator('.pcw-type-grid, .pcw-type-btn')).toHaveCount(0);
-  await expect(dialog.getByRole('combobox', { name: 'Provider' })).toBeVisible();
-  await expect(dialog.getByLabel('Model ID')).toBeVisible();
-  await expect(page.locator('#app')).toHaveClass(/app--mobile-overlay-open/);
-  await dialog.getByRole('button', { name: '關閉' }).click();
+  await expect(page).toHaveURL(/\/settings\/chat\/ai-connection$/);
+  await expect(page.getByRole('heading', { name: '閘道連線' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /新增提供者/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('#app')).not.toHaveClass(/app--mobile-overlay-open/);
+  await page.getByTestId('settings-ai-advanced').locator('summary').click();
+  await expect(page.getByText('上下文訊息數')).toBeVisible();
+  await expect(page.getByText('思考動畫')).toHaveCount(0);
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
 

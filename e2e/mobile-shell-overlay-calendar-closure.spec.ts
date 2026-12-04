@@ -58,66 +58,19 @@ test('calendar uses app-main as its only vertical scroll owner at every required
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
 
-test('provider editor follows the one shell overlay contract without mutating Dock preference', async ({ page }) => {
+test('quick panel follows the one shell overlay contract on the AI connection page without mutating Dock preference', async ({ page }) => {
   const errors = collectErrors(page);
-  await boot(page, '/settings/advanced/providers');
+  await boot(page, '/settings/chat/ai-connection');
   await page.evaluate(() => localStorage.setItem('lunartide-dock-preferences', JSON.stringify({ state: { manuallyCollapsed: false, dockScale: 'large' }, version: 0 })));
   const dockPreference = await page.evaluate(() => localStorage.getItem('lunartide-dock-preferences'));
-  await page.getByRole('button', { name: '新增提供者' }).click();
-
-  const overlay = page.locator('[data-mobile-overlay-layer="fullscreen"]');
-  await expect(overlay).toHaveCount(1);
-  await expect(page.locator('.app-workspace')).toHaveAttribute('inert', '');
-  await expect(page.locator('.mobile-dock-host')).toHaveCSS('visibility', 'hidden');
-  await expect(page.getByRole('button', { name: '測試連線' })).toBeDisabled();
-  await expect(page.getByText('需要：API Key')).toBeVisible();
-  await expect(page.locator('.pcw-footer').getByRole('button', { name: '新增提供者' })).toBeVisible();
-
-  const geometry = await page.evaluate(() => {
-    const shell = document.querySelector<HTMLElement>('#app')!.getBoundingClientRect();
-    const layer = document.querySelector<HTMLElement>('.mobile-shell-overlay')!.getBoundingClientRect();
-    const body = document.querySelector<HTMLElement>('.pcw-body')!;
-    const providerGridCount = document.querySelectorAll('.pcw-type-grid,.pcw-type-btn').length;
-    const scrollers = [...document.querySelectorAll<HTMLElement>('.pcw-shell *')].filter((el) => {
-      const style = getComputedStyle(el);
-      return ['auto', 'scroll'].includes(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
-    });
-    return {
-      shell: shell.toJSON(), layer: layer.toJSON(), providerGridCount,
-      bodyIsOnlyScroller: scrollers.length <= 1 && (!scrollers.length || scrollers[0] === body),
-    };
-  });
-  expect(geometry.layer.x).toBeCloseTo(geometry.shell.x, 0);
-  expect(geometry.layer.width).toBeCloseTo(geometry.shell.width, 0);
-  expect(geometry.layer.height).toBeCloseTo(geometry.shell.height, 0);
-  expect(geometry.providerGridCount).toBe(0);
-  expect(geometry.bodyIsOnlyScroller).toBe(true);
-
-  // `.pcw-header` / `.pcw-footer` are `position: sticky` unconditionally in
-  // ProviderConfigWindow.css — there is no @supports and no media override, so
-  // the contract is simply "sticky". But that CSS reaches the document as a
-  // lazily-injected Vite dev-mode <style> tag, and under WebKit the tag can be
-  // present in <head> while not yet registered as a stylesheet (WebKit does not
-  // expose an empty/unparsed <style> in `document.styleSheets`), so a single
-  // immediate `getComputedStyle` read can legitimately observe the initial
-  // `static`. Poll instead of sampling once. The expected value is unchanged and
-  // still exact, so a genuine regression to `static` still fails — this removes
-  // a measurement race, it does not relax the contract.
-  const readChromePosition = () =>
-    page.evaluate(() => {
-      const read = (selector: string) => {
-        const el = document.querySelector<HTMLElement>(selector);
-        return el ? getComputedStyle(el).position : 'missing';
-      };
-      return `${read('.pcw-header')}/${read('.pcw-footer')}`;
-    });
-  await expect.poll(readChromePosition, { timeout: 10_000 }).toBe('sticky/sticky');
-  expect(await page.evaluate(() => localStorage.getItem('lunartide-dock-preferences'))).toBe(dockPreference);
+  // The provider dialog is gone: the page itself never opens a shell overlay.
+  await expect(page.locator('[data-mobile-overlay-layer]')).toHaveCount(0);
 
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('tidebound:open-quick')));
   await expect(page.locator('[data-mobile-overlay-layer]')).toHaveCount(1);
-  await expect(page.getByRole('dialog', { name: '新增提供者' })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'TIDEBOUND 快捷面板' })).toBeVisible();
+  await expect(page.locator('.app-workspace')).toHaveAttribute('inert', '');
+  expect(await page.evaluate(() => localStorage.getItem('lunartide-dock-preferences'))).toBe(dockPreference);
   expectClean(errors.pageErrors, errors.consoleErrors);
 });
 

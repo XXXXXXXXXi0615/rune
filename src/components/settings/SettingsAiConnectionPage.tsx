@@ -1,282 +1,232 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { useAiGatewayStore } from '@/store/useAiGatewayStore';
+import { resolveChatProvider } from '@/ai/providerRuntime';
+import { getCredentialStore } from '@/ai/credentialStore';
 import {
-  applyModelSourceSelection,
-  resolvePersistedModelSource,
-  useProviderModels,
-} from '@/ai/models';
-import {
-  providerRequiresApiKey,
-  resolveChatProvider,
-  resolveProviderApiKey,
-} from '@/ai/providerRuntime';
-import {
-  connectionStateLabel,
-  getProviderAdapterMeta,
-  normalizeConnectionState,
-} from '@/ai/providerAdapter';
+  isGatewayProvider,
+  normalizeGatewayBaseUrl,
+  planGatewaySync,
+  type GatewayAdvanced,
+} from '@/ai/gatewayConnection';
+import { clearGatewayKey, hasGatewayKey } from '@/ai/gatewayCredential';
 import type { ProviderConfig } from '@/types';
-import { ProviderConfigWindow } from './ProviderConfigWindow';
-import { ProviderLogo } from './ProviderLogo';
+import { GatewayConnectionCard, type GatewayTestPhase } from './GatewayConnectionCard';
+import { GatewayModelList } from './GatewayModelList';
+import { GatewayAdvancedSection } from './GatewayAdvanced';
+import { LegacyProviderList } from './LegacyProviderList';
 import './SettingsAiConnection.css';
 
-function credentialLabel(provider: ProviderConfig): string {
-  if (!providerRequiresApiKey(provider)) return '不需要 API Key';
-  return provider.hasCredential || provider.apiKey.trim() ? '已設定' : '未設定';
-}
+type StatusTone = 'ok' | 'error' | 'warn' | 'idle' | 'busy';
 
-function connectionLabel(provider: ProviderConfig): string {
-  if (provider.connectionStatus === 'connected') {
-    return provider.lastTestLatencyMs ? `已連接 · ${provider.lastTestLatencyMs}ms` : '已連接';
-  }
-  if (provider.connectionStatus === 'failed') {
-    const state = normalizeConnectionState(provider.lastConnectionError || '');
-    return connectionStateLabel(state);
-  }
-  return '尚未測試';
-}
-
-function statusTone(provider: ProviderConfig): 'ok' | 'error' | 'idle' {
-  if (provider.connectionStatus === 'connected') return 'ok';
-  if (provider.connectionStatus === 'failed') return 'error';
-  return 'idle';
+function relativeTime(at: number | undefined, now: number): string {
+  if (!at) return '';
+  const seconds = Math.max(0, Math.round((now - at) / 1000));
+  if (seconds < 45) return '剛剛';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} 分鐘前`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} 小時前`;
+  return `${Math.round(hours / 24)} 天前`;
 }
 
 export function SettingsAiConnectionPage() {
   const providers = useAppStore((s) => s.providers || []);
   const aiRoles = useAppStore((s) => s.aiRoles);
+  const addProvider = useAppStore((s) => s.addProvider);
   const updateProvider = useAppStore((s) => s.updateProvider);
+  const deleteProvider = useAppStore((s) => s.deleteProvider);
   const setDefaultProvider = useAppStore((s) => s.setDefaultProvider);
   const setAiRole = useAppStore((s) => s.setAiRole);
 
-  const chatRoleProviderId = aiRoles?.chat?.providerId || '';
-  const activeProvider = useMemo(
-    () => resolveChatProvider(aiRoles, providers).provider,
-    [aiRoles, providers],
-  );
+  const baseUrl = useAiGatewayStore((s) => s.baseUrl);
+  const status = useAiGatewayStore((s) => s.status);
+  const latencyMs = useAiGatewayStore((s) => s.latencyMs);
+  const testedAt = useAiGatewayStore((s) => s.testedAt);
+  const errorMessage = useAiGatewayStore((s) => s.errorMessage);
+  const models = useAiGatewayStore((s) => s.models);
+  const advanced = useAiGatewayStore((s) => s.advanced);
+  const setAdvanced = useAiGatewayStore((s) => s.setAdvanced);
+  const addCustomModel = useAiGatewayStore((s) => s.addCustomModel);
+  const resetGateway = useAiGatewayStore((s) => s.reset);
 
-  const [configProvider, setConfigProvider] = useState<ProviderConfig | null>(null);
-  const [showNew, setShowNew] = useState(false);
-  const [runtimeKey, setRuntimeKey] = useState('');
-  const [modelDraft, setModelDraft] = useState('');
-  const [saveResult, setSaveResult] = useState('');
-
-  const activeId = activeProvider?.id || '';
-  const activeModel = activeProvider?.model || '';
-  const activeType = activeProvider?.type || 'openai';
-  const activeBaseUrl = activeProvider?.baseUrl || getProviderAdapterMeta(activeType).defaultBaseUrl;
+  const [phase, setPhase] = useState<GatewayTestPhase>('idle');
+  const [keySaved, setKeySaved] = useState(false);
+  const [keyChecked, setKeyChecked] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    setModelDraft(activeModel);
-    setRuntimeKey('');
     let alive = true;
-    if (!activeProvider) return () => { alive = false; };
-    void resolveProviderApiKey(activeProvider).then((key) => {
-      if (alive) setRuntimeKey(key);
-    });
+    void hasGatewayKey().then((has) => { if (alive) { setKeySaved(has); setKeyChecked(true); } });
     return () => { alive = false; };
-  }, [activeId, activeModel, activeProvider?.credentialId, activeProvider?.hasCredential, activeProvider?.apiKey]);
+  }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  const { models, loading, error: modelsError, sync } = useProviderModels(activeType, runtimeKey, activeBaseUrl);
+  const gatewayProviders = useMemo(() => providers.filter(isGatewayProvider), [providers]);
+  const legacyProviders = useMemo(() => providers.filter((p) => !isGatewayProvider(p)), [providers]);
+  const enabledIds = useMemo(() => gatewayProviders.map((p) => p.model), [gatewayProviders]);
+  const activeProvider = useMemo(() => resolveChatProvider(aiRoles, providers).provider, [aiRoles, providers]);
+  const activeIsGateway = Boolean(activeProvider && isGatewayProvider(activeProvider));
+  const defaultModelId = activeIsGateway ? activeProvider!.model : '';
 
-  const currentSource = useMemo(
-    () => resolvePersistedModelSource(activeType, modelDraft),
-    [activeType, modelDraft],
-  );
-  const modelDiscovered = models.some((model) => model.modelId === modelDraft);
+  const label = useMemo(() => {
+    const normalized = normalizeGatewayBaseUrl(baseUrl);
+    return normalized.ok ? normalized.host : '閘道';
+  }, [baseUrl]);
 
-  const handleSelectProvider = useCallback((id: string) => {
-    if (!id || id === activeId) return;
-    setDefaultProvider(id);
-    // A chat role override is an explicit owner choice; keep its scope but
-    // clear the stale model so the role cannot keep pointing at the old provider.
-    if (chatRoleProviderId) setAiRole('chat', { providerId: id, model: '' });
-    setSaveResult('');
-  }, [activeId, chatRoleProviderId, setAiRole, setDefaultProvider]);
-
-  const handleSaveModel = useCallback(() => {
-    if (!activeProvider) return;
-    const nextModel = applyModelSourceSelection(activeProvider, {
-      providerId: activeType,
-      modelId: modelDraft.trim(),
-    }).model;
-    const now = Date.now();
-    updateProvider(activeProvider.id, {
-      model: nextModel,
-      connectionStatus: 'untested',
-      updatedAt: now,
+  const applySync = useCallback((nextEnabled: string[], nextAdvanced: GatewayAdvanced, urlOverride?: string) => {
+    const url = urlOverride ?? baseUrl;
+    const normalized = normalizeGatewayBaseUrl(url);
+    if (!normalized.ok) return;
+    const current = useAppStore.getState().providers || [];
+    const hasUsableDefault = current.some((p) => p.enabled && p.isDefault);
+    const plan = planGatewaySync(current, {
+      baseUrl: normalized.baseUrl,
+      label: normalized.host,
+      enabledModelIds: nextEnabled,
+      advanced: nextAdvanced,
+      now: Date.now(),
+      defaultNewRecord: !hasUsableDefault,
     });
-    if (chatRoleProviderId === activeProvider.id) {
-      setAiRole('chat', { model: nextModel });
+    for (const record of plan.add) {
+      addProvider(record);
+      if (record.isDefault) setAiRole('chat', { providerId: record.id, model: record.model });
     }
-    setModelDraft(nextModel);
-    setSaveResult(`模型已保存 · ${new Date(now).toLocaleTimeString('zh-Hant', { hour: '2-digit', minute: '2-digit' })}`);
-  }, [activeProvider, activeType, chatRoleProviderId, modelDraft, setAiRole, updateProvider]);
+    for (const { id, patch } of plan.update) updateProvider(id, patch);
+    for (const id of plan.remove) deleteProvider(id);
+    if (plan.remove.length > 0) {
+      const after = useAppStore.getState();
+      const stillDefault = (after.providers || []).some((p) => p.enabled && p.isDefault);
+      if (!stillDefault) {
+        const fallback = (after.providers || []).find((p) => p.enabled && isGatewayProvider(p));
+        if (fallback) {
+          setDefaultProvider(fallback.id);
+          setAiRole('chat', { providerId: fallback.id, model: fallback.model });
+        }
+      }
+    }
+  }, [addProvider, baseUrl, deleteProvider, setAiRole, setDefaultProvider, updateProvider]);
 
-  const handleSyncModels = useCallback(() => {
-    sync();
-    setSaveResult('');
-  }, [sync]);
+  const handleConnected = useCallback((url: string) => {
+    // Re-point existing records at the (possibly changed) URL and refresh their flags.
+    const current = (useAppStore.getState().providers || []).filter(isGatewayProvider).map((p) => p.model);
+    applySync(current, useAiGatewayStore.getState().advanced, url);
+  }, [applySync]);
+
+  const handleToggle = useCallback((modelId: string, enabled: boolean) => {
+    const next = enabled ? [...enabledIds, modelId] : enabledIds.filter((id) => id !== modelId);
+    applySync(next, advanced);
+  }, [advanced, applySync, enabledIds]);
+
+  const handleSetDefault = useCallback((modelId: string) => {
+    const record = gatewayProviders.find((p) => p.model === modelId);
+    if (!record) return;
+    setDefaultProvider(record.id);
+    setAiRole('chat', { providerId: record.id, model: record.model });
+  }, [gatewayProviders, setAiRole, setDefaultProvider]);
+
+  const handleAdvanced = useCallback((patch: Partial<GatewayAdvanced>) => {
+    setAdvanced(patch);
+    applySync(enabledIds, { ...advanced, ...patch });
+  }, [advanced, applySync, enabledIds, setAdvanced]);
+
+  const handleDisconnect = useCallback(async () => {
+    for (const record of gatewayProviders) deleteProvider(record.id);
+    await clearGatewayKey();
+    resetGateway();
+    setKeySaved(false);
+  }, [deleteProvider, gatewayProviders, resetGateway]);
+
+  const handleRemoveLegacy = useCallback(async (provider: ProviderConfig) => {
+    deleteProvider(provider.id);
+    try {
+      const store = await getCredentialStore();
+      await store.deleteCredential(provider.credentialId || `provider:${provider.id}`);
+    } catch { /* credential cleanup is best-effort */ }
+  }, [deleteProvider]);
+
+  const connected = gatewayProviders.length > 0 || status === 'ok';
+  const needsKey = keyChecked && !keySaved && (status === 'ok' || gatewayProviders.length > 0);
+
+  let tone: StatusTone = 'idle';
+  let headline = '尚未連線';
+  if (phase === 'testing') {
+    tone = 'busy';
+    headline = '連線中…';
+  } else if (needsKey) {
+    tone = 'warn';
+    headline = '需要重新輸入金鑰';
+  } else if (status === 'ok') {
+    tone = 'ok';
+    headline = `已連線 · ${models.length} 個模型${latencyMs !== undefined ? ` · ${latencyMs}ms` : ''}`;
+  } else if (status === 'failed') {
+    tone = 'error';
+    headline = `連線失敗${errorMessage ? ` · ${errorMessage.split('，')[0]}` : ''}`;
+  }
+  const tested = status !== 'idle' && phase !== 'testing' && !needsKey ? `測試於${relativeTime(testedAt, now)}` : '';
+  const chatModel = activeProvider?.model
+    ? `聊天模型：${activeProvider.model}${activeIsGateway ? '' : '（舊版連線）'}`
+    : '尚未選擇聊天模型';
+
+  const showIntro = !connected && status !== 'failed' && phase !== 'testing';
+  const showModels = (status === 'ok' || gatewayProviders.length > 0 || models.length > 0) && phase !== 'testing';
 
   return (
     <div className="settings-ai-connection" data-testid="settings-ai-connection">
-      <section className="settings-ai-section" aria-labelledby="settings-ai-provider-heading">
-        <div className="settings-ai-section-head">
-          <div>
-            <h2 id="settings-ai-provider-heading">AI Provider</h2>
-            <p>管理既有提供者與 API 連線。</p>
-          </div>
-          <button
-            type="button"
-            className="settings-ai-btn"
-            onClick={() => setShowNew(true)}
-            data-testid="settings-ai-add-provider"
-          >
-            新增提供者
-          </button>
-        </div>
+      <div className={`settings-ai-status is-${tone}`} role="status" aria-live="polite" data-testid="settings-ai-status" data-tone={tone}>
+        <span className="settings-ai-status-dot" aria-hidden="true" />
+        <span className="settings-ai-status-copy">
+          <strong data-testid="settings-ai-status-headline">{headline}</strong>
+          <small data-testid="settings-ai-status-detail">{[chatModel, tested].filter(Boolean).join(' · ')}</small>
+        </span>
+      </div>
 
-        {providers.length === 0 ? (
-          <p className="settings-ai-empty">尚未設定提供者。新增後即可選擇模型。</p>
-        ) : (
-          <div className="settings-ai-provider-list" role="radiogroup" aria-label="AI Provider">
-            {providers.map((provider) => {
-              const selected = provider.id === activeId;
-              const meta = getProviderAdapterMeta(provider.type);
-              return (
-                <div key={provider.id} className="settings-ai-provider-row" data-selected={selected || undefined}>
-                  <label className="settings-ai-provider-choice">
-                    <input
-                      type="radio"
-                      name="settings-ai-provider"
-                      checked={selected}
-                      onChange={() => handleSelectProvider(provider.id)}
-                      data-testid={`settings-ai-provider-${provider.id}`}
-                    />
-                    <ProviderLogo type={provider.type} size={20} />
-                    <span className="settings-ai-provider-copy">
-                      <strong>{provider.name}</strong>
-                      <small>{meta.displayName} · {provider.model || '尚未設定模型'}</small>
-                      {provider.baseUrl && <small className="settings-ai-endpoint">{provider.baseUrl}</small>}
-                    </span>
-                  </label>
-                  <div className="settings-ai-provider-side">
-                    <span className={`settings-ai-status is-${statusTone(provider)}`}>{connectionLabel(provider)}</span>
-                    <button
-                      type="button"
-                      className="settings-ai-btn settings-ai-btn--quiet"
-                      onClick={() => setConfigProvider(provider)}
-                      aria-label={`管理 ${provider.name}`}
-                      data-testid={`settings-ai-manage-${provider.id}`}
-                    >
-                      管理
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {showIntro && (
+        <section className="settings-ai-intro" data-testid="settings-ai-empty" aria-labelledby="settings-ai-intro-heading">
+          <h2 id="settings-ai-intro-heading">連接你的 AI 閘道</h2>
+          <p>閘道會把多個模型整合成一個網址，Rune 只需要一組網址和金鑰。</p>
+          <ol>
+            <li><span>1</span>準備一個 OpenAI 相容的閘道（LiteLLM、new-api、OpenRouter 都可以）</li>
+            <li><span>2</span>在下方貼上網址與金鑰</li>
+            <li><span>3</span>按「測試連線」，再挑選要使用的模型</li>
+          </ol>
+        </section>
+      )}
 
-      <section className="settings-ai-section" aria-labelledby="settings-ai-model-heading">
-        <div className="settings-ai-section-head">
-          <div>
-            <h2 id="settings-ai-model-heading">聊天模型</h2>
-            <p>模型清單與目前 Provider 連動。</p>
-          </div>
-        </div>
+      <GatewayConnectionCard
+        keySaved={keySaved}
+        onKeySavedChange={setKeySaved}
+        onConnected={handleConnected}
+        phase={phase}
+        onPhaseChange={setPhase}
+      />
 
-        {!activeProvider ? (
-          <p className="settings-ai-empty">請先新增並啟用提供者。</p>
-        ) : (
-          <div className="settings-ai-model-form">
-            <label className="settings-ai-field" data-source-id={currentSource.sourceId}>
-              <span>Model ID</span>
-              <div className="settings-ai-model-row">
-                <input
-                  value={modelDraft}
-                  list="settings-ai-model-options"
-                  onChange={(event) => {
-                    setModelDraft(event.target.value);
-                    setSaveResult('');
-                  }}
-                  placeholder="選擇或輸入 Model ID"
-                  autoComplete="off"
-                  spellCheck={false}
-                  data-testid="settings-ai-model-input"
-                />
-                <button
-                  type="button"
-                  className="settings-ai-btn settings-ai-btn--quiet"
-                  onClick={handleSyncModels}
-                  disabled={loading}
-                  aria-label={`重新取得 ${getProviderAdapterMeta(activeType).displayName} 模型`}
-                >
-                  {loading ? '同步中' : '同步模型'}
-                </button>
-              </div>
-              <datalist id="settings-ai-model-options">
-                {models.map((model) => <option key={model.sourceId} value={model.modelId}>{model.name}</option>)}
-              </datalist>
-              {modelsError && <small>無法取得模型，可直接輸入 Model ID。</small>}
-              {!modelsError && modelDraft && models.length > 0 && !modelDiscovered && (
-                <small data-testid="settings-ai-model-compat">
-                  目前 Model 未出現在 {getProviderAdapterMeta(activeType).displayName} 最近取得的清單；可改用下拉選擇或保留自訂 ID。
-                </small>
-              )}
-              {!modelDraft && <small data-testid="settings-ai-model-missing">請重新選擇模型後保存。</small>}
-            </label>
-            <div className="settings-ai-model-actions">
-              <button
-                type="button"
-                className="settings-ai-btn settings-ai-btn--primary"
-                onClick={handleSaveModel}
-                data-testid="settings-ai-save-model"
-              >
-                保存模型
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section className="settings-ai-section settings-ai-summary" aria-labelledby="settings-ai-summary-heading">
-        <div className="settings-ai-section-head">
-          <div>
-            <h2 id="settings-ai-summary-heading">儲存與連線確認</h2>
-            <p>只顯示狀態，不顯示金鑰內容。</p>
-          </div>
-        </div>
-        <dl className="settings-ai-summary-list">
-          <div><dt>目前 Provider</dt><dd data-testid="settings-ai-summary-provider">{activeProvider ? `${activeProvider.name} · ${getProviderAdapterMeta(activeProvider.type).displayName}` : '未設定'}</dd></div>
-          <div><dt>目前 Model</dt><dd data-testid="settings-ai-summary-model">{activeProvider?.model || '未設定'}</dd></div>
-          <div><dt>API Key</dt><dd data-testid="settings-ai-summary-credential">{activeProvider ? credentialLabel(activeProvider) : '未設定'}</dd></div>
-          <div><dt>連線測試</dt><dd data-testid="settings-ai-summary-connection">{activeProvider ? connectionLabel(activeProvider) : '尚未測試'}</dd></div>
-          <div><dt>保存結果</dt><dd data-testid="settings-ai-summary-save">{saveResult || '尚未變更'}</dd></div>
-        </dl>
-      </section>
-
-      {configProvider && (
-        <ProviderConfigWindow
-          provider={configProvider}
-          onClose={() => setConfigProvider(null)}
-          onSaved={() => {
-            setSaveResult('提供者設定已保存');
-            setConfigProvider(null);
-          }}
+      {showModels && (
+        <GatewayModelList
+          models={models}
+          enabledIds={enabledIds}
+          defaultId={defaultModelId}
+          onToggle={handleToggle}
+          onSetDefault={handleSetDefault}
+          onAddCustom={addCustomModel}
         />
       )}
-      {showNew && (
-        <ProviderConfigWindow
-          provider={null}
-          onClose={() => setShowNew(false)}
-          onSaved={() => {
-            setSaveResult('提供者設定已保存');
-            setShowNew(false);
-          }}
-        />
-      )}
+
+      <GatewayAdvancedSection
+        value={advanced}
+        onChange={handleAdvanced}
+        canDisconnect={connected || keySaved}
+        onDisconnect={() => { void handleDisconnect(); }}
+      />
+
+      <LegacyProviderList
+        providers={legacyProviders}
+        activeId={activeIsGateway ? '' : (activeProvider?.id ?? '')}
+        onRemove={(provider) => { void handleRemoveLegacy(provider); }}
+      />
     </div>
   );
 }

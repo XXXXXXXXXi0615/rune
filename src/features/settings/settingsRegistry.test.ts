@@ -10,7 +10,7 @@ describe('Settings chat & companion cleanup contract', () => {
     expect(chat?.rows.map((row) => row.key)).toEqual(['ai-connection', 'memory-worldbook']);
     expect(chat?.rows.map((row) => row.title)).toEqual(['AI 連線與模型', '記憶與世界書']);
     expect(chat?.rows.map((row) => row.subtitle)).toEqual([
-      '管理 API 連線、提供者與聊天模型',
+      '連接 AI 閘道並選擇聊天模型',
       '管理既有記憶與世界書內容',
     ]);
     expect(chat?.rows.map((row) => row.route)).toEqual(chatRoutes);

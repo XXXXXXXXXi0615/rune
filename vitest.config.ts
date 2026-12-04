@@ -85,6 +85,9 @@ export default defineConfig({
       'src/components/chat/**/*.test.{ts,tsx}',
       'src/ai/credentialStore.test.ts',
       'src/ai/credentialMigration.test.ts',
+      'src/ai/gatewayConnection.test.ts',
+      'src/ai/gatewayCredential.test.ts',
+      'src/components/settings/SettingsAiConnectionPage.test.tsx',
     ],
   },
 });
