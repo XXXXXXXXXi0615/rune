@@ -65,8 +65,10 @@ export function MomentsCover() {
       <header className="moments-profile" data-testid="moments-profile">
         <h2 className="moments-profile-name">{identity.displayName}</h2>
         {intro ? <p className="moments-profile-bio">{intro}</p> : null}
-        <p className="moments-profile-meta">{postCount === 0 ? '還沒有動態' : `${postCount} 則動態`}</p>
-        <CoverMemoStream />
+        <div className="moments-profile-meta-row">
+          <p className="moments-profile-meta">{postCount === 0 ? '還沒有動態' : `${postCount} 則動態`}</p>
+          <CoverMemoStream />
+        </div>
       </header>
     </div>
   );

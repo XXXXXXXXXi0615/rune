@@ -97,4 +97,27 @@ describe('MomentsCover profile header', () => {
     expect(el.querySelector('.moments-profile-bio')?.textContent).toBe('今天也慢慢來。');
     expect(el.querySelector('.moments-profile-meta')?.textContent).toBe('還沒有動態');
   });
+
+  it('keeps guestbook text actions and never renders the flip-card rail', () => {
+    useCompanionBoardStore.setState({
+      boardItems: [{
+        id: 'memo-1',
+        type: 'note',
+        title: '散步備註',
+        note: '橋下的反光可以再拍一張。',
+        pinned: false,
+        createdAt: Date.parse('2026-11-15T12:00:00+08:00'),
+        updatedAt: Date.parse('2026-11-15T12:00:00+08:00'),
+        order: 0,
+      }],
+    });
+    const el = mount();
+    expect(el.querySelector('[data-testid="moments-board-add"]')?.textContent).toBe('寫封面留言');
+    expect(el.querySelector('[data-testid="moments-board-history"]')?.textContent).toBe('封面留言 1');
+    expect(el.querySelector('.guestbook-card')).toBeNull();
+    expect(el.querySelector('.cover-memo-area')).toBeNull();
+    act(() => { el.querySelector<HTMLButtonElement>('[data-testid="moments-board-history"]')?.click(); });
+    expect(document.body.textContent).toContain('全部留言');
+    expect(document.body.textContent).toContain('散步備註');
+  });
 });

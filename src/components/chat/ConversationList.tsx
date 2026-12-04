@@ -10,6 +10,7 @@ import { MobileShellOverlay } from '@/components/layout/MobileShellOverlay';
 import { getVisibleMessages } from '@/features/chat/messageVisibility';
 import { groupHistoryConversations } from '@/features/chat/chatHistoryGroups';
 import { isHiddenEmptyHistoryDraft } from '@/features/chat/emptyHistoryDraft';
+import { HISTORY_SIDEBAR_FILTERS, matchesHistorySidebarFilter, shouldShowHistoryProject, visibleProjectConversations, type HistorySidebarFilter } from '@/features/chat/historySidebarFilter';
 
 function lastMessagePreview(conv: Conversation): string {
   const visibleMessages = getVisibleMessages(conv.messages);
@@ -56,7 +57,7 @@ export interface ConversationListProps {
   onSelectionModeChange?: (active: boolean) => void;
   variant?: 'inbox' | 'history';
   onRequestNewChat?: (projectId?: string) => void;
-  listFooter?: ReactNode;
+  listFooter?: ReactNode | ((filter: HistorySidebarFilter) => ReactNode);
 }
 
 export function ConversationList({ onSelect, compact, showToolbar = true, enableProjects = false, onSelectionModeChange, variant = 'inbox', onRequestNewChat, listFooter }: ConversationListProps) {
@@ -102,6 +103,9 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
   const [renameProjectId, setRenameProjectId] = useState<string | null>(null);
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
   const [moveConversationId, setMoveConversationId] = useState<string | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<HistorySidebarFilter>('all');
+  const [collapsedHistoryProjectIds, setCollapsedHistoryProjectIds] = useState<Set<string>>(() => new Set());
+  const [revealedProjectIds, setRevealedProjectIds] = useState<Set<string>>(() => new Set());
   const renameInputRef = useRef<HTMLInputElement>(null);
   const menuAnchorRef = useRef<HTMLButtonElement | null>(null);
   const [menuPos, setMenuPos] = useState<{ left: number; top: number; flip: boolean } | null>(null);
@@ -172,14 +176,15 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return listConversations;
-    return listConversations.filter((c) => {
+    const searched = !q ? listConversations : listConversations.filter((c) => {
       const displayTitle = c.customTitle || c.title;
       if (displayTitle.toLowerCase().includes(q)) return true;
       if (lastMessagePreview(c).toLowerCase().includes(q)) return true;
       return getVisibleMessages(c.messages).some((m) => m.type === 'text' && m.content.toLowerCase().includes(q));
     });
-  }, [listConversations, query]);
+    if (!isHistory || historyFilter === 'all') return searched;
+    return searched.filter((c) => matchesHistorySidebarFilter(c, historyFilter));
+  }, [listConversations, query, isHistory, historyFilter]);
 
   const pinned = useMemo(() => filtered.filter((c) => c.pinned && !c.archived), [filtered]);
   const recent = useMemo(() => filtered.filter((c) => !c.pinned && !c.archived), [filtered]);
@@ -193,10 +198,13 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
     () => [...recent].sort((a, b) => (b.lastMessageAt || b.updatedAt) - (a.lastMessageAt || a.updatedAt)),
     [recent],
   );
-  const historyGroups = useMemo(
-    () => groupHistoryConversations([...sortedPinned, ...sortedRecent]),
-    [sortedPinned, sortedRecent],
-  );
+  const historyGroups = useMemo(() => {
+    const items = [...sortedPinned, ...sortedRecent];
+    const source = isHistory
+      ? items.filter((conversation) => !conversation.projectId || !chatProjects.some((project) => project.id === conversation.projectId && !project.archived))
+      : items;
+    return groupHistoryConversations(source);
+  }, [sortedPinned, sortedRecent, isHistory, chatProjects]);
   const sortedProjects = useMemo(
     () => [...chatProjects].sort((a, b) => b.updatedAt - a.updatedAt),
     [chatProjects],
@@ -257,6 +265,19 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
       else next.add(projectId);
       return next;
     });
+  };
+
+  const toggleHistoryProject = (projectId: string) => {
+    setCollapsedHistoryProjectIds((current) => {
+      const next = new Set(current);
+      if (next.has(projectId)) next.delete(projectId);
+      else next.add(projectId);
+      return next;
+    });
+  };
+
+  const revealProjectConversations = (projectId: string) => {
+    setRevealedProjectIds((current) => new Set(current).add(projectId));
   };
 
   const handleSelect = (id: string) => {
@@ -397,7 +418,7 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
       return (
         <div
           key={c.id}
-          className={`conv-card history-slim${isActive ? ' active' : ''}${hasUnread ? ' is-unread' : ''}${selectionMode ? ' is-selecting' : ''}${isSelected ? ' selected' : ''} compact`}
+          className={`conv-card history-slim${isHistory ? ' is-title-only' : ''}${isActive ? ' active' : ''}${hasUnread ? ' is-unread' : ''}${selectionMode ? ' is-selecting' : ''}${isSelected ? ' selected' : ''} compact`}
           role="button"
           tabIndex={0}
           onClick={() => !isRenaming && handleSelect(c.id)}
@@ -425,9 +446,11 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
                   <span className="conv-card-title">{title}</span>
                   {c.kind === 'group' && <span className="chat-group-badge" data-testid="chat-group-badge">群</span>}
                   {isConfirmingDelete && <span className="conv-card-deleting">刪除中</span>}
+                  {isHistory && c.muted && <span className="conv-muted-icon" aria-label="已靜音"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m19 9-6 6m0-6 6 6"/></svg></span>}
                 </div>
                 <div className="conv-card-top-right">
-                  <span className="conv-card-time">{relativeTime(c.lastMessageAt || c.updatedAt)}</span>
+                  {!isHistory && <span className="conv-card-time">{relativeTime(c.lastMessageAt || c.updatedAt)}</span>}
+                  {isHistory && hasUnread && <span className="conv-card-unread is-dot" data-testid="chat-history-unread-dot" aria-label="未讀" />}
                   {!selectionMode && <button
                     type="button"
                     className="conv-card-menu-btn conv-card-menu-btn--compact"
@@ -439,11 +462,13 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
                   ><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>}
                 </div>
               </div>
-              <div className="conv-card-bottom">
-                <span className="conv-card-preview">{lastMessagePreview(c)}</span>
-                {c.muted && <span className="conv-muted-icon" aria-label="已靜音"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m19 9-6 6m0-6 6 6"/></svg></span>}
-                {c.unread ? c.unread > 0 && <span className="conv-card-unread">{c.unread}</span> : null}
-              </div>
+              {!isHistory && (
+                <div className="conv-card-bottom">
+                  <span className="conv-card-preview">{lastMessagePreview(c)}</span>
+                  {c.muted && <span className="conv-muted-icon" aria-label="已靜音"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m19 9-6 6m0-6 6 6"/></svg></span>}
+                  {hasUnread && <span className="conv-card-unread">{c.unread}</span>}
+                </div>
+              )}
             </div>
           </div>
           {!selectionMode && menuId === c.id && menuPos && createPortal(
@@ -607,7 +632,10 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
           selectionMode ? (
             <button type="button" className="conv-manage-btn active" onClick={cancelSelectionMode} aria-label="取消選取">取消</button>
           ) : (
-            <HistoryMoreMenu onSelect={enterSelectionMode} archivedCount={archived.length} onShowArchived={() => setShowArchived(true)} emptyCount={emptyCount} onCleanup={() => setCleanupConfirm(true)} />
+            <>
+              <HistoryFilterMenu value={historyFilter} onChange={setHistoryFilter} />
+              <HistoryMoreMenu onSelect={enterSelectionMode} archivedCount={archived.length} onShowArchived={() => setShowArchived(true)} emptyCount={emptyCount} onCleanup={() => setCleanupConfirm(true)} />
+            </>
           )
         ) : (
           <button
@@ -737,37 +765,48 @@ export function ConversationList({ onSelect, compact, showToolbar = true, enable
             {isHistory && enableProjects && (
               <div className="chat-projects-view chat-history-projects" data-testid="chat-history-projects">
                 <div className="chat-history-group-label conv-section-label">專案</div>
-                <button type="button" className="chat-project-create" onClick={() => setCreateProjectOpen(true)}>＋ 建立專案</button>
-                {sortedProjects.map((project) => {
-                  const expanded = expandedProjectIds.has(project.id);
+                {sortedProjects.filter((project) => !project.archived).map((project) => {
+                  const expanded = !collapsedHistoryProjectIds.has(project.id);
                   const projectConversations = projectConversationMap.get(project.id) || [];
-                  return <section key={project.id} className={`chat-project-group${project.archived ? ' is-archived' : ''}`} data-project-id={project.id}>
-                    <div className="chat-project-row">
-                      <button type="button" className="chat-project-toggle" onClick={() => toggleProject(project.id)} aria-expanded={expanded} aria-label={`${expanded ? '收合' : '展開'}${project.name}`}>
-                        <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                  if (!shouldShowHistoryProject(projectConversations.length, historyFilter)) return null;
+                  const revealed = revealedProjectIds.has(project.id) || Boolean(query.trim());
+                  const visibleConversations = visibleProjectConversations(projectConversations, revealed);
+                  const hiddenCount = projectConversations.length - visibleConversations.length;
+                  return <section key={project.id} className="chat-project-group chat-history-project" data-project-id={project.id} data-testid="chat-history-project">
+                    <div className="chat-project-row chat-history-project-row">
+                      <button type="button" className="chat-project-toggle chat-history-project-toggle" onClick={() => toggleHistoryProject(project.id)} aria-expanded={expanded} aria-label={`${expanded ? '收合' : '展開'}${project.name}`}>
+                        <span className="chat-history-project-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2h5.5A2.5 2.5 0 0 1 20 9.5v7A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" /></svg>
+                        </span>
+                        <span aria-hidden="true" className="chat-history-project-caret">{expanded ? '▾' : '▸'}</span>
                         <strong>{project.name}</strong>
                         <small>{projectConversations.length}</small>
                       </button>
                       <button type="button" className="chat-project-more" aria-label={`${project.name}的更多操作`} aria-expanded={projectMenuId === project.id} onClick={() => setProjectMenuId(projectMenuId === project.id ? null : project.id)}>•••</button>
                       {projectMenuId === project.id && <div className="chat-project-menu" role="menu">
+                        <button type="button" role="menuitem" onClick={() => { handleCreateProjectChat(project.id); setProjectMenuId(null); }}>開新對話</button>
                         <button type="button" role="menuitem" onClick={() => { setProjectName(project.name); setRenameProjectId(project.id); setProjectMenuId(null); }}>重新命名</button>
-                        <button type="button" role="menuitem" onClick={() => { archiveProject(project.id); setProjectMenuId(null); }}>{project.archived ? '取消封存' : '封存'}</button>
+                        <button type="button" role="menuitem" onClick={() => { archiveProject(project.id); setProjectMenuId(null); }}>封存</button>
                         <button type="button" role="menuitem" className="danger" onClick={() => { setDeleteProjectId(project.id); setProjectMenuId(null); }}>刪除專案</button>
                       </div>}
                     </div>
-                    {expanded && <div className="chat-project-contents">
-                      {projectConversations.map((conversation) => <div className="chat-project-conversation" key={conversation.id}>{renderItem(conversation)}</div>)}
-                      {projectConversations.length === 0 && <p className="chat-project-empty">尚無聊天</p>}
-                      {!project.archived && <button type="button" className="chat-project-new-chat" onClick={() => handleCreateProjectChat(project.id)}>＋ 新對話</button>}
+                    {expanded && <div className="chat-project-contents chat-history-project-contents">
+                      {visibleConversations.map((conversation) => <div className="chat-project-conversation is-indented" key={conversation.id}>{renderItem(conversation)}</div>)}
+                      {historyFilter === 'all' && projectConversations.length === 0 && <p className="chat-project-empty" data-testid="chat-history-project-empty">尚無聊天</p>}
+                      {hiddenCount > 0 && (
+                        <button type="button" className="chat-history-show-more" data-testid="chat-history-show-more" onClick={() => revealProjectConversations(project.id)}>
+                          顯示更多
+                        </button>
+                      )}
                     </div>}
                   </section>;
                 })}
-                {sortedProjects.length === 0 && !isHistory && <p className="chat-project-empty">還沒有專案</p>}
+                <button type="button" className="chat-history-create-project" data-testid="chat-history-create-project" onClick={() => setCreateProjectOpen(true)}>建立專案</button>
               </div>
             )}
           </>
         )}
-        {listFooter}
+        {typeof listFooter === 'function' ? listFooter(isHistory ? historyFilter : 'all') : listFooter}
       </div>
 
     </div>
@@ -870,10 +909,61 @@ function HistoryMoreMenu({ onSelect, archivedCount, onShowArchived, emptyCount, 
         </svg>
       </button>
       {open && (
-        <div className="conv-context-menu-portal chat-history-more-menu" role="menu" aria-label="聊天紀錄操作">
+        <div className="chat-history-more-menu" role="menu" aria-label="聊天紀錄操作">
           <button type="button" className="conv-ctx-item" role="menuitem" data-testid="chat-history-select" onClick={() => { setOpen(false); onSelect(); }}>選擇</button>
           {archivedCount > 0 && <button type="button" className="conv-ctx-item" role="menuitem" onClick={() => { setOpen(false); onShowArchived(); }}>封存對話 ({archivedCount})</button>}
           {emptyCount > 0 && <button type="button" className="conv-ctx-item" role="menuitem" onClick={() => { setOpen(false); onCleanup(); }}>清理空對話 ({emptyCount})</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HistoryFilterMenu({ value, onChange }: { value: HistorySidebarFilter; onChange: (value: HistorySidebarFilter) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const current = HISTORY_SIDEBAR_FILTERS.find((item) => item.id === value)?.label || '全部';
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    const onClick = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick); };
+  }, [open]);
+  return (
+    <div className="chat-history-filter-wrap" ref={root}>
+      <button
+        type="button"
+        className={`chat-history-filter${value !== 'all' ? ' is-active' : ''}`}
+        data-testid="chat-history-filter"
+        aria-label={`篩選：${current}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((currentOpen) => !currentOpen)}
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+        <span>{current}</span>
+      </button>
+      {open && (
+        <div className="chat-history-filter-menu" role="menu" aria-label="篩選聊天" data-testid="chat-history-filter-menu">
+          {HISTORY_SIDEBAR_FILTERS.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={`conv-ctx-item${value === item.id ? ' is-active' : ''}`}
+              role="menuitemradio"
+              aria-checked={value === item.id}
+              data-testid={`chat-history-filter-${item.id}`}
+              onClick={() => { onChange(item.id); setOpen(false); }}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       )}
     </div>
