@@ -17,7 +17,12 @@ import { useRuneUtilityStore } from '@/store/useRuneUtilityStore';
 import './RuneUtilityHost.css';
 
 const PANEL_ID = 'rune-launcher-panel';
-const TRIGGER_SELECTOR = '[data-testid="route-status-island"]';
+const RAIL_TRIGGER = '[data-testid="chat-icon-rail-launcher"]';
+const BAR_TRIGGER = '[data-testid="route-status-island"]';
+function findLauncherTrigger(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(RAIL_TRIGGER) ?? document.querySelector<HTMLElement>(BAR_TRIGGER);
+}
+
 const MODULE_IDS: readonly AppModuleDefinition['id'][] = [...RUNE_ORBIT_PRIMARY_MODULE_IDS, ...RUNE_ORBIT_SECONDARY_MODULE_IDS];
 
 const unsubscribeAuth = useAppStore.subscribe((next, previous) => {
@@ -25,7 +30,7 @@ const unsubscribeAuth = useAppStore.subscribe((next, previous) => {
 });
 if (import.meta.hot) import.meta.hot.dispose(unsubscribeAuth);
 
-function focusTrigger() { document.querySelector<HTMLButtonElement>(TRIGGER_SELECTOR)?.focus(); }
+function focusTrigger() { findLauncherTrigger()?.focus(); }
 
 export function RuneUtilityHost() {
   const navigate = useNavigate();
@@ -102,7 +107,7 @@ export function RuneUtilityHost() {
     const frame = document.querySelector<HTMLElement>('#app');
     const update = () => {
       const frameRect = frame?.getBoundingClientRect();
-      const triggerRect = document.querySelector<HTMLElement>(TRIGGER_SELECTOR)?.getBoundingClientRect();
+      const triggerRect = findLauncherTrigger()?.getBoundingClientRect();
       if (!frameRect || !triggerRect) return;
       const viewport = window.visualViewport;
       const viewportLeft = viewport?.offsetLeft ?? 0;
@@ -146,7 +151,7 @@ export function RuneUtilityHost() {
     };
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
-      if (target && (panelRef.current?.contains(target) || document.querySelector(TRIGGER_SELECTOR)?.contains(target))) return;
+      if (target && (panelRef.current?.contains(target) || findLauncherTrigger()?.contains(target))) return;
       dismiss();
     };
     window.addEventListener('keydown', onKeyDown);

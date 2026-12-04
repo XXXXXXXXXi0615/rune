@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useChatShellOptional } from '@/components/chat/ChatShell';
 import { AvatarAssetImage, ConversationAvatar, IdentityAvatar } from '@/components/chat/ConversationAvatars';
 import { FramedAvatar } from '@/components/ui/FramedAvatar';
 import { CharacterLibrary } from '@/components/chat/CharacterLibrary';
@@ -15,6 +16,7 @@ import { resolveCharacterDisplayName } from '@/features/characters/legacyCharact
 import { resolveDirectChatCounterpartTitle } from '@/features/chat/headerIdentity';
 import type { Conversation } from '@/types';
 import './ChatWorkspace.css';
+import { ChatIconRail } from '@/components/chat/ChatIconRail';
 import './ChatEngine.css';
 
 type AiState = 'idle' | 'thinking' | 'streaming' | 'error';
@@ -90,6 +92,7 @@ function Icon({ name }: { name: 'menu' | 'plus' | 'search' | 'memory' | 'book' |
 }
 
 export function ChatWorkspace({ sidebar, header, children, composer, background, rail, collapsed, drawerOpen, onCloseDrawer }: ChatWorkspaceProps) {
+  const isMobile = Boolean(useChatShellOptional()?.isMobile);
   useEffect(() => {
     if (!drawerOpen) return undefined;
     const root = document.querySelector('.chat-workspace.is-drawer-open .cw-sidebar') as HTMLElement | null;
@@ -127,8 +130,9 @@ export function ChatWorkspace({ sidebar, header, children, composer, background,
   }, [drawerOpen, onCloseDrawer]);
 
   return (
-    <div className={`chat-workspace${collapsed ? ' is-collapsed' : ''}${drawerOpen ? ' is-drawer-open' : ''}${composer ? '' : ' cw-no-composer'}`}>
+    <div className={`chat-workspace${isMobile ? ' is-mobile' : ''}${collapsed ? ' is-collapsed' : ''}${drawerOpen ? ' is-drawer-open' : ''}${composer ? '' : ' cw-no-composer'}`}>
       <div className="cw-drawer-backdrop" onClick={onCloseDrawer} aria-hidden="true" />
+      <ChatIconRail />
       {sidebar}
       <main className="cw-main" aria-label="聊天工作區">
         {header}

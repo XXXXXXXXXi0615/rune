@@ -4,6 +4,7 @@ import { HomeRuneLauncherButton } from '@/components/layout/HomeRuneLauncherButt
 import { RouteStatusIsland } from '@/components/layout/RouteStatusIsland';
 import { UsageHost } from '@/components/usage/UsageHost';
 import { useLocation } from 'react-router-dom';
+import { isChatRoute } from '@/utils/chatRoutes';
 
 /**
  * System top bar — dual-capsule composition.
@@ -28,9 +29,11 @@ import { useLocation } from 'react-router-dom';
 export function SystemTopBar() {
   const location = useLocation();
   const home = location.pathname === '/';
+  const chat = isChatRoute(location.pathname);
   return (
     <header className="system-top-bar">
       {home ? <HomeRuneLauncherButton /> : <RouteStatusIsland />}
+      {chat ? <div className="stb-chat-header-slot" data-testid="stb-chat-header-slot" /> : null}
       <div className="stb-utility">
         <UsageHost
           showPairIdentity={home}

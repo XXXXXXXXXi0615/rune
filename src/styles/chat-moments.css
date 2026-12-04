@@ -401,7 +401,7 @@ body.chat-moments-active .companion-pet-host {
 .social-page .moments-cover, .social-page .moments-cover-block { background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .social-page .moment-post-body p,.social-page .moment-likes,.social-page .moment-comment-row p { color:var(--social-text); }
 .social-page .moment-post-actions button { background:var(--social-surface-hover); color:var(--social-text); border-color:var(--social-border); }
-.social-page .cover-memo-actions.is-text button { background: transparent; border: 0; color: var(--social-muted); }
+.social-page .cover-memo-actions.is-text button { color: var(--social-muted); }
 .social-page .moment-post-actions button.is-active,.social-page .moment-likes span { color:var(--social-accent); }
 .social-page .post-action-menu { background: #fffcf7; color: var(--text, #241c16); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 12px 32px rgb(28 20 14 / 0.22), 0 2px 8px rgb(28 20 14 / 0.08); }
 :root[data-theme='dark'] .post-action-menu,
@@ -536,11 +536,6 @@ body.chat-moments-active .companion-pet-host {
   overflow: hidden;
 }
 
-.moments-profile .cover-memo-area {
-  margin-right: -88px;
-  padding: 8px 16px 4px 0;
-}
-
 .moment-comments-toggle {
   display: block;
   margin: 2px 0 0;
@@ -564,4 +559,9 @@ body.chat-moments-active .companion-pet-host {
 
 @media (prefers-reduced-motion: reduce) {
   .moment-post-actions button.is-like-pop svg { animation: none; }
+}
+
+.chat-workspace:not(.is-mobile) .chat-moments-menu,
+.chat-moments-shell:not(.is-mobile) .chat-moments-menu {
+  display: none;
 }

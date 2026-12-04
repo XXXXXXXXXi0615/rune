@@ -87,15 +87,15 @@
    - expanded desktop sidebar → its own toggle, header hamburger hidden
    - collapsed desktop rail → header hamburger only */
 @media (min-width: 768px) {
-  .chat-workspace:not(.is-collapsed) .cw-pill-header {
+  .chat-workspace:not(.is-mobile):not(.is-collapsed) .cw-pill-header {
     grid-template-columns: minmax(12rem, 1fr) auto;
   }
 
-  .chat-workspace:not(.is-collapsed) .cw-pill-header .cw-pill-button--menu {
+  .chat-workspace:not(.is-mobile):not(.is-collapsed) .cw-pill-header .cw-pill-button--menu {
     display: none;
   }
 
-  .chat-workspace.is-collapsed .cw-sidebar .cw-sidebar-toggle {
+  .chat-workspace:not(.is-mobile).is-collapsed .cw-sidebar .cw-sidebar-toggle {
     display: none;
   }
 }
@@ -622,7 +622,7 @@
 
 /* Desktop: hide header new-chat when sidebar is expanded */
 @media (min-width: 768px) {
-  .chat-workspace:not(.is-collapsed) .cw-pill-actions > .cw-plus-menu-wrap:first-child { display: none; }
+  .chat-workspace:not(.is-mobile):not(.is-collapsed) .cw-pill-actions > .cw-plus-menu-wrap:first-child { display: none; }
 }
 
 .cw-plus-menu-wrap { position: relative; }
@@ -1291,6 +1291,46 @@
   48% { opacity: 1; transform: scale(1.08); }
 }
 
+/* Narrow shell from #app width (not the outer viewport). */
+.chat-workspace.is-mobile .cw-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(84vw, 320px);
+  flex-basis: min(84vw, 320px);
+  box-shadow: 20px 0 54px rgba(42, 28, 16, 0.22);
+  transform: translateX(-104%);
+}
+.chat-workspace.is-mobile.is-drawer-open .cw-sidebar {
+  transform: translateX(0);
+}
+.chat-workspace.is-mobile.is-drawer-open .cw-drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar {
+  width: min(84vw, 320px);
+  flex-basis: min(84vw, 320px);
+  padding: 16px 12px;
+}
+.chat-workspace.is-mobile.is-collapsed .cw-profile-copy,
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-actions,
+.chat-workspace.is-mobile.is-collapsed .cw-pinned,
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-shortcuts,
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-bottom,
+.chat-workspace.is-mobile.is-collapsed .cw-section-title,
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-footnote {
+  display: flex;
+}
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-actions,
+.chat-workspace.is-mobile.is-collapsed .cw-pinned,
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-shortcuts,
+.chat-workspace.is-mobile.is-collapsed .cw-sidebar-bottom {
+  display: grid;
+}
+.chat-workspace.is-mobile.is-collapsed .cw-conversation-shell {
+  display: block;
+}
+
 @media (max-width: 767px) {
   .cw-sidebar {
     position: fixed;
@@ -1551,7 +1591,9 @@
 .chat-workspace .cw-main .chat-composer-shell {
   position: absolute;
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--composer-bottom-gap));
-  width: calc(100% - 20px);
+  /* Cap at the conversation column (860px) on the wide frame; on a narrow
+     #app this is still calc(100% - 20px), so mobile is unchanged. */
+  width: min(860px, calc(100% - 20px));
 }
 
 .chat-workspace .cw-main .tg-composer {

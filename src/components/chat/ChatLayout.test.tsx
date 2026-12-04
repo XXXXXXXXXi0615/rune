@@ -7,6 +7,7 @@ import { ChatHistorySidebar } from '@/components/chat/ChatHistorySidebar';
 import { ChatShell, useChatShell } from '@/components/chat/ChatShell';
 import { ChatWorkspace } from '@/pages/Chat/ChatWorkspace';
 import { useAppStore } from '@/store/useAppStore';
+import { useReplyActionsStore } from '@/features/chat/replyActionsStore';
 import type { Conversation } from '@/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,11 +16,23 @@ let root: Root | null = null;
 let host: HTMLDivElement | null = null;
 let conversationsSnapshot: Conversation[] = [];
 let activeSnapshot: string | null;
+let projectsSnapshot: ReturnType<typeof useAppStore.getState>['chatProjects'] = [];
+let bookmarksSnapshot: ReturnType<typeof useReplyActionsStore.getState>['bookmarks'] = [];
 const realMatchMedia = window.matchMedia;
+const realInnerWidth = window.innerWidth;
+let shellWidth = 1024;
+
+function applyShellWidth(node: HTMLElement, width: number) {
+  Object.defineProperty(node, 'clientWidth', { configurable: true, get: () => width });
+  node.getBoundingClientRect = () => ({
+    width, height: 800, top: 0, left: 0, right: width, bottom: 800, x: 0, y: 0, toJSON() { return {}; },
+  });
+}
 
 function mount(node: ReactNode) {
   host = document.createElement('div');
   host.id = 'app';
+  applyShellWidth(host, shellWidth);
   document.body.appendChild(host);
   root = createRoot(host);
   act(() => { root!.render(node); });
@@ -70,7 +83,9 @@ function seedHistory() {
   useAppStore.setState({ conversations, activeConversationId: undefined, chatProjects: [] });
 }
 
-function mockMobile(isMobile: boolean) {
+function mockMobile(isMobile: boolean, appWidth?: number) {
+  shellWidth = appWidth ?? (isMobile ? 390 : 1024);
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: shellWidth >= 768 ? 1280 : 390 });
   window.matchMedia = ((query: string) => ({
     matches: isMobile && query.includes('max-width: 767px'),
     media: query,
@@ -105,8 +120,8 @@ function ShellLayout() {
   });
 }
 
-function renderShell(entry = '/chat', isMobile = false) {
-  mockMobile(isMobile);
+function renderShell(entry = '/chat', isMobile = false, appWidth?: number) {
+  mockMobile(isMobile, appWidth);
   return mount(
     createElement(MemoryRouter, { initialEntries: [entry] },
       createElement(Routes, null,
@@ -125,6 +140,8 @@ function renderShell(entry = '/chat', isMobile = false) {
 beforeEach(() => {
   conversationsSnapshot = useAppStore.getState().conversations;
   activeSnapshot = useAppStore.getState().activeConversationId;
+  projectsSnapshot = useAppStore.getState().chatProjects;
+  bookmarksSnapshot = useReplyActionsStore.getState().bookmarks;
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   seedHistory();
 });
@@ -135,15 +152,18 @@ afterEach(() => {
   root = null;
   host = null;
   window.matchMedia = realMatchMedia;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: realInnerWidth });
+  shellWidth = 1024;
   vi.useRealTimers();
-  useAppStore.setState({ conversations: conversationsSnapshot, activeConversationId: activeSnapshot });
+  useAppStore.setState({ conversations: conversationsSnapshot, activeConversationId: activeSnapshot, chatProjects: projectsSnapshot });
+  useReplyActionsStore.setState({ bookmarks: bookmarksSnapshot });
 });
 
 describe('Chat history layout', () => {
-  it('renders date groups, a group badge, and an icon-only moments entry', () => {
+  it('renders date groups and a group badge, and hides the leftover sidebar moments icon on wide', () => {
     const el = renderShell('/chat');
-    expect(el.querySelector('[data-testid="chat-history-moments"]')?.getAttribute('aria-label')).toBe('朋友圈');
-    expect(el.querySelector('[data-testid="chat-history-moments"]')?.textContent?.trim()).toBe('');
+    expect(el.querySelector('[data-testid="chat-history-moments"]')).toBeNull();
+    expect(el.querySelector('[data-testid="chat-icon-rail"]')).not.toBeNull();
     expect(el.textContent).not.toContain('建立群聊');
     expect(el.querySelector('.chat-section-tab')).toBeNull();
     expect(el.querySelector('[data-testid="ai-status-compact"]')).toBeNull();
@@ -177,9 +197,10 @@ describe('Chat history layout', () => {
     expect(item.classList.contains('active')).toBe(true);
     const others = Array.from(el.querySelectorAll('.conv-card.history-slim')).filter((node) => !node.textContent?.includes('今日行程'));
     expect(others.every((node) => !node.classList.contains('active'))).toBe(true);
-    const time = item.querySelector('.conv-card-time');
-    const titleRow = item.querySelector('.conv-card-top');
-    expect(titleRow?.contains(time)).toBe(true);
+    expect(item.classList.contains('is-title-only')).toBe(true);
+    expect(item.querySelector('.conv-card-time')).toBeNull();
+    expect(item.querySelector('.conv-card-preview')).toBeNull();
+    expect(item.querySelector('.conv-card-bottom')).toBeNull();
   });
 
   it('does not create an empty 新對話 when starting a blank canvas', () => {
@@ -237,8 +258,16 @@ describe('Chat history layout', () => {
     expect(!deleted || Boolean(deleted.deletedAt)).toBe(true);
   });
 
+  it('keeps an icon-only moments entry in the mobile history drawer', () => {
+    const el = renderShell('/chat', true);
+    const moments = el.querySelector('[data-testid="chat-history-moments"]');
+    expect(moments?.getAttribute('aria-label')).toBe('朋友圈');
+    expect(moments?.textContent?.trim()).toBe('');
+    expect(el.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
+  });
+
   it('routes the moments icon to /chat/moments', () => {
-    const el = renderShell('/chat');
+    const el = renderShell('/chat', true);
     act(() => { (el.querySelector('[data-testid="chat-history-moments"]') as HTMLAnchorElement).click(); });
     expect(el.querySelector('[data-testid="moments-page"]')).not.toBeNull();
   });
@@ -279,5 +308,133 @@ describe('Chat history layout', () => {
     expect(titles).toContain('我改的標題');
     expect(titles).toContain('月潮');
     expect(useAppStore.getState().conversations.some((item) => item.id === 'empty-draft' && !item.deletedAt)).toBe(true);
+  });
+
+  it('nests project chats, shows 顯示更多 after three, and uses a muted 建立專案 row', () => {
+    const projectId = 'proj-kyoto';
+    const extras = [1, 2, 3, 4].map((index) => makeConversation({
+      id: `p-${index}`,
+      title: `京都筆記 ${index}`,
+      lastMessageAt: NOW - index * 1000,
+      projectId,
+    }));
+    useAppStore.setState({
+      chatProjects: [{ id: projectId, name: '京都行程', createdAt: NOW, updatedAt: NOW }],
+      conversations: [...useAppStore.getState().conversations, ...extras],
+    });
+    const el = renderShell('/chat');
+    const sidebar = el.querySelector('[data-testid="chat-history-sidebar"]') as HTMLElement;
+    expect(el.querySelector('[data-testid="chat-history-create-project"]')?.textContent).toBe('建立專案');
+    expect(el.querySelector('.chat-history-projects .chat-project-create')).toBeNull();
+    expect(el.querySelector('[data-testid="chat-history-project"]')?.classList.contains('chat-history-project')).toBe(true);
+    expect(sidebar.textContent).toContain('京都行程');
+    const titles = Array.from(sidebar.querySelectorAll('.conv-card-title')).map((node) => node.textContent);
+    expect(titles).toContain('京都筆記 1');
+    expect(titles).toContain('京都筆記 3');
+    expect(titles).not.toContain('京都筆記 4');
+    expect(el.querySelector('[data-testid="chat-history-group-today"]')?.textContent).not.toContain('京都筆記 1');
+    act(() => { (el.querySelector('[data-testid="chat-history-show-more"]') as HTMLButtonElement).click(); });
+    const after = Array.from(sidebar.querySelectorAll('.conv-card-title')).map((node) => node.textContent);
+    expect(after).toContain('京都筆記 4');
+  });
+
+  it('filters history by 私人, 群組 and 未讀 without writing conversation data', () => {
+    useAppStore.setState({
+      conversations: useAppStore.getState().conversations.map((item) => item.id === 'today-1' ? { ...item, unread: 2 } : item),
+      chatProjects: [
+        { id: 'proj-empty', name: '空專案', createdAt: NOW, updatedAt: NOW },
+        { id: 'proj-direct', name: '私人專案', createdAt: NOW, updatedAt: NOW },
+      ],
+    });
+    useAppStore.setState({
+      conversations: [
+        ...useAppStore.getState().conversations,
+        makeConversation({ id: 'proj-chat-1', title: '專案私人對話', lastMessageAt: NOW, projectId: 'proj-direct' }),
+      ],
+    });
+    useReplyActionsStore.setState({
+      bookmarks: [
+        { id: 'bm-today', conversationId: 'today-1', messageId: 'm-today-1', title: '今日行程收藏', text: '行程摘要', savedAt: NOW },
+        { id: 'bm-group', conversationId: 'group-1', messageId: 'm-group-1', title: '家庭群收藏', text: '群組摘要', savedAt: NOW },
+        { id: 'bm-yesterday', conversationId: 'yesterday-1', messageId: 'm-yesterday-1', title: '昨日筆記收藏', text: '筆記摘要', savedAt: NOW },
+      ],
+    });
+    const before = useAppStore.getState().conversations.map((item) => ({ id: item.id, unread: item.unread, kind: item.kind, projectId: item.projectId }));
+    const el = renderShell('/chat');
+    const sidebar = el.querySelector('[data-testid="chat-history-sidebar"]') as HTMLElement;
+    expect(sidebar.textContent).toContain('空專案');
+    expect(el.querySelector('[data-testid="chat-history-project-empty"]')?.textContent).toBe('尚無聊天');
+    expect(Array.from(el.querySelectorAll('[data-testid="chat-history-bookmark"]')).map((node) => node.textContent)).toEqual(['今日行程收藏', '家庭群收藏', '昨日筆記收藏']);
+
+    act(() => { (el.querySelector('[data-testid="chat-history-filter"]') as HTMLButtonElement).click(); });
+    act(() => { (el.querySelector('[data-testid="chat-history-filter-group"]') as HTMLButtonElement).click(); });
+    const groupTitles = Array.from(el.querySelectorAll('[data-testid="chat-history-sidebar"] .conv-card-title')).map((node) => node.textContent);
+    expect(groupTitles).toEqual(['家庭群']);
+    expect(sidebar.textContent).not.toContain('空專案');
+    expect(sidebar.textContent).not.toContain('私人專案');
+    expect(el.querySelector('[data-testid="chat-history-project-empty"]')).toBeNull();
+    expect(Array.from(el.querySelectorAll('[data-testid="chat-history-bookmark"]')).map((node) => node.textContent)).toEqual(['家庭群收藏']);
+
+    act(() => { (el.querySelector('[data-testid="chat-history-filter"]') as HTMLButtonElement).click(); });
+    act(() => { (el.querySelector('[data-testid="chat-history-filter-unread"]') as HTMLButtonElement).click(); });
+    const unreadTitles = Array.from(el.querySelectorAll('[data-testid="chat-history-sidebar"] .conv-card-title')).map((node) => node.textContent);
+    expect(unreadTitles).toEqual(['今日行程']);
+    expect(sidebar.textContent).not.toContain('空專案');
+    expect(sidebar.textContent).not.toContain('私人專案');
+    expect(el.querySelector('[data-testid="chat-history-unread-dot"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="chat-history-unread-dot"]')?.textContent).toBe('');
+    expect(Array.from(el.querySelectorAll('[data-testid="chat-history-bookmark"]')).map((node) => node.textContent)).toEqual(['今日行程收藏']);
+
+    act(() => { (el.querySelector('[data-testid="chat-history-filter"]') as HTMLButtonElement).click(); });
+    act(() => { (el.querySelector('[data-testid="chat-history-filter-direct"]') as HTMLButtonElement).click(); });
+    expect(Array.from(el.querySelectorAll('[data-testid="chat-history-bookmark"]')).map((node) => node.textContent)).toEqual(['今日行程收藏', '昨日筆記收藏']);
+    expect(sidebar.textContent).toContain('私人專案');
+    expect(sidebar.textContent).not.toContain('空專案');
+
+    const after = useAppStore.getState().conversations.map((item) => ({ id: item.id, unread: item.unread, kind: item.kind, projectId: item.projectId }));
+    expect(after).toEqual(before);
+  });
+
+  it('clears the unread dot after opening a conversation', () => {
+    useAppStore.setState({
+      conversations: useAppStore.getState().conversations.map((item) => item.id === 'today-1' ? { ...item, unread: 4 } : item),
+    });
+    const el = renderShell('/chat');
+    expect(el.querySelector('[data-testid="chat-history-unread-dot"]')).not.toBeNull();
+    const item = Array.from(el.querySelectorAll('.conv-card')).find((node) => node.textContent?.includes('今日行程')) as HTMLElement;
+    act(() => { item.click(); });
+    expect(useAppStore.getState().conversations.find((item) => item.id === 'today-1')?.unread || 0).toBe(0);
+    expect(el.querySelector('[data-testid="chat-history-unread-dot"]')).toBeNull();
+  });
+
+  it('treats a 430px #app as a mobile drawer even when the viewport is desktop-wide', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    const el = renderShell('/chat', false, 430);
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+    await flushFrames();
+    const workspace = el.querySelector('.chat-workspace');
+    expect(workspace?.classList.contains('is-mobile')).toBe(true);
+    expect(workspace?.classList.contains('is-drawer-open')).toBe(true);
+    expect(el.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
+  });
+
+  it('uses an in-flow sidebar when #app is at the widened desktop width', async () => {
+    const el = renderShell('/chat', false, 1280);
+    await flushFrames();
+    const workspace = el.querySelector('.chat-workspace');
+    expect(workspace?.classList.contains('is-mobile')).toBe(false);
+    expect(workspace?.classList.contains('is-drawer-open')).toBe(false);
+    expect(el.querySelector('[data-testid="chat-icon-rail"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="chat-history-new"]')?.textContent).toContain('新對話');
   });
 });

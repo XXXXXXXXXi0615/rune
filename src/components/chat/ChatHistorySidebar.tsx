@@ -3,6 +3,8 @@ import { ConversationList } from '@/components/chat/ConversationList';
 import { isChatMomentRoute } from '@/utils/chatRoutes';
 import { useChatShell } from '@/components/chat/ChatShell';
 import { useReplyActionsStore } from '@/features/chat/replyActionsStore';
+import { matchesBookmarkHistoryFilter, type HistorySidebarFilter } from '@/features/chat/historySidebarFilter';
+import { useAppStore } from '@/store/useAppStore';
 import './ChatHistorySidebar.css';
 
 function MomentsIcon() {
@@ -22,8 +24,41 @@ export function ChatHistorySidebar() {
   const momentsActive = isChatMomentRoute(pathname);
   const shell = useChatShell();
   const bookmarks = useReplyActionsStore((state) => state.bookmarks);
+  const conversations = useAppStore((state) => state.conversations || []);
 
   const closeIfNeeded = () => shell.closeDrawer();
+
+  const renderBookmarks = (filter: HistorySidebarFilter) => {
+    const visible = bookmarks.filter((item) => {
+      const conversation = conversations.find((entry) => entry.id === item.conversationId && !entry.deletedAt);
+      return matchesBookmarkHistoryFilter(conversation, filter);
+    });
+    if (filter !== 'all' && visible.length === 0) return null;
+    return (
+      <section className="chat-history-bookmarks" data-testid="chat-history-bookmarks" aria-label="收藏">
+        <div className="chat-history-group-label">收藏</div>
+        {visible.length === 0 ? (
+          <p className="chat-history-bookmarks-empty">還沒有收藏</p>
+        ) : visible.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            className="chat-history-bookmark"
+            data-testid="chat-history-bookmark"
+            onClick={() => {
+              navigate(`/chat/${item.conversationId}#msg-${item.messageId}`);
+              closeIfNeeded();
+            }}
+          >
+            <svg className="chat-history-bookmark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v13L12 16.2 5.5 19V6A1.5 1.5 0 0 1 7 4.5Z" />
+            </svg>
+            <span className="chat-history-bookmark-title">{item.title}</span>
+          </button>
+        ))}
+      </section>
+    );
+  };
 
   return (
     <aside
@@ -33,16 +68,18 @@ export function ChatHistorySidebar() {
       id="chat-history-sidebar"
     >
       <div className="chat-history-top">
-        <NavLink
-          to="/chat/moments"
-          className={({ isActive }) => `chat-history-moments${isActive || momentsActive ? ' is-active' : ''}`}
-          aria-label="朋友圈"
-          title="朋友圈"
-          data-testid="chat-history-moments"
-          onClick={closeIfNeeded}
-        >
-          <MomentsIcon />
-        </NavLink>
+        {shell.isMobile ? (
+          <NavLink
+            to="/chat/moments"
+            className={({ isActive }) => `chat-history-moments${isActive || momentsActive ? ' is-active' : ''}`}
+            aria-label="朋友圈"
+            title="朋友圈"
+            data-testid="chat-history-moments"
+            onClick={closeIfNeeded}
+          >
+            <MomentsIcon />
+          </NavLink>
+        ) : null}
         <button
           type="button"
           className="chat-history-collapse"
@@ -63,7 +100,7 @@ export function ChatHistorySidebar() {
         data-testid="chat-history-new"
         onClick={() => shell.goToNewChat()}
       >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>
         <span>新對話</span>
@@ -78,28 +115,7 @@ export function ChatHistorySidebar() {
           closeIfNeeded();
         }}
         onRequestNewChat={(projectId) => shell.goToNewChat(projectId)}
-        listFooter={(
-          <section className="chat-history-bookmarks" data-testid="chat-history-bookmarks" aria-label="收藏">
-            <div className="chat-history-group-label">收藏</div>
-            {bookmarks.length === 0 ? (
-              <p className="chat-history-bookmarks-empty">還沒有收藏</p>
-            ) : bookmarks.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className="chat-history-bookmark"
-                data-testid="chat-history-bookmark"
-                onClick={() => {
-                  navigate(`/chat/${item.conversationId}#msg-${item.messageId}`);
-                  closeIfNeeded();
-                }}
-              >
-                <span className="chat-history-bookmark-title">{item.title}</span>
-                <span className="chat-history-bookmark-preview">{item.text}</span>
-              </button>
-            ))}
-          </section>
-        )}
+        listFooter={renderBookmarks}
       />
     </aside>
   );

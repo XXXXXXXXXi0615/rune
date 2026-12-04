@@ -62,7 +62,7 @@ import { TodayStatusFloat } from '@/components/home/DailyTideFloatingWindow';
 import { UsageHost } from '@/components/usage/UsageHost';
 import { useTideRailSync } from '@/hooks/useTideRailSync';
 import { GlobalChatCallHost } from '@/components/chat/call/GlobalChatCallHost';
-import { isChatConversationRoute, isChatMomentRoute, isChatRoute } from '@/utils/chatRoutes';
+import { isChatConversationRoute, isChatMomentRoute, isChatRoute, isChatWideFrameRoute } from '@/utils/chatRoutes';
 import { isMusicRoute } from '@/utils/musicRoutes';
 import { RuneUtilityHost } from '@/components/layout/RuneUtilityHost';
 import { RuneCursorHost } from '@/components/cursor/RuneCursorHost';
@@ -114,9 +114,10 @@ function StandardShell({ children }: { children: React.ReactNode }) {
   const isChat = isChatRoute(location.pathname);
   const isChatDetail = isChatConversationRoute(location.pathname) || location.pathname === '/chat';
   const isMoments = isChatMomentRoute(location.pathname);
-  // Calendar Phase 3A-1: route-scoped wide workspace frame. Only /calendar may
-  // widen #app beyond the canonical phone frame; every other route keeps it.
+  // Calendar Phase 3A-1 and chat Phase 3: route-scoped wide workspace frames.
+  // Only /calendar and /chat* may widen #app; every other route keeps the 430px frame.
   const isCalendarWorkspace = location.pathname === '/calendar';
+  const isChatWideFrame = isChatWideFrameRoute(location.pathname);
   const isMusic = isMusicRoute(location.pathname);
   const isMusicHome = isMusic && !location.pathname.startsWith('/music/listen/');
   const isMusicListen = location.pathname.startsWith('/music/listen/');
@@ -142,7 +143,7 @@ function StandardShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div id="bg-layer" />
-      <div id="app" data-testid="app-shell-ready" className={`app-content-layer${isChat ? ' app--chat' : ''}${isChatDetail ? ' app--chat-detail' : ''}${isCalendarWorkspace ? ' app--calendar-wide' : ''}`}>
+      <div id="app" data-testid="app-shell-ready" className={`app-content-layer${isChat ? ' app--chat' : ''}${isChatDetail ? ' app--chat-detail' : ''}${isCalendarWorkspace ? ' app--calendar-wide' : ''}${isChatWideFrame ? ' app--chat-wide' : ''}`}>
         <div className="app-workspace">
           <div id="rune-top-island-slot" className="rune-top-island-slot" />
           <SystemTopBar />

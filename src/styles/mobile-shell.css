@@ -257,16 +257,82 @@ body { overflow: hidden; }
   #app { width: 100%; max-width: none; border-inline: 0; box-shadow: none; }
 }
 
-/* Rune Calendar Phase 3A-1 — route-scoped wide workspace frame.
-   `/calendar` is the only route that may widen #app (class applied by
-   StandardShell from the route); Home / Chat / Settings / Music keep the
-   canonical 430px frame at every viewport. The desktop tier gate reuses the
-   repo-wide breakpoint (global.css: Desktop >= 1024px); the Calendar's own
-   two-pane layout is measured from its workspace container, never from the
-   viewport. */
+/* Route-scoped wide workspace frames.
+   `/calendar` and `/chat*` may widen #app (classes applied by StandardShell
+   from the route). Home / Settings / Music keep the canonical 430px frame at
+   every viewport. The desktop tier gate reuses the repo-wide breakpoint
+   (global.css: Desktop >= 1024px). ChatShell measures this #app width, not
+   the outer viewport, to decide drawer vs in-flow sidebar. */
 @media (min-width: 1024px) {
-  #app.app--calendar-wide {
+  #app.app--calendar-wide,
+  #app.app--chat-wide {
     width: min(100%, 1280px);
     max-width: 1280px;
+  }
+}
+
+/* Phase 4: wide chat rail takes the launcher and dock. */
+
+.stb-chat-header-slot:empty {
+  display: none;
+}
+
+.stb-chat-header-slot {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stb-chat-header-slot__inner {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stb-chat-header-slot__inner h1 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.stb-chat-header-slot__inner .moments-compose-entry {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2, inherit);
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  /* Launcher lives on the icon rail; keep UsageHost / FocusCapsule in the top bar. */
+  #app.app--chat-wide .system-top-bar .route-status-island {
+    display: none;
+  }
+
+  #app.app--chat-wide .mobile-tab-bar,
+  #app.app--chat-wide .mobile-dock-reveal {
+    display: none !important;
+  }
+
+  #app.app--chat-wide {
+    --app-dock-reserved-height: 0px;
+  }
+
+  #app.app--chat-wide .system-top-bar .stb-utility {
+    margin-left: auto;
   }
 }

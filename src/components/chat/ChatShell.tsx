@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { isChatShellNarrow, readChatShellWidth } from '@/features/chat/chatShellWidth';
 
 const COLLAPSE_KEY = 'rune.chatHistory.collapsed';
 
@@ -12,6 +13,7 @@ interface ChatShellValue {
   closeDrawer: () => void;
   toggleDrawer: () => void;
   goToNewChat: (draftProjectId?: string) => void;
+  revealSidebar: () => void;
 }
 
 const ChatShellContext = createContext<ChatShellValue | null>(null);
@@ -36,15 +38,18 @@ function readCollapsed(): boolean {
 }
 
 function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(() => (
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
-  ));
+  const [isMobile, setIsMobile] = useState(() => isChatShellNarrow());
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsMobile(media.matches);
+    const sync = () => setIsMobile(isChatShellNarrow(readChatShellWidth()));
     sync();
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
+    const app = document.getElementById('app');
+    const observer = typeof ResizeObserver !== 'undefined' && app ? new ResizeObserver(sync) : null;
+    observer?.observe(app!);
+    window.addEventListener('resize', sync);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', sync);
+    };
   }, []);
   return isMobile;
 }
@@ -80,6 +85,9 @@ export function ChatShell({ forceMobile, forceDrawer }: { forceMobile?: boolean;
     setDrawerOpen(false);
     navigate('/chat', { state: draftProjectId ? { draftProjectId } : {} });
   }, [navigate]);
+  const revealSidebar = useCallback(() => {
+    if (!isMobile) setCollapsed(false);
+  }, [isMobile]);
 
   const value = useMemo<ChatShellValue>(() => ({
     collapsed: isMobile ? false : collapsed,
@@ -90,7 +98,8 @@ export function ChatShell({ forceMobile, forceDrawer }: { forceMobile?: boolean;
     closeDrawer,
     toggleDrawer,
     goToNewChat,
-  }), [collapsed, closeDrawer, drawerOpen, goToNewChat, isMobile, openDrawer, toggleCollapsed, toggleDrawer]);
+    revealSidebar,
+  }), [collapsed, closeDrawer, drawerOpen, goToNewChat, isMobile, openDrawer, revealSidebar, toggleCollapsed, toggleDrawer]);
 
   return (
     <ChatShellContext.Provider value={value}>
