@@ -200,7 +200,11 @@ describe('FocusCapsule — collapsing never hides a focused element', () => {
   it('Escape returns keyboard focus to the pill in the same commit (before any hidden state)', async () => {
     startCountup(); at(40); useFocusSessionStore.getState().tick();
     await render(); await open();
-    await act(async () => { await new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); vi.advanceTimersByTime(20); }); });
+    // Let the panel's focus-on-open requestAnimationFrame run. Advance exactly to the next fake frame:
+    // a fixed advanceTimersByTime(20) is flaky because the fake clock is moved with setSystemTime()
+    // to a date before the real install time, which makes the next-frame delay (16 - (now - start) % 16)
+    // anywhere from 1 to 31 ms depending on the wall-clock millisecond the test started at.
+    await act(async () => { await new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); vi.advanceTimersToNextFrame(); }); });
     q('focus-capsule-close')!.focus();
     expect(panel().contains(document.activeElement)).toBe(true);
     await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
