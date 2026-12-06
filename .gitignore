@@ -82,3 +82,30 @@ docs/reports/
 *.njsproj
 *.sln
 *.sw?
+
+# Local experiments, prototypes and scratch (kept on disk, never committed)
+/playgrounds/
+/prototypes/
+/src/prototypes/
+/*-prototype.html
+/login-pet-gallery.html
+/lunartide_*_claude_code_prompt.md
+/check-archive-vitest.test.ts
+/docs/prototypes/
+/docs/handoffs/
+/docs/recovery/
+/public/prototypes/chat-location-share.html
+/public/prototypes/rune-daily-status-d0.html
+/scripts/tmp-*.mjs
+/scripts/record-*.mjs
+/scripts/capture-*.mjs
+/scripts/*-evidence-index.mjs
+/scripts/rune-codex-*.mjs
+/scripts/home-agent-capsule-*.mjs
+/scripts/measure-topbar-narrow.mjs
+/scripts/usage-agent-continuity-4c1.mjs
+/scripts/verify-dual-capsule.mjs
+/scripts/extract-motion-reference-frames.swift
+__pycache__/
+# macOS custom folder icon file ("Icon" + CR)
+/Icon?
