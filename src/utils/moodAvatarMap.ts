@@ -39,21 +39,6 @@ export function markTodayMoodTimestamp(): void {
   localStorage.setItem('lunartide_today_mood_ts', String(Date.now()));
 }
 
-/** Map PeriodPage mood to TodayMood */
-import type { PeriodMood } from '@/utils/periodStorage';
-
-const PERIOD_TO_TODAY: Record<PeriodMood, TodayMood> = {
-  calm: 'calm',
-  gentle: 'calm',
-  radiant: 'happy',
-  turbulent: 'anxiety',
-  stormy: 'angry',
-};
-
-export function periodMoodToTodayMood(pm: PeriodMood): TodayMood {
-  return PERIOD_TO_TODAY[pm];
-}
-
 /** Map TodayMood to MemoryMood for Second Brain sync */
 import type { MemoryMood } from '@/types';
 

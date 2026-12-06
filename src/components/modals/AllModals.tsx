@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useModalStore } from '@/store/useModalStore';
 import { ModalOverlay } from '@/components/modals/ModalOverlay';
 import { useAppStore } from '@/store/useAppStore';
-import { MoonIcon, TodoIcon, WaterIcon } from '@/components/icons/LunartideIcons';
+import { TodoIcon, WaterIcon } from '@/components/icons/LunartideIcons';
 import { t } from '@/i18n';
-import { toLocalDateString } from '@/utils/date';
 import { useHydrationStore } from '@/store/useHydrationStore';
 
 function DangerZoneModal({ onClose }: { onClose: () => void }) {
@@ -59,17 +58,6 @@ function MenuModalContent({ onClose }: { onClose: () => void }) {
   const addHydrationEntry = useHydrationStore((s) => s.addEntry);
 
   const items: MenuItemData[] = [
-    {
-      icon: <MoonIcon size={18} />,
-      iconClass: 'period',
-      label: 'Selene · 記一下',
-      hint: '記錄開始、結束日期與備註',
-      action: () => {
-        onClose();
-        const today = toLocalDateString();
-        navigate(`/calendar?action=period&date=${today}`);
-      },
-    },
     {
       icon: <TodoIcon size={18} />,
       iconClass: 'todo',

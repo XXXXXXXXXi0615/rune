@@ -60,19 +60,6 @@ export const HOME_WIDGET_REGISTRY: Record<string, HomeWidgetDefinition> = {
     description: '查看 AI 伴侶連線狀態',
     icon: 'lunaris',
   },
-  'home-period': {
-    id: 'home-period',
-    title: 'Selene',
-    placementZone: 'grid',
-    supportedSizes: ['small', 'medium'] as HomeWidgetSize[],
-    defaultSize: 'small' as HomeWidgetSize,
-    defaultVisible: true,
-    defaultW: 2, defaultH: 2,
-    canHide: true,
-    category: '健康',
-    description: '輕輕記下身體的月相',
-    icon: 'period',
-  },
   'home-activity-heatmap': {
     id: 'home-activity-heatmap',
     title: '活動熱力圖',
@@ -169,17 +156,16 @@ function generateDefaults(): { desktop: HomeWidgetPlacement[]; tablet: HomeWidge
   const tablet: HomeWidgetPlacement[] = [];
   const mobile: HomeWidgetPlacement[] = [];
 
-  const order = ['home-checkin', 'home-today-task', 'home-moonlex', 'home-period', 'home-hydration', 'home-anniversary', 'home-lunaris', 'home-activity-heatmap'];
+  const order = ['home-checkin', 'home-today-task', 'home-moonlex', 'home-hydration', 'home-anniversary', 'home-lunaris', 'home-activity-heatmap'];
 
   // Desktop 12-col defaults:
-  // Row 0: checkin(x=0,w=4) anniversary(x=4,w=2) period(x=6,w=2) task(x=8,w=4)
+  // Row 0: checkin(x=0,w=4) task(x=4,w=4)
   // Row 2: heatmap(x=0,w=12)
   // Row 4: lunaris(x=0,w=6) hydration(x=6,w=4)
   const desktopLayout: Record<string, { x: number; y: number }> = {
     'home-checkin': { x: 0, y: 0 },
     'home-today-task': { x: 4, y: 0 },
     'home-moonlex': { x: 0, y: 2 },
-    'home-period': { x: 8, y: 0 },
     'home-hydration': { x: 6, y: 2 },
     'home-anniversary': { x: 10, y: 2 },
     'home-lunaris': { x: 0, y: 4 },

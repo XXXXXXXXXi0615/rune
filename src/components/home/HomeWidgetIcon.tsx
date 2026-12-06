@@ -4,7 +4,6 @@ import type { AppIconName } from '@/components/icons/AppIcon';
 export type HomeWidgetIconName =
   | 'checkin'
   | 'task'
-  | 'period'
   | 'anniversary'
   | 'lunaris'
   | 'activity'
@@ -27,7 +26,6 @@ interface HomeWidgetIconProps {
 export const HOME_WIDGET_ICON_MAP: Record<HomeWidgetIconName, AppIconName> = {
   checkin: 'checkCircle',
   task: 'listChecks',
-  period: 'tideclock',
   anniversary: 'calendarHeart',
   lunaris: 'orbit',
   activity: 'chartActivity',

@@ -11,7 +11,6 @@ export interface TodayState {
   mainQuest: { available: boolean; status: 'none' | 'planned' | 'active' | 'completed'; title?: string };
   moonlex: { available: boolean; completedCount: number; targetCount: number; completed: boolean };
   tidebound: { available: boolean; focusedMinutes: number; active: boolean };
-  period: { available: boolean; label?: string };
 }
 
 export interface TodayStateInput {
@@ -26,7 +25,6 @@ export interface TodayStateInput {
   focusedSecondsByDate: Record<string, number>;
   focusActive: boolean;
   availability?: Partial<Record<keyof Omit<TodayState, 'dateKey'>, boolean>>;
-  periodLabel?: string;
 }
 
 export function deriveTodayState(input: TodayStateInput): TodayState {
@@ -66,6 +64,5 @@ export function deriveTodayState(input: TodayStateInput): TodayState {
     mainQuest: { available: available('mainQuest'), status: mainStatus, title: mainQuest?.title },
     moonlex: { available: available('moonlex', targetCount > 0) && targetCount > 0, completedCount, targetCount, completed: targetCount > 0 && completedCount >= targetCount },
     tidebound: { available: available('tidebound'), focusedMinutes, active: input.focusActive },
-    period: { available: available('period', Boolean(input.periodLabel)) && Boolean(input.periodLabel), label: input.periodLabel },
   };
 }

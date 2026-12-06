@@ -2,7 +2,6 @@ import { useMemo, useEffect, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { getLanguage } from '@/i18n';
 import { generateInsights, type LifeInsight } from '@/utils/lifeInsightEngine';
-import { loadPeriodRecords, type PeriodRecord } from '@/utils/periodStorage';
 import { Card } from '@/components/ui/Card';
 import { AppIcon, type AppIconName } from '@/components/icons/AppIcon';
 import './LifeInsightsCard.css';
@@ -40,10 +39,6 @@ export function LifeInsightsCard() {
     catch { return new Set(); }
   });
 
-  /* ── Period from localStorage ── */
-  const [periodRecords, setPeriodRecords] = useState<PeriodRecord[]>([]);
-  useEffect(() => { setPeriodRecords(loadPeriodRecords()); }, []);
-
   /* ── Generate insights (memoized, cached per day) ── */
   const todayStr = useMemo(() => {
     const d = new Date();
@@ -69,7 +64,7 @@ export function LifeInsightsCard() {
   useEffect(() => {
     const input = {
       memoryEntries, todos, healthRecords, forumPosts, forumReplies,
-      focusSessions, conversations, periodRecords, water, favoritedIds,
+      focusSessions, conversations, water, favoritedIds,
     };
     const generated = generateInsights(input, isZh);
     setInsights(generated);

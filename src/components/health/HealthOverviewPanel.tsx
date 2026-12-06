@@ -4,12 +4,11 @@ import { useHydrationStore, getDailyTotal } from '@/store/useHydrationStore';
 import { deriveWaterProgress } from '@/features/home/dailyRitualPresentation';
 import { useHealthStore } from '@/store/useHealthStore';
 import { buildTodayHealthSummary } from '@/features/health/todayHealthSummary';
-import { loadPeriodRecords, periodCoversDate } from '@/utils/periodStorage';
 import { toLocalDateString } from '@/utils/date';
 import '@/styles/moon-health.css';
 
-/** Calendar overview projection. Canonical writes remain with Health, Hydration,
- * Period and other canonical health owners; this surface only derives today's presentation. */
+/** Calendar overview projection. Canonical writes remain with Health, Hydration
+ * and other canonical health owners; this surface only derives today's presentation. */
 export function HealthOverviewPanel() {
   const navigate = useNavigate();
   const records = useHealthStore((s) => s.records);
@@ -18,15 +17,9 @@ export function HealthOverviewPanel() {
   const todayKey = toLocalDateString();
   const hydrationToday = useMemo(() => getDailyTotal(hydrationEntries, todayKey), [hydrationEntries, todayKey]);
   const sleep = records.find((record) => record.type === 'sleep' && record.occurredOn === todayKey);
-  const periods = loadPeriodRecords();
   const todayRecords = records.filter((record) => record.occurredOn === todayKey);
   const symptomCount = todayRecords.filter((record) => record.type === 'symptom').length;
-  const currentPeriod = periods.find((record) => periodCoversDate(record, todayKey, todayKey));
-  const latestPeriod = [...periods].filter((record) => record.startDate <= todayKey).sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
-  const periodStatus = currentPeriod
-    ? `進行中${currentPeriod.flowLevel ? ` · ${currentPeriod.flowLevel}` : ''}`
-    : latestPeriod ? `最近記錄 ${latestPeriod.startDate}` : '尚未記錄';
-  const summary = useMemo(() => buildTodayHealthSummary({ dateKey: todayKey, records, hydrationEntries, hydrationGoalMl: hydrationGoal, periods }), [todayKey, records, hydrationEntries, hydrationGoal, periods]);
+  const summary = useMemo(() => buildTodayHealthSummary({ dateKey: todayKey, records, hydrationEntries, hydrationGoalMl: hydrationGoal }), [todayKey, records, hydrationEntries, hydrationGoal]);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
@@ -50,7 +43,7 @@ export function HealthOverviewPanel() {
     <section className="health-summary-card" aria-labelledby="health-summary-title">
       <div><span>今日摘要</span><strong id="health-summary-title">{todayRecords.length} 項健康記錄</strong></div>
       <p>{hydrationPercent}% 補水進度 · {sleep ? '已記錄睡眠' : '睡眠尚未記錄'} · {symptomCount} 項身體信號</p>
-      <div className="health-summary-actions"><Link to="/health/body">管理身體記錄</Link><Link to="/calendar?action=period">Selene · 記一下</Link></div>
+      <div className="health-summary-actions"><Link to="/health/body">管理身體記錄</Link></div>
     </section>
 
     <section aria-labelledby="health-core-title">
@@ -70,10 +63,6 @@ export function HealthOverviewPanel() {
           <span>身體信號</span><strong>{symptomCount} 項</strong>
           <Link to="/health/body">查看身體</Link>
         </article>
-        <article className="health-surface-card health-core-card health-core-card--wide health-core-card--period">
-          <div><span>Selene</span><strong>{periodStatus}</strong></div>
-          <Link to="/calendar?action=period">快速記錄</Link>
-        </article>
       </div>
     </section>
 
@@ -86,7 +75,7 @@ export function HealthOverviewPanel() {
 
     <section aria-labelledby="health-trends">
       <h3 className="health-section-title" id="health-trends">趨勢</h3>
-      <article className="health-surface-card health-trend-card"><div aria-hidden="true" className="health-trend-mark">⌁</div><div><strong>趨勢資料邊界</strong><p>趨勢僅使用既有健康、週期與生活記錄，不建立資料副本。</p></div></article>
+      <article className="health-surface-card health-trend-card"><div aria-hidden="true" className="health-trend-mark">⌁</div><div><strong>趨勢資料邊界</strong><p>趨勢僅使用既有健康與生活記錄，不建立資料副本。</p></div></article>
     </section>
 
     <section className="health-surface-card health-copy-card" aria-labelledby="health-copy-title">

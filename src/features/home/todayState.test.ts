@@ -68,9 +68,8 @@ describe('deriveTodayState', () => {
   });
 
   it('C: preserves explicit optional-module availability semantics', () => {
-    const state = deriveTodayState(input({ availability: { moonlex: false, period: false }, periodLabel: '濾泡期 · 第 7 天' }));
+    const state = deriveTodayState(input({ availability: { moonlex: false } }));
     expect(state.moonlex.available).toBe(false);
-    expect(state.period.available).toBe(false);
   });
 
   it('D: derives hydration against the canonical custom goal', () => {

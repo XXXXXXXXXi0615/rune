@@ -482,7 +482,6 @@ export function CharacterStudioForm({
             <div className="cs-sensitive-grid">
               {([
                 { key: 'health', label: '健康資料' },
-                { key: 'period', label: 'Selene' },
                 { key: 'finance', label: '財務資料' },
                 { key: 'privateJournal', label: '私密手記' },
                 { key: 'preciseLocation', label: '精確位置' },

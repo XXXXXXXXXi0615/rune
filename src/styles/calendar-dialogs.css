@@ -24,7 +24,7 @@ body:has(#calendar-view) .system-top-bar { border-bottom-color: transparent; }
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-edge);
 }
-body:has(.ct-date-layer, .ct-panel-overlay, .ct-editor-overlay, .period-composer, .cde-sheet) #calendar-view :is(.ct-month, .ct-month-agenda, .ct-scroll) {
+body:has(.ct-date-layer, .ct-panel-overlay, .ct-editor-overlay, .cde-sheet) #calendar-view :is(.ct-month, .ct-month-agenda, .ct-scroll) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

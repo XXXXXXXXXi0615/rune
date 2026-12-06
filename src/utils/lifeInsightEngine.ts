@@ -6,7 +6,6 @@ import { localDateKey } from '@/utils/date';
  */
 
 import type { MemoryEntry, HealthRecord, ForumPost, ForumReply, FocusSessionEntry, TodoItem, Conversation } from '@/types';
-import { periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
 import { MOOD_BY_ID } from '@/components/memory/MoodSystem';
 
 /* ── Public types ── */
@@ -19,7 +18,6 @@ export interface InsightInput {
   forumReplies: ForumReply[];
   focusSessions: FocusSessionEntry[];
   conversations: Conversation[];
-  periodRecords: PeriodRecord[];
   water: { dailyLogs: Record<string, number>; goalMl: number } | null;
   favoritedIds: Set<string>;
 }
@@ -214,32 +212,6 @@ const rules: RuleFn[] = [
     return null;
   },
 
-  /* ═══ Period mood awareness ═══ */
-  (input) => {
-    const todayKey = localDateKey();
-    const active = input.periodRecords.find(p => periodCoversDate(p, todayKey, todayKey));
-    if (!active) return null;
-
-    const todayMoods = input.memoryEntries
-      .filter(e => e.updatedAt >= dayStart(0) && e.moodV4)
-      .map(e => e.moodV4!);
-
-    const moodLabels = [...new Set(todayMoods)].map(m => MOOD_BY_ID[m]?.label).filter(Boolean);
-
-    return {
-      id: 'period_awareness',
-      category: 'health',
-      emoji: '🌊',
-      text: (isZh) => isZh ? '生理期間，身體需要更多關照' : 'During your period, body needs extra care',
-      detail: (isZh) =>
-        isZh
-          ? (moodLabels.length > 0 ? `今天心情記錄為 ${moodLabels.join('、')}。` : '')
-            + '多休息，吃溫熱的食物。'
-          : (moodLabels.length > 0 ? `Today\'s mood records: ${moodLabels.join(', ')}. ` : '')
-            + 'Rest well and stay warm.',
-      priority: 0.75,
-    };
-  },
 
   /* ═══ Memory volume spike ═══ */
   (input) => {

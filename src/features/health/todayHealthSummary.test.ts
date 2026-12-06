@@ -21,10 +21,9 @@ describe('buildTodayHealthSummary', () => {
       ],
       hydrationEntries: [{ id: 'water', dateKey, amountMl: 1200, recordedAt: 1, source: 'custom' }],
       hydrationGoalMl: 2000,
-      periods: [{ id: 'period', startDate: '2026-09-09', endDate: '2026-09-12', symptoms: [], notes: '', flowLevel: '輕', createdAt: 1 }],
     });
 
-    expect(summary).toBe('今日健康摘要｜2026/09/11\n\n睡眠：7 小時 20 分\n飲水：1200 / 2000 ml\n週期：第 3 天，經量輕\n體重：52.4 kg\n血壓：118 / 76 mmHg\n身體信號：頭痛、疲倦');
+    expect(summary).toBe('今日健康摘要｜2026/09/11\n\n睡眠：7 小時 20 分\n飲水：1200 / 2000 ml\n體重：52.4 kg\n血壓：118 / 76 mmHg\n身體信號：頭痛、疲倦');
     expect(summary).not.toMatch(/missing|unavailable|缺少|blood_pressure|weight/);
   });
 
@@ -32,7 +31,7 @@ describe('buildTodayHealthSummary', () => {
     expect(buildTodayHealthSummary({
       dateKey,
       records: [{ ...record('old', { kind: 'weight', kilograms: 50 }), occurredOn: '2026-09-10' }],
-      hydrationEntries: [], hydrationGoalMl: 2000, periods: [],
+      hydrationEntries: [], hydrationGoalMl: 2000,
     })).toBeNull();
   });
 });

@@ -6,8 +6,7 @@ import { t } from '@/i18n';
 import { CalendarMenu } from './CalendarMenu';
 
 export const calendarLifeEntries = [
-  { id: 'period', label: '記錄經期', icon: 'calendarHeart' },
-  { id: 'anniversary', label: '紀念日', icon: 'sparkle' },
+{ id: 'anniversary', label: '紀念日', icon: 'sparkle' },
   { id: 'objects', label: '物品', icon: 'archiveBox' },
 ] as const;
 

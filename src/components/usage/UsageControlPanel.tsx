@@ -1,5 +1,4 @@
 import { t } from '@/i18n';
-import { useLocation } from 'react-router-dom';
 import { useAppStore } from '@/store/useAppStore';
 import { useState, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
@@ -63,14 +62,7 @@ export function UsageControlPanel({ showTrigger = true, showPairIdentity = false
   const hydrationEntries = useHydrationStore((s) => s.entries);
   const today = toLocalDateString(new Date(now));
   const totalMl = useMemo(() => getDailyTotal(hydrationEntries, today), [hydrationEntries, today]);
-  /**
-   * Route-scoped copy only. Inside the Selene / period surface the same capsule
-   * speaks in the E.V. monitoring register instead of the hydration reminder.
-   * The state owner, button, aria-controls and Daily Status panel are unchanged.
-   */
-  const { pathname } = useLocation();
-  const periodSurface = pathname === '/period' || pathname.startsWith('/period/');
-  const status = periodSurface ? 'SYSTEM · 生理期同步' : hydrationStatusCopy(totalMl);
+  const status = hydrationStatusCopy(totalMl);
   const checkInPresentation = useMemo(
     () => deriveCheckInDayPresentation(records, new Date(now)),
     [records, now],
@@ -101,7 +93,7 @@ export function UsageControlPanel({ showTrigger = true, showPairIdentity = false
             key={checkInPresentation.dateKey}
             presentation={checkInPresentation}
             status={status}
-            label={periodSurface ? 'E.V. MONITOR' : 'DAILY STATUS'}
+            label="DAILY STATUS"
           />
         </button>
         <div className="capsule-divider" aria-hidden="true" />

@@ -36,7 +36,6 @@ const ChatMomentsPage = lazy(() => import('@/pages/ChatMomentsPage').then(m => (
 const ChatMomentDetailPage = lazy(() => import('@/pages/ChatMomentDetailPage').then(m => ({ default: m.ChatMomentDetailPage })));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const ExchangePage = lazy(() => import('@/pages/ExchangePage').then(m => ({ default: m.ExchangePage })));
-const SelenePage = lazy(() => import('@/pages/SelenePage').then(m => ({ default: m.SelenePage })));
 const LifeRhythmPage = lazy(() => import('@/pages/LifeRhythmPage').then(m => ({ default: m.LifeRhythmPage })));
 const TimelinePage = lazy(() => import('@/pages/TimelinePage').then(m => ({ default: m.TimelinePage })));
 const EverydayArchivePage = lazy(() => import('@/pages/EverydayArchivePage').then(m => ({ default: m.EverydayArchivePage })));
@@ -200,8 +199,8 @@ export default function App() {
               <Route path="/focus/traces" element={<Navigate to={LEGACY_ROUTE_REDIRECTS['/focus/traces']} replace />} />
               <Route path="/works" element={<ErrorBoundary fallback="作品頁載入失敗"><WorksPage /></ErrorBoundary>} />
               <Route path="/inspiration" element={<ErrorBoundary fallback="靈感頁載入失敗"><InspirationPage /></ErrorBoundary>} />
-              <Route path="/period" element={<ErrorBoundary fallback="Selene 頁載入失敗"><Suspense fallback={<PageLoading />}><SelenePage /></Suspense></ErrorBoundary>} />
-              <Route path="/period/tickets" element={<Navigate to="/period" replace />} />
+              {/* Selene (period) was removed; old deep links fall back to Home. */}
+              <Route path="/period/*" element={<Navigate to="/" replace />} />
               <Route path="/health" element={<HealthHubRedirect />} />
               <Route path="/health/*" element={<HealthHubRedirect />} />
               <Route path="/life-rhythm" element={<ErrorBoundary fallback="生活節奏頁載入失敗"><Suspense fallback={<PageLoading />}><LifeRhythmPage /></Suspense></ErrorBoundary>} />

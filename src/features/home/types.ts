@@ -12,7 +12,6 @@ export type HomeWidgetId =
   | 'home-today-task'
   | 'home-anniversary'
   | 'home-lunaris'
-  | 'home-period'
   | 'home-activity-heatmap'
   | 'home-hydration'
   | 'home-moonlex';

@@ -1,13 +1,11 @@
 import type { HealthRecord } from './healthDomain';
 import type { HydrationEntry } from '@/store/useHydrationStore';
-import { periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
 
 export interface TodayHealthSummaryInput {
   dateKey: string;
   records: HealthRecord[];
   hydrationEntries: HydrationEntry[];
   hydrationGoalMl: number;
-  periods: PeriodRecord[];
 }
 
 function formatDuration(minutes: number): string {
@@ -26,15 +24,9 @@ function latest(records: HealthRecord[]): HealthRecord | undefined {
   })[0];
 }
 
-function periodDay(record: PeriodRecord, dateKey: string): number {
-  const start = Date.parse(`${record.startDate}T00:00:00Z`);
-  const date = Date.parse(`${dateKey}T00:00:00Z`);
-  return Math.floor((date - start) / 86_400_000) + 1;
-}
-
 /** Pure read-only projection for text the user can choose to paste elsewhere. */
 export function buildTodayHealthSummary(input: TodayHealthSummaryInput): string | null {
-  const { dateKey, records, hydrationEntries, hydrationGoalMl, periods } = input;
+  const { dateKey, records, hydrationEntries, hydrationGoalMl } = input;
   const todayRecords = records.filter((record) => record.occurredOn === dateKey);
   const lines: string[] = [];
 
@@ -45,13 +37,6 @@ export function buildTodayHealthSummary(input: TodayHealthSummaryInput): string 
     .filter((entry) => entry.dateKey === dateKey)
     .reduce((total, entry) => total + entry.amountMl, 0);
   if (water > 0) lines.push(`飲水：${water} / ${hydrationGoalMl} ml`);
-
-  const period = periods.find((record) => periodCoversDate(record, dateKey, dateKey));
-  if (period) {
-    const details = [`第 ${periodDay(period, dateKey)} 天`];
-    if (period.flowLevel) details.push(`經量${period.flowLevel}`);
-    lines.push(`週期：${details.join('，')}`);
-  }
 
   const weight = latest(todayRecords.filter((record) => record.value.kind === 'weight'));
   if (weight?.value.kind === 'weight') lines.push(`體重：${weight.value.kilograms} kg`);

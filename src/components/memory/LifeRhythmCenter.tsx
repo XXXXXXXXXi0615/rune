@@ -29,9 +29,7 @@ import {
 import type { SleepReceipt } from '@/types';
 import './SleepCenter.css';
 
-interface LifeRhythmCenterProps {
-  periodSummary: string;
-}
+interface LifeRhythmCenterProps {}
 
 const QUALITY_ORDER: SleepQuality[] = ['poor', 'fair', 'good', 'great'];
 
@@ -495,7 +493,7 @@ function SleepFormSheet({
 /* ══════════════════════════════════════
    SLEEP CENTER
    ══════════════════════════════════════ */
-export function LifeRhythmCenter({ periodSummary }: LifeRhythmCenterProps) {
+export function LifeRhythmCenter(_props: LifeRhythmCenterProps = {}) {
   const addHealthRecord = useAppStore((s) => s.addHealthRecord);
   const deleteSleepReceiptAction = useAppStore((s) => s.deleteSleepReceipt);
   const saveSleepReceiptAction = useAppStore((s) => s.saveSleepReceiptToSecondBrain);
@@ -1017,7 +1015,6 @@ export function LifeRhythmCenter({ periodSummary }: LifeRhythmCenterProps) {
                   <div><span>REM</span><strong>{stageTotals.rem}m</strong></div>
                   <div><span>Deep</span><strong>{stageTotals.deep}m</strong></div>
                   <div><span>Core</span><strong>{stageTotals.core}m</strong></div>
-                  <div><span>Cycle</span><strong>{periodSummary}</strong></div>
                 </div>
               </article>
 

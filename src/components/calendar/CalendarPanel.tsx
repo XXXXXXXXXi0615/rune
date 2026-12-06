@@ -1,35 +1,23 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'framer-motion';
-import { RuneGlassSurface } from '@/components/ui/rune';
-import { resolveCycleAnchor, useCyclePopoverPosition } from './useCyclePopoverPosition';
 
 type CalendarPanelProps = {
   title: string;
   onClose: () => void;
   children: ReactNode;
   surfaceClassName?: string;
-} & ({
-  kind: 'cycle';
-  anchorRef: RefObject<HTMLButtonElement | null>;
-  fallbackAnchorRef: RefObject<HTMLButtonElement | null>;
-} | {
   kind?: 'settings' | 'search';
-  anchorRef?: never;
-  fallbackAnchorRef?: never;
-});
+};
 
-export function CalendarPanel({ title, onClose, children, kind, anchorRef, fallbackAnchorRef, surfaceClassName }: CalendarPanelProps) {
+export function CalendarPanel({ title, onClose, children, kind, surfaceClassName }: CalendarPanelProps) {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const drag = useRef<number | null>(null);
   const [pull, setPull] = useState(0);
-  const position = useCyclePopoverPosition(layerRef, kind === 'cycle');
-  const ready = kind !== 'cycle' || position !== null;
 
   useLayoutEffect(() => {
-    if (!ready) return;
     const previous = document.activeElement as HTMLElement | null;
     const app = document.getElementById('app');
     const wasInert = app?.inert;
@@ -38,10 +26,9 @@ export function CalendarPanel({ title, onClose, children, kind, anchorRef, fallb
     initial?.focus({ preventScroll: true });
     return () => {
       if (app && !wasInert) app.inert = false;
-      const target = kind === 'cycle' ? resolveCycleAnchor(anchorRef.current, fallbackAnchorRef.current) : previous;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [anchorRef, fallbackAnchorRef, kind, ready]);
+  }, [kind]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if ((event.target as HTMLElement).closest('[role="dialog"]') !== ref.current) return;
@@ -65,18 +52,11 @@ export function CalendarPanel({ title, onClose, children, kind, anchorRef, fallb
   const dialog = { tabIndex: -1, role: 'dialog', 'aria-modal': true, 'aria-label': title, onKeyDown: handleKeyDown };
 
   return createPortal(
-    <div ref={layerRef} className={kind === 'cycle' ? 'cycle-popover-layer' : 'ct-panel-overlay'} onPointerDown={event => {
+    <div ref={layerRef} className="ct-panel-overlay" onPointerDown={event => {
       if (event.target !== event.currentTarget) return;
-      if (kind === 'cycle') event.preventDefault();
       onClose();
     }}>
-      {kind === 'cycle' ? (
-        <RuneGlassSurface ref={ref} {...dialog} className={`cycle-popover${surfaceClassName ? ` ${surfaceClassName}` : ''}`} scrim="local"
-          style={position ?? { visibility: 'hidden' }}>
-          {children}
-        </RuneGlassSurface>
-      ) : (
-      <section ref={ref} {...dialog} className={`ct-utility-sheet lg-surface lg-sheet${kind ? ` ct-sheet-${kind}` : ''}`}
+      <section ref={ref} {...dialog} className={`ct-utility-sheet lg-surface lg-sheet${kind ? ` ct-sheet-${kind}` : ''}${surfaceClassName ? ` ${surfaceClassName}` : ''}`}
         style={pull && !reduced ? { translate: `0 ${pull}px` } : undefined}>
         <div className="ct-glass-grip" aria-hidden="true" onPointerDown={event => {
           drag.current = event.clientY;
@@ -97,6 +77,5 @@ export function CalendarPanel({ title, onClose, children, kind, anchorRef, fallb
         </header>
         {children}
       </section>
-      )}
     </div>, document.body);
 }

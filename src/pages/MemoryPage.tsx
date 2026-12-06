@@ -7,7 +7,6 @@ import { MemoryParticleHeatmap } from '@/components/home/MemoryParticleHeatmap';
 import { MoodIcon } from '@/components/memory/MoodIcon';
 import { useAppStore } from '@/store/useAppStore';
 import { useToastStore } from '@/store/useToastStore';
-import { loadPeriodRecords, periodCoversDate, type PeriodRecord } from '@/utils/periodStorage';
 import { compressImageFile } from '@/utils/imageCompression';
 import { t } from '@/i18n';
 import type { MemoryEntry, DiaryEntry, TodoItem, HealthRecord } from '@/types';
@@ -337,9 +336,6 @@ export function MemoryPage() {
   const showToast = useToastStore(s => s.showToast);
 
   const [events, setEvents] = useState<CalendarEvent[]>(loadEvents);
-  const [periodRecords, setPeriodRecords] = useState<PeriodRecord[]>(() => {
-    try { return loadPeriodRecords(); } catch { return []; }
-  });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
@@ -393,12 +389,8 @@ export function MemoryPage() {
     const dateSleep = healthRecords.filter(
       r => r.type === 'sleep' && r.date === selectedDate
     );
-    const todayKey = new Date().toLocaleDateString('sv-SE');
-    const datePeriod = periodRecords.filter(
-      r => periodCoversDate(r, selectedDate, todayKey)
-    );
-    return { diary: dateDiary, todos: dateTodos, sleep: dateSleep, period: datePeriod };
-  }, [selectedDate, diaryEntries, todos, healthRecords, periodRecords]);
+    return { diary: dateDiary, todos: dateTodos, sleep: dateSleep };
+  }, [selectedDate, diaryEntries, todos, healthRecords]);
 
   /* ── Events for selected date ── */
   const dateEvents = useMemo(() => {
@@ -558,26 +550,6 @@ export function MemoryPage() {
                         睡眠 {rec.sleepDurationMinutes != null ? `${Math.floor(rec.sleepDurationMinutes / 60)}h${rec.sleepDurationMinutes % 60}m` : '—'}
                       </span>
                       {rec.sleepStart && <span className="calendar-detail-item-meta">{rec.sleepStart} ~ {rec.sleepEnd}</span>}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Period */}
-                <div className="calendar-detail-section">
-                  <div className="calendar-detail-section-title">
-                    Selene
-                    {dateDetail.period.length > 0 && <span className="calendar-detail-badge">{dateDetail.period.length}</span>}
-                  </div>
-                  {dateDetail.period.length === 0 ? (
-                    <div className="calendar-detail-empty">尚無 Selene 記錄</div>
-                  ) : dateDetail.period.map(rec => (
-                    <div key={rec.id} className="calendar-detail-item">
-                      <span className="calendar-detail-item-title">
-                        {rec.startDate} ~ {rec.endDate}
-                      </span>
-                      {rec.symptoms.length > 0 && (
-                        <div className="calendar-detail-item-meta">{rec.symptoms.join('、')}</div>
-                      )}
                     </div>
                   ))}
                 </div>

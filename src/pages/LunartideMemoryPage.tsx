@@ -9,7 +9,6 @@ import { getLanguage } from '@/i18n';
 import { MOODS, MOOD_BY_ID } from '@/components/memory/MoodSystem';
 import { MoodAvatarPNG } from '@/components/MoodAvatarPNG';
 import type { MemoryEntry, MemoryMood } from '@/types';
-import { loadPeriodRecords, periodCoversDate, type PeriodRecord, PERIOD_MOODS } from '@/utils/periodStorage';
 import { MEMORY_PREDICATES } from '@/utils/memoryCategoryPredicates';
 import { useHydrationStore } from '@/store/useHydrationStore';
 import './LunartideMemoryPage.css';
@@ -194,8 +193,6 @@ export function LunartideMemoryPage() {
 
   /* ── Phase 6: Life Graph ── */
   const [lifeGraphMode, setLifeGraphMode] = useState(false);
-  const [periodRecords, setPeriodRecords] = useState<PeriodRecord[]>([]);
-  useEffect(() => { setPeriodRecords(loadPeriodRecords()); }, []);
 
   const sortOptions: { id: 'newest' | 'updated' | 'title' | 'favs'; label: string }[] = [
     { id: 'newest', label: isZh ? '最新建立' : 'Newest' },
@@ -478,11 +475,6 @@ export function LunartideMemoryPage() {
       add({ type: 'sleep', date: h.date, icon: '😴', label: '睡眠', detail: dur || quality || '已記錄', subDetail: quality, color: '#8b5cf6', id: h.id, ts: Date.parse(h.date) || h.createdAt });
     }
 
-    // Period
-    for (const p of periodRecords) {
-      const moodLabel = p.mood ? PERIOD_MOODS.find(m => m.key === p.mood)?.label : '';
-      add({ type: 'period', date: p.startDate, icon: '🌊', label: 'Selene', detail: moodLabel || '已記錄', subDetail: p.tideLevel || (p.symptoms.length > 0 ? p.symptoms.slice(0,2).join('、') : ''), color: '#ec4899', id: p.id, ts: p.createdAt });
-    }
 
     // Todos completed
     for (const t of todos) {
@@ -567,7 +559,7 @@ export function LunartideMemoryPage() {
       });
 
     return days;
-  }, [memoryEntries, healthRecords, periodRecords, todos, forumPosts, forumReplies, conversations, hydrationEntries, hydrationGoalMl, focusSessions, journalEntries, customEvents, sleepReceipts, isZh]);
+  }, [memoryEntries, healthRecords, todos, forumPosts, forumReplies, conversations, hydrationEntries, hydrationGoalMl, focusSessions, journalEntries, customEvents, sleepReceipts, isZh]);
 
   /* ── Phase 6: Cross-module correlations ── */
   interface CorrelationInsight {
@@ -611,37 +603,6 @@ export function LunartideMemoryPage() {
             description: isZh ? '睡眠不足時，負面情緒的比例有增加趨勢。' : 'When sleep is insufficient, negative mood ratio tends to increase.',
             strength: lowRate > normRate * 2 ? 'strong' : 'moderate',
             icon: '😴→😟',
-          });
-        }
-      }
-    }
-
-    // 2. Period → Mood
-    const periodDays = new Set<string>();
-    const todayKey = dateStr(Date.now());
-    for (const p of periodRecords) {
-      const start = new Date(p.startDate);
-      const end = p.endDate ? new Date(p.endDate) : new Date(todayKey);
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        const key = dateStr(d.getTime());
-        if (periodCoversDate(p, key, todayKey)) periodDays.add(key);
-      }
-    }
-    if (periodDays.size >= 3) {
-      const periodMoods: MemoryMood[] = [];
-      const nonPeriodMoods: MemoryMood[] = [];
-      for (const [d, moods] of memoryMoodsByDay) {
-        (periodDays.has(d) ? periodMoods : nonPeriodMoods).push(...moods);
-      }
-      if (periodMoods.length > 3 && nonPeriodMoods.length > 5) {
-        const pNegative = periodMoods.filter(m => m === 'anxious' || m === 'dark' || m === 'angry').length / periodMoods.length;
-        const npNegative = nonPeriodMoods.filter(m => m === 'anxious' || m === 'dark' || m === 'angry').length / nonPeriodMoods.length;
-        if (pNegative > npNegative * 1.3) {
-          results.push({
-            title: isZh ? 'Selene 與情緒' : 'Selene & Mood',
-            description: isZh ? '生理期間，負面情緒的比例較高。' : 'During period days, negative mood ratio is higher.',
-            strength: 'moderate',
-            icon: '🌊→😟',
           });
         }
       }
@@ -694,7 +655,7 @@ export function LunartideMemoryPage() {
 
     // Limit to top 3
     return results.slice(0, 3);
-  }, [healthRecords, forumPosts, forumReplies, focusSessions, memoryEntries, periodRecords, journalEntries, isZh]);
+  }, [healthRecords, forumPosts, forumReplies, focusSessions, memoryEntries, journalEntries, isZh]);
 
   // P6: snippet from latest entry
   const recentSnippet = useMemo(() => {

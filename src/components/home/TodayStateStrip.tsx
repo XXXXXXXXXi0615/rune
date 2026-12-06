@@ -16,7 +16,6 @@ export function TodayStateStrip() {
     state.tidebound.available && { id: 'tidebound', tone: state.tidebound.active ? 'active' : state.tidebound.focusedMinutes > 0 ? 'completed' : 'pending', label: state.tidebound.active ? `專注中 · ${state.tidebound.focusedMinutes} 分` : `專注 ${state.tidebound.focusedMinutes} 分`, action: () => {
       navigate(TERMINAL_FOCUS_ROUTE);
     } },
-    state.period.available && { id: 'period', tone: 'active', label: state.period.label!, action: () => navigate('/period') },
   ].filter(Boolean) as Array<{ id: string; tone: string; label: string; action: () => void }>;
   if (items.length === 0) return null;
   return <section className="today-state-strip today-storybook-ribbon" aria-label={`今天 ${state.dateKey}`} data-testid="today-state-strip"><span className="today-state-strip__label">今天</span><div className="today-state-strip__scroller">{items.map((item) => <button key={item.id} type="button" className={`today-state-chip is-${item.tone}`} data-today-state-id={item.id} onClick={item.action} aria-label={item.label}><span>{item.label}</span></button>)}</div></section>;

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useCheckInStore } from '@/features/tideclock/useCheckInStore';
 import { useHydrationStore } from '@/store/useHydrationStore';
 import { useQuestStore } from '@/store/useQuestStore';
@@ -6,8 +6,6 @@ import { selectMoonLexPracticePool, useMoonLexStore } from '@/store/useMoonLexSt
 import { useFocusCareerStore } from '@/store/useFocusCareerStore';
 import { useFocusSessionStore } from '@/store/useFocusSessionStore';
 import { useModulePreferencesStore } from '@/features/navigation/modulePreferences';
-import { getCycleSnapshot } from '@/features/period/getCycleSnapshot';
-import { getCyclePhaseLabel } from '@/features/period/periodLabels';
 import { useNow } from '@/hooks/useNow';
 import { deriveTodayState } from './todayState';
 
@@ -25,12 +23,8 @@ export function useTodayState() {
   const focusedSecondsByDate = useFocusCareerStore((state) => state.dailyFocusSeconds);
   const focusStatus = useFocusSessionStore((state) => state.status);
   const hiddenModules = useModulePreferencesStore((state) => state.hiddenIds);
-  const [periodVersion, setPeriodVersion] = useState(0);
-  useEffect(() => { const update = () => setPeriodVersion((value) => value + 1); window.addEventListener('period-records-updated', update); return () => window.removeEventListener('period-records-updated', update); }, []);
 
   return useMemo(() => {
-    const cycle = getCycleSnapshot();
-    const periodLabel = (cycle.cycleDay ?? 0) > 0 ? `${getCyclePhaseLabel(cycle.status)} · 第 ${cycle.cycleDay} 天` : undefined;
     return deriveTodayState({
       now, checkinRecords, hydrationEntries, hydrationGoalMl, quests, mainQuestByDate,
       moonlexPracticePool: selectMoonLexPracticePool({
@@ -43,9 +37,7 @@ export function useTodayState() {
       focusActive: focusStatus === 'running' || focusStatus === 'paused',
       availability: {
         moonlex: !hiddenModules.includes('moonlex'),
-        period: true,
       },
-      periodLabel,
     });
-  }, [now, checkinRecords, hydrationEntries, hydrationGoalMl, quests, mainQuestByDate, moonlexEntries, moonlexPracticeRecords, moonlexLanguageFilter, moonlexPracticeDifficulty, focusedSecondsByDate, focusStatus, hiddenModules, periodVersion]);
+  }, [now, checkinRecords, hydrationEntries, hydrationGoalMl, quests, mainQuestByDate, moonlexEntries, moonlexPracticeRecords, moonlexLanguageFilter, moonlexPracticeDifficulty, focusedSecondsByDate, focusStatus, hiddenModules]);
 }

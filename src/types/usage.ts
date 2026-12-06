@@ -19,7 +19,6 @@ export type UsageModuleId =
   | 'playroom'
   | 'works'
   | 'inspiration'
-  | 'period'
   | 'life-rhythm'
   | 'gacha'
   | 'call'
@@ -131,7 +130,6 @@ export const ROUTE_MODULE_MAP: [string | RegExp, UsageModuleId][] = [
   [/^\/playroom\//, 'playroom'],
   [/^\/works/, 'works'],
   [/^\/inspiration/, 'inspiration'],
-  [/^\/period/, 'period'],
   [/^\/life-rhythm/, 'life-rhythm'],
   [/^\/gacha/, 'gacha'],
   [/^\/call/, 'call'],
@@ -168,7 +166,6 @@ export const MODULE_LABELS: Record<UsageModuleId, string> = {
   playroom: '遊樂室',
   works: '作品',
   inspiration: '靈感',
-  period: 'Selene',
   'life-rhythm': '生活節奏',
   gacha: '抽卡',
   call: '通話',
@@ -194,7 +191,6 @@ export const MODULE_LABELS_SHORT: Record<UsageModuleId, string> = {
   playroom: '遊樂',
   works: '作品',
   inspiration: '靈感',
-  period: '生理',
   'life-rhythm': '生活',
   gacha: '抽卡',
   call: '通話',

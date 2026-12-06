@@ -6,7 +6,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, getLanguage } from '@/i18n';
 import { dayGanzhi, dayStem, fiveElementOf } from '@/calendar/core';
-import type { CalendarPeriodMetadata } from '@/features/calendar/calendarPeriodAdapter';
 import type { HolidayOccurrence, HolidayRegion } from '@/features/calendar/holiday/types';
 import { holidayMarkKind, holidayOccurrenceLabel, projectHolidayMonth } from '@/features/calendar/holiday/holidayProjection';
 
@@ -113,7 +112,6 @@ export interface CalendarViewProps {
   countdownCounts?: Map<string, number>;
   eventCounts?: Map<string, number>;
   getAnniversaryCount?: (date: string) => number;
-  resolvePeriodMetadata?: (date: string) => CalendarPeriodMetadata;
   /** Read-only holiday projection input (null region → no marks, no inference). */
   holidayRegion?: HolidayRegion | null;
 }
@@ -128,7 +126,6 @@ export function CalendarView({
   countdownCounts,
   eventCounts,
   getAnniversaryCount,
-  resolvePeriodMetadata,
   holidayRegion = null,
 }: CalendarViewProps) {
   const now = new Date();
@@ -211,8 +208,6 @@ export function CalendarView({
           const hasTodo = cell.todoCount > 0;
           const hasCountdown = cell.countdownCount > 0;
           const hasEvent = cell.eventCount > 0 || cell.anniversaryCount > 0;
-          const period = resolvePeriodMetadata?.(cell.date);
-          const periodLabels = period?.accessibleLabels ?? [];
           const holidays = holidayDateMap.get(cell.date) ?? [];
           return (
             <button
@@ -257,10 +252,9 @@ export function CalendarView({
                 onOpenDayContext?.(cell.date, event.currentTarget);
               }}
               aria-pressed={isSelected}
-              aria-label={[cell.date, ...(cell.anniversaryCount > 0 ? [`紀念日 ${cell.anniversaryCount} 項`] : []), ...holidays.map(holidayOccurrenceLabel), ...periodLabels].join('，')}
+              aria-label={[cell.date, ...(cell.anniversaryCount > 0 ? [`紀念日 ${cell.anniversaryCount} 項`] : []), ...holidays.map(holidayOccurrenceLabel)].join('，')}
               data-anniversary-count={cell.anniversaryCount || undefined}
               data-date={cell.date}
-              data-period-kind={period?.actualPeriodDay ? 'actual' : period?.predictedPeriodDay ? 'predicted' : period?.isOvulationDay ? 'ovulation' : period?.isFertileWindow ? 'fertile' : undefined}
             >
               <span className="cal-day-num">{cell.day}</span>
               <span className="cal-day-stem">{cell.ganzhi} <span className="cal-day-elem">{cell.element}</span></span>
@@ -270,13 +264,6 @@ export function CalendarView({
                   {holidays.length > 2 && <i className="cal-holiday-mark is-more">{`+${holidays.length - 2}`}</i>}
                 </span>
               )}
-              {period && (period.actualPeriodDay || period.predictedPeriodDay || period.isFertileWindow) && (
-                <span className="cal-period-indicators" aria-hidden="true">
-                  {(period.actualPeriodDay || period.predictedPeriodDay) && <span className={`cal-period-bar${period.actualPeriodDay ? ' is-actual' : ' is-predicted'}`} />}
-                  {period.isFertileWindow && <span className={`cal-fertile-marker${period.isOvulationDay ? ' is-ovulation' : ''}`} />}
-                </span>
-              )}
-              {period && (period.hasMoodRecord || period.hasSymptomRecord) && <span className="cal-period-record-dot" aria-hidden="true" />}
               {(hasTodo || hasCountdown || hasEvent) && (
                 <span className="cal-day-dots">
                   {hasTodo && <span className="cal-day-dot cal-dot-todo" />}

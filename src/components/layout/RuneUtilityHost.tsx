@@ -114,13 +114,17 @@ export function RuneUtilityHost() {
       const viewportTop = viewport?.offsetTop ?? 0;
       const viewportRight = viewportLeft + (viewport?.width ?? window.innerWidth);
       const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
-      const shellLeft = Math.max(frameRect.left, viewportLeft);
+      // Desktop tier: the global rail occupies the frame's left edge; open under the trigger, right of it.
+      const railRight = document.documentElement.dataset.layout === 'desktop'
+        ? document.querySelector<HTMLElement>('[data-testid="desktop-nav-rail"]')?.getBoundingClientRect().right ?? 0
+        : 0;
+      const shellLeft = Math.max(frameRect.left, viewportLeft, railRight);
       const shellRight = Math.min(frameRect.right, viewportRight);
       const dock = document.querySelector<HTMLElement>('.mobile-tab-bar, .mobile-dock-reveal')?.getBoundingClientRect();
       const top = Math.max(triggerRect.bottom + 8, viewportTop + 8);
       const bottom = Math.min(viewportBottom - 8, dock && dock.height > 0 ? dock.top - 12 : Infinity);
       const width = Math.max(240, Math.min(312, shellRight - shellLeft - 16));
-      setAnchor({ left: shellLeft + 8, top, width, maxHeight: Math.max(160, bottom - top) });
+      setAnchor({ left: railRight > 0 ? Math.max(shellLeft + 8, Math.min(triggerRect.left, shellRight - width - 8)) : shellLeft + 8, top, width, maxHeight: Math.max(160, bottom - top) });
     };
     update();
     const observer = new ResizeObserver(update);
@@ -182,11 +186,6 @@ export function RuneUtilityHost() {
     else { dismiss(false); navigate(card.to); }
   };
 
-  const openCycle = () => {
-    dismiss(false);
-    navigate('/period');
-  };
-
   return <>
   {visible && <RuneGlassSurface ref={panelRef} id={PANEL_ID} variant="moon" scrim="local" className="rune-launcher-popover rune-navigation-panel rune-utility-sheet" role="dialog" aria-modal="false" aria-label="Rune 快捷工具" data-testid="rune-launcher-popover" style={{ left: anchor.left, top: anchor.top, width: anchor.width, maxHeight: anchor.maxHeight }}>
     <header className="rune-navigation-panel__header">
@@ -198,10 +197,6 @@ export function RuneUtilityHost() {
         <span className="rune-launcher-action__icon" aria-hidden="true"><AppIcon name={resolveAppModuleIconName(module.id)} size={20} /></span>
         <span className="rune-launcher-action__label">{module.label}</span>
       </button>)}
-      <button type="button" className="rune-launcher-action" data-testid="rune-cycle-entry" aria-label="打開 Selene" onClick={openCycle}>
-        <span className="rune-launcher-action__icon" aria-hidden="true"><AppIcon name="calendarHeart" size={20} /></span>
-        <span className="rune-launcher-action__label">Selene</span>
-      </button>
     </nav>
     <section className="rune-launcher-recent">
       <button type="button" className="rune-launcher-recent__toggle" aria-expanded={switcherOpen} aria-controls="rune-recent-pages" aria-disabled={Boolean(safetyReason)} onClick={toggleRecent}>

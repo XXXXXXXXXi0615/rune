@@ -9,8 +9,8 @@ export function HealthHubRedirect() {
   if (pathname === '/health/body') return <MoonHealthPage />;
   const mapped: Record<string, string> = {
     '/health': '/calendar?view=overview',
-    '/health/period': '/period',
-    '/health/cycle': '/period',
+    '/health/period': '/calendar?view=overview',
+    '/health/cycle': '/calendar?view=overview',
     '/health/diet': '/calendar',
   };
   const target = mapped[pathname] ?? '/calendar?view=overview';
