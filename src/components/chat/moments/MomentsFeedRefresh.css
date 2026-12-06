@@ -1,0 +1,109 @@
+/* Phase 6: pull-to-refresh + new-posts pill. Dark HUD glass, moments tokens only. */
+.moments-pull {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  flex: 0 0 auto;
+  transition: height 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.moments-pull.is-pulling, .moments-pull.is-armed { transition: none; }
+.moments-pull__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 7px 14px 7px 10px;
+  border: 1px solid var(--social-border, rgb(255 255 255 / .12));
+  border-radius: 999px;
+  background: var(--glass-bg-strong, color-mix(in srgb, var(--surface) 72%, transparent));
+  color: var(--social-text, var(--text));
+  font-size: 12px;
+  letter-spacing: .02em;
+  backdrop-filter: blur(var(--rune-glass-blur-control, 14px)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--rune-glass-blur-control, 14px)) saturate(1.2);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .18);
+  opacity: calc(.35 + var(--pull-progress, 0) * .65);
+}
+.moments-pull__glyph { display: grid; width: 18px; height: 18px; place-items: center; color: var(--social-muted, var(--text-2)); }
+.moments-pull.is-armed .moments-pull__glyph,
+.moments-pull.is-refreshing .moments-pull__glyph { color: var(--social-accent); }
+.moments-pull__glyph svg, .moments-refresh-entry svg, .moments-new-pill svg {
+  fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8;
+}
+.moments-pull__glyph svg { width: 16px; height: 16px; transform: rotate(calc(var(--pull-progress, 0) * 270deg)); }
+.moments-pull.is-refreshing .moments-pull__glyph svg { animation: moments-refresh-spin 900ms linear infinite; }
+
+.moments-new-pill-dock {
+  position: sticky;
+  top: 60px;
+  z-index: 9;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.moments-new-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--social-border, rgb(255 255 255 / .12));
+  border-radius: 999px;
+  background: var(--glass-bg-strong, color-mix(in srgb, var(--surface) 78%, transparent));
+  color: var(--social-text, var(--text));
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(var(--rune-glass-blur-control, 14px)) saturate(1.25);
+  -webkit-backdrop-filter: blur(var(--rune-glass-blur-control, 14px)) saturate(1.25);
+  box-shadow: 0 10px 28px rgb(0 0 0 / .28), inset 0 1px 0 rgb(255 255 255 / .08);
+  animation: moments-pill-in 260ms cubic-bezier(.2, .8, .2, 1);
+}
+.moments-new-pill svg { width: 14px; height: 14px; color: var(--social-accent); }
+.moments-new-pill:hover { background: var(--social-surface-hover); }
+.moments-new-pill:focus-visible { outline: 2px solid color-mix(in srgb, var(--social-accent) 70%, transparent); outline-offset: 2px; }
+
+.moments-refresh-entry {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2, inherit);
+  cursor: pointer;
+}
+.moments-refresh-entry svg { width: 17px; height: 17px; }
+.moments-refresh-entry:hover { background: var(--social-surface-hover); }
+.moments-refresh-entry:disabled { cursor: default; color: var(--social-accent); }
+.moments-refresh-entry.is-refreshing svg { animation: moments-refresh-spin 900ms linear infinite; }
+
+@keyframes moments-refresh-spin { to { transform: rotate(360deg); } }
+@keyframes moments-pill-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .moments-pull { transition: none; }
+  .moments-pull__glyph svg { transform: none; }
+  .moments-pull.is-refreshing .moments-pull__glyph svg,
+  .moments-refresh-entry.is-refreshing svg { animation: none; }
+  .moments-pull.is-refreshing .moments-pull__glyph { opacity: .7; }
+  .moments-new-pill { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .moments-pull__chip, .moments-new-pill { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Wide: header lives in SystemTopBar, so the pill docks close to the feed top. */
+.chat-moments-shell:not(.is-mobile) .moments-new-pill-dock { top: 16px; }
+/* Wide slot: the compose glyph had no stroke rule outside .chat-moments-page-header. */
+.stb-chat-header-slot__inner .moments-compose-entry svg {
+  width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7;
+}
+.stb-chat-header-slot__inner .chat-mobile-nav-actions { display: flex; flex: 0 0 auto; gap: 2px; }

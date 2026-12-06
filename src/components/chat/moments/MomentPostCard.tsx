@@ -1,6 +1,7 @@
 import '@/components/ui/rune/RuneGlassSurface.css';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { momentsDetailPath, useMomentsDetailLinkState } from '@/features/moments/module/momentsRoute';
 import { AvatarImage } from '@/components/ui/AvatarImage';
 import { frameSubjectForMomentAuthor } from '@/features/stash/avatarFrameApply';
 import { ChatIcon } from '@/components/icons/LunartideIcons';
@@ -104,6 +105,7 @@ export function MomentPostCard({ post, comments, detail = false, onLike, onComme
   onDeleteComment: (comment: MomentComment, trigger: HTMLElement) => void;
 }) {
   const author = useMomentAuthor(post.authorId);
+  const detailState = useMomentsDetailLinkState();
   const postComments = selectMomentComments(post, comments);
   const liked = post.likedBy.includes(CURRENT_USER_MOMENT_AUTHOR_ID);
   const [commentsOpen, setCommentsOpen] = useState(detail);
@@ -123,12 +125,12 @@ export function MomentPostCard({ post, comments, detail = false, onLike, onComme
     <article data-rune-glass-variant="moon" data-rune-glass-scrim="local" className={`rune-glass-surface moment-post${detail ? ' is-detail' : ''}`} data-post-id={post.id} data-testid="moment-post">
       <div className="moment-post-content">
         <header className="moment-post-header">
-          <AvatarImage avatarConfig={author.avatarImage} fallbackStyle={post.authorId === CURRENT_USER_MOMENT_AUTHOR_ID ? 'initial' : 'sphere'} fallbackInitial={author.initial} initial={author.initial} color={author.color} size={38} label={author.displayName} frameFor={frameSubjectForMomentAuthor(post.authorId)} />
+          <AvatarImage avatarConfig={author.avatarImage} fallbackStyle={post.authorId === CURRENT_USER_MOMENT_AUTHOR_ID ? 'initial' : 'sphere'} fallbackInitial={author.initial} initial={author.initial} color={author.color} size={38} label={author.displayName} frameFor={frameSubjectForMomentAuthor(post.authorId)} frame={null} />
           <div className="moment-post-identity">
             <strong>{author.displayName}</strong>
             <div className="moment-post-meta">{detail
               ? <time dateTime={new Date(post.createdAt).toISOString()}>{formatMomentTime(post.createdAt)}</time>
-              : <Link className="moment-detail-link" to={`/chat/moments/${post.id}`} aria-label={`查看 ${author.displayName} 的動態詳情`}><time dateTime={new Date(post.createdAt).toISOString()}>{relativeTime(post.createdAt)}</time></Link>}{post.visibility === 'only-me' && <span>僅自己</span>}</div>
+              : <Link className="moment-detail-link" to={momentsDetailPath(post.id)} state={detailState} aria-label={`查看 ${author.displayName} 的動態詳情`}><time dateTime={new Date(post.createdAt).toISOString()}>{relativeTime(post.createdAt)}</time></Link>}{post.visibility === 'only-me' && <span>僅自己</span>}</div>
           </div>
           <MomentPostMenu post={post} onEditPost={onEditPost} onDeletePost={onDeletePost} />
         </header>

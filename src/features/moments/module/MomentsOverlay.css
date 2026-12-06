@@ -1,0 +1,204 @@
+/* Moments window. A rounded glass panel floating over the current page.
+   Colours come from the shared --moment-glass-* tokens (alpha .2 in both themes, see chat-moments.css);
+   the ambient gradient is the panel's theme background so cards stay readable.
+   No transform/filter on the panel once its entrance has finished, so fixed-position sheets nested in it
+   (composer, comments) still anchor to the viewport. */
+.moments-modal-root {
+  --moments-modal-base: #0b0b0d;
+  --moments-modal-exit: 180ms;
+  --moments-modal-gold: rgb(201 168 106 / .28);
+  position: absolute;
+  inset: 0;
+  z-index: 1600;
+  pointer-events: auto;
+}
+:root[data-theme='light'] .moments-modal-root { --moments-modal-base: #ece7df; --moments-modal-gold: rgb(176 138 70 / .34); }
+
+.moments-modal-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / .42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: moments-scrim-in 200ms ease both;
+}
+:root[data-theme='light'] .moments-modal-scrim { background: rgb(36 28 20 / .34); }
+
+/* Phone (< 1024): inset sheet below the safe area. The 768-1023 range keeps the phone column, and so does this. */
+.moments-modal.social-page {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  left: 0;
+  width: min(calc(100% - 24px), 640px);
+  margin-inline: auto;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  border-radius: 24px;
+  background-color: var(--moments-modal-base);
+  background-image: var(--moments-bg-scrim), var(--moments-bg-image);
+  background-position: center;
+  background-size: cover;
+  color: var(--moment-glass-text, #e0e4ea);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / .16),
+    inset 0 0 0 .5px var(--moments-modal-gold),
+    0 24px 64px rgb(0 0 0 / .5);
+  outline: none;
+  animation: moments-modal-in 240ms cubic-bezier(.2, .8, .2, 1) both;
+}
+:root[data-theme='dark'] .moments-modal.social-page { border-color: rgb(255 255 255 / .36); }
+:root[data-wallpaper-image='true'] .moments-modal.social-page { background-image: var(--moments-bg-scrim); }
+
+/* Desktop (>= 1024): centered dialog. */
+html[data-layout='desktop'] .moments-modal.social-page {
+  inset: 0;
+  width: min(720px, calc(100% - 48px));
+  height: min(88vh, 960px);
+  margin: auto;
+}
+
+.moments-modal-root.is-closing .moments-modal-scrim { animation: moments-scrim-out var(--moments-modal-exit) ease both; }
+.moments-modal-root.is-closing .moments-modal.social-page { animation: moments-modal-out var(--moments-modal-exit) ease-in both; pointer-events: none; }
+
+@keyframes moments-modal-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes moments-modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes moments-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes moments-scrim-out { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .moments-modal-scrim, .moments-modal.social-page,
+  .moments-modal-root.is-closing .moments-modal-scrim,
+  .moments-modal-root.is-closing .moments-modal.social-page { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .moments-modal-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(0 0 0 / .6); }
+}
+
+/* Views stack inside the panel; the list stays mounted (scroll position kept) while a post is open. */
+.moments-modal__view { position: absolute; inset: 0; display: flex; min-height: 0; flex-direction: column; }
+.moments-modal__view[data-covered='true'] { visibility: hidden; }
+.moments-modal__scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / .22) transparent;
+}
+.moments-modal__inner { min-width: 0; }
+.moments-modal__feed { padding: 0 12px 24px; }
+.moments-modal .moments-feed .moments-post-list { width: 100%; }
+.moments-modal .moments-cover-block { padding-bottom: 38px; }
+.moments-modal .moments-cover-hero { height: 188px; }
+
+/* Compact sticky glass header (after the cover has scrolled away) and the detail header. */
+.moments-modal__compact {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 8;
+  display: flex;
+  height: 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 18px;
+  border-bottom: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  background:
+    linear-gradient(rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2)), rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2))),
+    color-mix(in srgb, var(--moments-modal-base) 76%, transparent);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  animation: moments-compact-in 180ms ease both;
+}
+.moments-modal__compact--detail { position: relative; flex: 0 0 auto; padding-left: 6px; animation: none; }
+.moments-modal__compact h2 { margin: 0; flex: 1 1 auto; color: var(--moment-glass-text); font-size: 13px; font-weight: 600; letter-spacing: .24em; }
+.moments-modal__compact--detail h2 { text-align: center; letter-spacing: .12em; }
+.moments-modal__compact-actions { display: flex; align-items: center; gap: 2px; }
+@keyframes moments-compact-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .moments-modal__compact { animation: none; } }
+
+.moments-modal__icon-btn,
+.moments-modal__compact .moments-refresh-entry {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--moment-glass-muted, #8a9aaa);
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease;
+}
+.moments-modal__icon-btn::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.moments-modal__icon-btn svg,
+.moments-modal__compact .moments-refresh-entry svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+.moments-modal__icon-btn:hover, .moments-modal__icon-btn:focus-visible,
+.moments-modal__compact .moments-refresh-entry:hover { background: var(--moment-glass-inner, rgb(255 255 255 / .05)); color: var(--moment-glass-text); }
+.moments-modal__icon-btn:focus-visible { outline: 1.5px solid var(--clock-gold, #c9a46a); outline-offset: 1px; }
+
+/* The refresh entry shares the ghost look when it sits on the cover. */
+.moments-modal .cover-actions .moments-refresh-entry {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / .16);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: rgb(255 255 255 / .8);
+}
+.moments-modal .cover-actions .moments-refresh-entry:hover { background: rgb(0 0 0 / .3); color: #fff; }
+.moments-modal .cover-actions .moments-refresh-entry svg { width: 16px; height: 16px; stroke-width: 1.5; }
+
+.moments-modal .moments-new-pill-dock { position: absolute; top: 60px; right: 0; left: 0; z-index: 9; }
+
+/* Post card header: avatar and a tight two-line name/date block, centred on one axis. */
+.moments-modal .moment-post-content > .moment-post-header { align-items: center; min-height: 40px; gap: 10px; margin-bottom: 8px; }
+.moments-modal .moment-post-identity { display: flex; flex-direction: column; justify-content: center; gap: 1px; align-self: center; }
+.moments-modal .moment-post-identity strong { line-height: 1.3; }
+.moments-modal .moment-post-meta { line-height: 1.3; gap: 8px; }
+/* Keep the 44px touch target for the date link without letting it stretch the text block. */
+.moments-modal .moment-post-meta .moment-detail-link,
+.moments-modal .moment-post-meta .moment-detail-link:link,
+.moments-modal .moment-post-meta .moment-detail-link:visited { position: relative; min-height: 0; }
+.moments-modal .moment-post-meta .moment-detail-link::after { content: ''; position: absolute; inset: -14px -10px; }
+
+/* Detail view: the same glass card as the list (the default detail card is a bluish surface). */
+:root[data-theme] .moments-modal .moment-post.rune-glass-surface.is-detail {
+  padding: 14px 16px 12px;
+  border: 1px solid var(--moment-glass-border);
+  border-radius: 20px;
+  background: rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha));
+  box-shadow: var(--moment-glass-shadow);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+  color: var(--moment-glass-text);
+}
+.moments-modal .moment-post.is-detail > .rune-glass-surface__content { background: transparent; }
+.moments-modal .moment-post.is-detail .moment-post-body p,
+.moments-modal .moment-post.is-detail .moment-likes,
+.moments-modal .moment-post.is-detail .moment-comment-row p { color: var(--moment-glass-text); }
+.moments-modal .moment-post.is-detail time,
+.moments-modal .moment-post.is-detail .moment-comment-row time { color: var(--moment-glass-muted); }
+.moments-modal .moment-post.is-detail .moment-interactions { margin-top: 8px; padding: 2px 12px; border-radius: 14px; background: var(--moment-glass-inner); }
+.moments-modal .moment-post.is-detail .moment-post-actions button { background: transparent; border: 1px solid transparent; color: var(--moment-glass-muted); }
+.moments-modal .moment-post.is-detail .moment-post-actions button.is-active { color: var(--social-accent); }
+.moments-modal .moment-detail-page { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; padding: 0; }
+.moments-modal__scroll--detail { padding: 0; }
+.moments-modal__inner--detail { padding: 14px 12px 28px; }
+.moments-modal .moment-post.is-detail { width: 100%; }
+.moments-modal .moment-detail-empty { padding: 48px 16px; }
+.moments-modal .moment-detail-empty__back { border: 0; background: transparent; color: var(--social-accent, var(--clock-gold)); font: inherit; cursor: pointer; }

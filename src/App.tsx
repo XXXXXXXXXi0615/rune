@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { MomentsUnderlayRoutes } from '@/features/moments/module/MomentsUnderlayRoutes';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
@@ -32,8 +33,6 @@ const CalendarPage = lazy(() => import('@/pages/CalendarPage').then(m => ({ defa
 const CountdownsPage = lazy(() => import('@/pages/CountdownsPage').then(m => ({ default: m.CountdownsPage })));
 const ChatEntry = lazy(() => import('@/pages/ChatEntry').then(m => ({ default: m.ChatEntry })));
 const ChatShell = lazy(() => import('@/components/chat/ChatShell').then(m => ({ default: m.ChatShell })));
-const ChatMomentsPage = lazy(() => import('@/pages/ChatMomentsPage').then(m => ({ default: m.ChatMomentsPage })));
-const ChatMomentDetailPage = lazy(() => import('@/pages/ChatMomentDetailPage').then(m => ({ default: m.ChatMomentDetailPage })));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const ExchangePage = lazy(() => import('@/pages/ExchangePage').then(m => ({ default: m.ExchangePage })));
 const LifeRhythmPage = lazy(() => import('@/pages/LifeRhythmPage').then(m => ({ default: m.LifeRhythmPage })));
@@ -181,7 +180,7 @@ export default function App() {
         <Route path="/*" element={(
           <AppShell>
             <TerminalEventRecorder />
-            <Routes>
+            <MomentsUnderlayRoutes>
               <Route path="/" element={<RouteErrorBoundary fallback="首頁載入失敗"><HomePage /></RouteErrorBoundary>} />
               <Route path="/music/listen/:trackId" element={<ErrorBoundary fallback="播放頁載入失敗"><Suspense fallback={<PageLoading />}><ImmersiveListeningPage /></Suspense></ErrorBoundary>} />
               <Route path="/music/*" element={<ErrorBoundary fallback="音訊頁載入失敗"><Suspense fallback={<PageLoading />}><Music /></Suspense></ErrorBoundary>} />
@@ -211,8 +210,8 @@ export default function App() {
               <Route path="/chat/luna" element={<Navigate to="/chat" replace />} />
               <Route path="/chat" element={<RouteErrorBoundary fallback="聊天頁載入失敗"><Suspense fallback={<PageLoading />}><ChatShell /></Suspense></RouteErrorBoundary>}>
                 <Route index element={<ChatEntry />} />
-                <Route path="moments" element={<RouteErrorBoundary fallback="朋友圈載入失敗"><ChatMomentsPage /></RouteErrorBoundary>} />
-                <Route path="moments/:postId" element={<RouteErrorBoundary fallback="動態詳情載入失敗"><ChatMomentDetailPage /></RouteErrorBoundary>} />
+                {/* Moments is its own module (features/moments/module): /chat/moments[/:postId] is not a page here;
+                    MomentsOverlayHost paints it over the page carried in history state (chat home for a bare link). */}
                 <Route path=":conversationId" element={<ChatEntry />} />
               </Route>
               <Route path="/clawd" element={<Navigate to={LEGACY_ROUTE_REDIRECTS['/clawd']} replace />} />
@@ -240,7 +239,7 @@ export default function App() {
               <Route path="/timekeeper" element={<Navigate to="/calendar?tab=timekeeper" replace />} />
               <Route path="/timeline" element={<ErrorBoundary fallback="時間軸載入失敗"><Suspense fallback={<PageLoading />}><TimelinePage /></Suspense></ErrorBoundary>} />
               <Route path="/gacha" element={<ErrorBoundary fallback="月潮回饋載入失敗"><Suspense fallback={<PageLoading />}><GachaPage /></Suspense></ErrorBoundary>} />
-            </Routes>
+            </MomentsUnderlayRoutes>
           </AppShell>
         )} />
       </Routes>

@@ -1,0 +1,335 @@
+/* Desktop (>= 1024px) dialogs. Phone bottom sheets and drawer overlays become centered glass
+   dialogs in the content area (right of the rail). Everything is scoped to
+   html[data-layout='desktop'] (set by useViewportTier), so the phone frame, including the
+   768-1023px band, never matches. The sheet / backdrop / size lists mirror
+   src/features/navigation/desktopDialogs.ts; desktopDialogs.test.ts keeps them in sync.
+
+   Spec: centered on the content area, 560px (compact 420, wide 720), max-height 85vh with internal
+   scroll, rounded on all sides, no drag handle, dim + blur backdrop, shared --moment-glass-* tokens
+   (alpha .2 in both themes), gold accents, fade + slight scale on open. */
+
+:root {
+  --dd-scrim: rgb(6 8 12 / .52);
+  --dd-scrim-blur: 7px;
+  --dd-radius: 24px;
+  --dd-width: 560px;
+}
+:root[data-theme='light'] { --dd-scrim: rgb(60 46 32 / .24); }
+
+@keyframes dd-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dd-dialog-in { from { opacity: 0; scale: .965; } to { opacity: 1; scale: 1; } }
+
+/* 1. Backdrops: dim + subtle blur over the whole window (rail included). */
+html[data-layout='desktop'] :is(
+  .mobile-shell-overlay--sheet,
+  .mobile-shell-overlay--dialog,
+  .modal-overlay,
+  .menu-modal-overlay,
+  .drawer-backdrop.active,
+  .calendar-event-backdrop,
+  .rune-sheet-backdrop,
+  .confirm-sheet-overlay,
+  .quick-sheet-overlay,
+  .wheel-sheet-overlay,
+  .cal-picker-overlay,
+  .dt-sheet-overlay,
+  .dt-sheet-backdrop,
+  .ct-panel-overlay,
+  .cde-backdrop,
+  .hyd-sheet-backdrop,
+  .hcap-sheet-backdrop,
+  .sleep-sheet-overlay,
+  .sleep-picker-overlay,
+  .health-import-overlay,
+  .focus-settlement-backdrop,
+  .ah-day-overlay,
+  .archive-sheet-backdrop,
+  .receipt-backdrop,
+  .trash-sheet-backdrop,
+  .quick-record-backdrop,
+  .insp-sheet-backdrop,
+  .stash-dialog-backdrop,
+  .po-backdrop,
+  .bookshelf-context-backdrop,
+  .mv-sheet-backdrop,
+  .moment-adjust-overlay,
+  .cps-overlay,
+  .gc-chip-sheet-overlay,
+  .gc-sheet-overlay,
+  .mc-overlay,
+  .msg-delete-overlay,
+  .prompt-studio-overlay,
+  .profile-edit-overlay,
+  .mcp-edit-overlay,
+  .liquid-modal-overlay,
+  .usage-lock-settings-backdrop,
+  .scripted-voice-backdrop,
+  .tw-review-scrim
+) {
+  /* The dim + blur live on a fixed ::before layer (not on the backdrop itself): a filter on the
+     backdrop would become the containing block for the fixed dialog and shrink it to the
+     backdrop's own box on backdrops that are not full-window. */
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-layout='desktop'] .mobile-shell-overlay--sheet::before,
+html[data-layout='desktop'] .mobile-shell-overlay--dialog::before,
+html[data-layout='desktop'] .modal-overlay::before,
+html[data-layout='desktop'] .menu-modal-overlay::before,
+html[data-layout='desktop'] .drawer-backdrop.active::before,
+html[data-layout='desktop'] .calendar-event-backdrop::before,
+html[data-layout='desktop'] .rune-sheet-backdrop::before,
+html[data-layout='desktop'] .confirm-sheet-overlay::before,
+html[data-layout='desktop'] .quick-sheet-overlay::before,
+html[data-layout='desktop'] .wheel-sheet-overlay::before,
+html[data-layout='desktop'] .cal-picker-overlay::before,
+html[data-layout='desktop'] .dt-sheet-overlay::before,
+html[data-layout='desktop'] .dt-sheet-backdrop::before,
+html[data-layout='desktop'] .ct-panel-overlay::before,
+html[data-layout='desktop'] .cde-backdrop::before,
+html[data-layout='desktop'] .hyd-sheet-backdrop::before,
+html[data-layout='desktop'] .hcap-sheet-backdrop::before,
+html[data-layout='desktop'] .sleep-sheet-overlay::before,
+html[data-layout='desktop'] .sleep-picker-overlay::before,
+html[data-layout='desktop'] .health-import-overlay::before,
+html[data-layout='desktop'] .focus-settlement-backdrop::before,
+html[data-layout='desktop'] .ah-day-overlay::before,
+html[data-layout='desktop'] .archive-sheet-backdrop::before,
+html[data-layout='desktop'] .receipt-backdrop::before,
+html[data-layout='desktop'] .trash-sheet-backdrop::before,
+html[data-layout='desktop'] .quick-record-backdrop::before,
+html[data-layout='desktop'] .insp-sheet-backdrop::before,
+html[data-layout='desktop'] .stash-dialog-backdrop::before,
+html[data-layout='desktop'] .po-backdrop::before,
+html[data-layout='desktop'] .bookshelf-context-backdrop::before,
+html[data-layout='desktop'] .mv-sheet-backdrop::before,
+html[data-layout='desktop'] .moment-adjust-overlay::before,
+html[data-layout='desktop'] .cps-overlay::before,
+html[data-layout='desktop'] .gc-chip-sheet-overlay::before,
+html[data-layout='desktop'] .gc-sheet-overlay::before,
+html[data-layout='desktop'] .mc-overlay::before,
+html[data-layout='desktop'] .msg-delete-overlay::before,
+html[data-layout='desktop'] .prompt-studio-overlay::before,
+html[data-layout='desktop'] .profile-edit-overlay::before,
+html[data-layout='desktop'] .mcp-edit-overlay::before,
+html[data-layout='desktop'] .liquid-modal-overlay::before,
+html[data-layout='desktop'] .usage-lock-settings-backdrop::before,
+html[data-layout='desktop'] .scripted-voice-backdrop::before,
+html[data-layout='desktop'] .tw-review-scrim::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--dd-scrim);
+  -webkit-backdrop-filter: blur(var(--dd-scrim-blur));
+  backdrop-filter: blur(var(--dd-scrim-blur));
+  animation: dd-scrim-in 160ms ease-out backwards;
+}
+
+/* 2. Sheets: fixed, centered on the content area (inset + margin auto, no transform so fixed
+   descendants keep the viewport), glass, rounded on all sides. Independent of how the phone layout
+   anchored the sheet (flex-end, bottom: 0, translate). */
+html[data-layout='desktop'] :is(
+  .modal-sheet,
+  .menu-modal-card,
+  .bottom-drawer,
+  .calendar-event-sheet,
+  .rune-sheet,
+  .confirm-sheet,
+  .quick-sheet,
+  .wheel-sheet,
+  .cal-picker-sheet,
+  .dt-sheet,
+  .ct-utility-sheet,
+  .cde-sheet,
+  .hyd-sheet,
+  .hcap-sheet,
+  .sleep-sheet,
+  .sleep-picker-sheet,
+  .health-import-sheet,
+  .focus-settlement-sheet,
+  .ah-day-sheet,
+  .archive-sheet,
+  .receipt-sheet,
+  .trash-sheet,
+  .quick-record,
+  .insp-sheet,
+  .stash-dialog,
+  .po-dialog,
+  .bookshelf-context-sheet,
+  .mv-sheet,
+  .moment-adjust-sheet,
+  .cps-sheet,
+  .gc-chip-sheet,
+  .gc-sheet,
+  .mc-sheet,
+  .msg-delete-dialog,
+  .prompt-studio-sheet,
+  .profile-edit-sheet,
+  .mcp-edit-sheet,
+  .liquid-sheet,
+  .usage-lock-settings-sheet,
+  .scripted-voice-editor,
+  .tw-review-sheet,
+  .mobile-shell-overlay--sheet > *
+) {
+  position: fixed !important;
+  inset: 0 0 0 var(--desktop-rail-width, 72px) !important;
+  translate: none !important;
+  transform: none !important;
+  width: min(var(--dd-width), calc(100vw - var(--desktop-rail-width, 72px) - 48px)) !important;
+  max-width: none !important;
+  height: fit-content !important;
+  min-height: 0 !important;
+  max-height: min(85vh, calc(100dvh - 48px)) !important;
+  margin: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  border-radius: var(--dd-radius) !important;
+  border: 1px solid var(--moment-glass-border) !important;
+  background: rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha)) !important;
+  box-shadow: var(--moment-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%) !important;
+  backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%) !important;
+  animation: dd-dialog-in 190ms cubic-bezier(.2, .8, .2, 1) backwards !important;
+}
+html[data-layout='desktop'] :is(
+  .modal-sheet,
+  .menu-modal-card,
+  .confirm-sheet,
+  .wheel-sheet,
+  .cal-picker-sheet,
+  .ct-utility-sheet,
+  .sleep-picker-sheet,
+  .bookshelf-context-sheet,
+  .cps-sheet,
+  .gc-chip-sheet,
+  .msg-delete-dialog
+) { --dd-width: 420px; }
+html[data-layout='desktop'] :is(
+  .cde-sheet,
+  .archive-sheet,
+  .receipt-sheet,
+  .insp-sheet,
+  .prompt-studio-sheet,
+  .mcp-edit-sheet
+) { --dd-width: 720px; }
+
+/* 3. Dialogs that were already centered on phone (shell overlay dialog variant, calendar editor,
+   Rune confirm cards): keep their own size, add the same glass, caps and motion. */
+html[data-layout='desktop'] :is(.mobile-shell-overlay--dialog > *, .ct-editor) {
+  max-height: min(85vh, calc(100dvh - 48px)) !important;
+  border-radius: var(--dd-radius) !important;
+  border: 1px solid var(--moment-glass-border) !important;
+  background: rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha)) !important;
+  box-shadow: var(--moment-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%) !important;
+  backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%) !important;
+  animation: dd-dialog-in 190ms cubic-bezier(.2, .8, .2, 1) backwards !important;
+}
+
+/* 4. No drag handles on a dialog. */
+html[data-layout='desktop'] :is(
+  .modal-handle, .drawer-handle, .quick-sheet-handle, .calendar-event-sheet-handle, .rune-sheet__handle,
+  .ct-sheet-handle, .dt-sheet-handle, .sleep-sheet-handle, .sleep-picker-handle, .health-import-handle,
+  .mcp-edit-handle, .ah-day-sheet-handle, .lm2-mobile-drawer-handle
+) { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-layout='desktop'] .mobile-shell-overlay--sheet::before,
+  html[data-layout='desktop'] .mobile-shell-overlay--dialog::before,
+  html[data-layout='desktop'] .modal-overlay::before,
+  html[data-layout='desktop'] .menu-modal-overlay::before,
+  html[data-layout='desktop'] .drawer-backdrop.active::before,
+  html[data-layout='desktop'] .calendar-event-backdrop::before,
+  html[data-layout='desktop'] .rune-sheet-backdrop::before,
+  html[data-layout='desktop'] .confirm-sheet-overlay::before,
+  html[data-layout='desktop'] .quick-sheet-overlay::before,
+  html[data-layout='desktop'] .wheel-sheet-overlay::before,
+  html[data-layout='desktop'] .cal-picker-overlay::before,
+  html[data-layout='desktop'] .dt-sheet-overlay::before,
+  html[data-layout='desktop'] .dt-sheet-backdrop::before,
+  html[data-layout='desktop'] .ct-panel-overlay::before,
+  html[data-layout='desktop'] .cde-backdrop::before,
+  html[data-layout='desktop'] .hyd-sheet-backdrop::before,
+  html[data-layout='desktop'] .hcap-sheet-backdrop::before,
+  html[data-layout='desktop'] .sleep-sheet-overlay::before,
+  html[data-layout='desktop'] .sleep-picker-overlay::before,
+  html[data-layout='desktop'] .health-import-overlay::before,
+  html[data-layout='desktop'] .focus-settlement-backdrop::before,
+  html[data-layout='desktop'] .ah-day-overlay::before,
+  html[data-layout='desktop'] .archive-sheet-backdrop::before,
+  html[data-layout='desktop'] .receipt-backdrop::before,
+  html[data-layout='desktop'] .trash-sheet-backdrop::before,
+  html[data-layout='desktop'] .quick-record-backdrop::before,
+  html[data-layout='desktop'] .insp-sheet-backdrop::before,
+  html[data-layout='desktop'] .stash-dialog-backdrop::before,
+  html[data-layout='desktop'] .po-backdrop::before,
+  html[data-layout='desktop'] .bookshelf-context-backdrop::before,
+  html[data-layout='desktop'] .mv-sheet-backdrop::before,
+  html[data-layout='desktop'] .moment-adjust-overlay::before,
+  html[data-layout='desktop'] .cps-overlay::before,
+  html[data-layout='desktop'] .gc-chip-sheet-overlay::before,
+  html[data-layout='desktop'] .gc-sheet-overlay::before,
+  html[data-layout='desktop'] .mc-overlay::before,
+  html[data-layout='desktop'] .msg-delete-overlay::before,
+  html[data-layout='desktop'] .prompt-studio-overlay::before,
+  html[data-layout='desktop'] .profile-edit-overlay::before,
+  html[data-layout='desktop'] .mcp-edit-overlay::before,
+  html[data-layout='desktop'] .liquid-modal-overlay::before,
+  html[data-layout='desktop'] .usage-lock-settings-backdrop::before,
+  html[data-layout='desktop'] .scripted-voice-backdrop::before,
+  html[data-layout='desktop'] .tw-review-scrim::before,
+  html[data-layout='desktop'] :is(
+    .modal-sheet,
+    .menu-modal-card,
+    .bottom-drawer,
+    .calendar-event-sheet,
+    .rune-sheet,
+    .confirm-sheet,
+    .quick-sheet,
+    .wheel-sheet,
+    .cal-picker-sheet,
+    .dt-sheet,
+    .ct-utility-sheet,
+    .cde-sheet,
+    .hyd-sheet,
+    .hcap-sheet,
+    .sleep-sheet,
+    .sleep-picker-sheet,
+    .health-import-sheet,
+    .focus-settlement-sheet,
+    .ah-day-sheet,
+    .archive-sheet,
+    .receipt-sheet,
+    .trash-sheet,
+    .quick-record,
+    .insp-sheet,
+    .stash-dialog,
+    .po-dialog,
+    .bookshelf-context-sheet,
+    .mv-sheet,
+    .moment-adjust-sheet,
+    .cps-sheet,
+    .gc-chip-sheet,
+    .gc-sheet,
+    .mc-sheet,
+    .msg-delete-dialog,
+    .prompt-studio-sheet,
+    .profile-edit-sheet,
+    .mcp-edit-sheet,
+    .liquid-sheet,
+    .usage-lock-settings-sheet,
+    .scripted-voice-editor,
+    .tw-review-sheet,
+    .mobile-shell-overlay--sheet > *,
+    .mobile-shell-overlay--dialog > *,
+    .ct-editor
+  ) {
+    animation: none !important;
+  }
+}

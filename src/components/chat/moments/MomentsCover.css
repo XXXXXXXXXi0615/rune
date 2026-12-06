@@ -1,4 +1,4 @@
-.moments-cover-block { position: relative; isolation: isolate; flex: 0 0 auto; min-width: 0; width: 100%; margin-bottom: 8px; }
+.moments-cover-block { position: relative; isolation: isolate; flex: 0 0 auto; min-width: 0; width: 100%; margin-bottom: 0; padding-bottom: 42px; }
 .moments-cover { position: relative; isolation: isolate; flex: 0 0 auto; min-width: 0; width: 100%; overflow: visible; margin: 0; border: 0; border-radius: 0; color: var(--social-text, #fff4df); background: transparent; }
 .moments-cover-hero { position: relative; height: 180px; overflow: hidden; background: #221c1e; }
 .moments-cover-default, .moments-cover-image, .moments-cover-veil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -6,37 +6,152 @@
 .moments-cover-default span { position: absolute; top: 12%; right: 34%; width: 96px; aspect-ratio: 1; border: 1px solid #d4b77b45; border-radius: 50%; box-shadow: 0 0 0 20px #d4b77b08; }
 .moments-cover-default span::after { content: ''; position: absolute; top: 15px; left: 32px; width: 34px; height: 34px; border-radius: 50%; box-shadow: -9px 4px 0 0 #e7cc9270; }
 .moments-cover-image { object-fit: cover; object-position: center; }
-.moments-cover-veil { background: linear-gradient(180deg, #17111dcc, #17111d1a 42%, #17111d59); }
-.cover-actions { position: absolute; top: 12px; right: 12px; z-index: 10; display: flex; gap: 8px; }
-.cover-action-btn { display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 50%; background: rgba(0, 0, 0, 0.48); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: rgba(255, 255, 255, 0.88); cursor: pointer; transition: background .2s; }
-.cover-action-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.cover-action-btn:hover { background: rgba(0, 0, 0, 0.65); }
-.cover-action-btn--remove:hover { background: rgba(180, 50, 50, 0.6); }
-.cover-action-btn:disabled { opacity: .6; cursor: wait; }
-.cover-action-btn:focus-visible { outline: 2px solid #ead39e; outline-offset: 2px; }
-.moments-cover-avatar { position: absolute; right: max(16px, calc((100% - 680px) / 2)); bottom: -26px; z-index: 3; display: grid; place-items: center; width: 78px; height: 78px; box-sizing: border-box; border: 3px solid var(--surface, #fffcf7); border-radius: 50%; background: #241d1f; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); }
-.moments-cover-error { position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 4; margin: 0; padding: 10px; border-radius: 10px; background: rgba(30, 22, 16, 0.92); color: #ffe0bf; font-size: 12px; line-height: 1.5; }
-.moments-profile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  box-sizing: border-box;
-  width: min(100%, 680px);
-  margin-inline: auto;
-  padding: 32px 104px 16px 16px;
-  color: var(--text, #241c16);
-  background: transparent;
+/* Soft top shade for the camera controls, stronger bottom scrim so the overlaid
+   name stays readable on any photo. Same treatment in both themes (white type). */
+.moments-cover-veil {
+  background: linear-gradient(180deg,
+    rgb(8 8 12 / .28) 0%,
+    rgb(8 8 12 / 0) 30%,
+    rgb(8 8 12 / 0) 46%,
+    rgb(8 8 12 / .62) 100%);
 }
-.moments-profile-name { margin: 0; overflow-wrap: anywhere; color: var(--text, #241c16); font-size: 20px; font-weight: 650; line-height: 1.3; }
-.moments-profile-bio { margin: 2px 0 0; overflow-wrap: anywhere; color: var(--text-2, #6b6158); font-size: 13px; line-height: 1.45; }
-.moments-profile-meta-row {
+/* Ghost controls: 32px visible, 44px hit area, no filled disc. A very faint dark backdrop keeps the
+   white stroke legible on any photo; hover/focus raises it. Same in both themes (they sit on the cover). */
+.cover-actions { position: absolute; top: 12px; right: 12px; z-index: 10; display: flex; align-items: center; gap: 6px; }
+.cover-action-btn {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin: 8px 0 0;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / .16);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: rgb(255 255 255 / .8);
+  cursor: pointer;
+  opacity: .9;
+  transition: background-color .18s ease, color .18s ease, opacity .18s ease;
 }
-.moments-profile-meta { margin: 0; color: var(--text-3, #8a827a); font-size: 12px; line-height: 1.4; }
-.moments-profile-meta-row .cover-memo { display: block; width: auto; min-width: 0; }
+.cover-action-btn::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+.cover-action-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+.cover-action-btn:hover,
+.cover-action-btn:focus-visible,
+.cover-action-btn[aria-expanded='true'] { background: rgb(0 0 0 / .3); color: #fff; opacity: 1; }
+.cover-action-btn:disabled { opacity: .5; cursor: wait; }
+.cover-action-btn:focus-visible { outline: 1.5px solid var(--clock-gold, #c9a46a); outline-offset: 2px; }
+.cover-menu-root { position: relative; display: flex; }
+.cover-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 12;
+  display: grid;
+  min-width: 120px;
+  padding: 4px;
+  border: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  border-radius: 14px;
+  background: rgb(18 20 26 / .78);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / .4);
+}
+.cover-menu__item { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: rgb(255 255 255 / .88); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.cover-menu__item:hover, .cover-menu__item:focus-visible { background: rgb(255 255 255 / .1); outline: none; }
+.cover-menu__item.is-danger { color: #f0a0a0; }
+.moments-cover-title {
+  position: absolute;
+  top: 17px;
+  left: 18px;
+  z-index: 4;
+  margin: 0;
+  color: rgb(255 255 255 / .74);
+  font-family: var(--f-ui, inherit);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .28em;
+  text-shadow: 0 1px 6px rgb(0 0 0 / .5);
+  pointer-events: none;
+}
+.moments-cover-name {
+  position: absolute;
+  right: calc(max(16px, (100% - 680px) / 2) + 78px + 12px);
+  bottom: 14px;
+  z-index: 3;
+  margin: 0;
+  max-width: min(62%, calc(100% - 130px));
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #fff;
+  font-family: var(--f-ui, inherit);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 1.25;
+  text-align: right;
+  overflow-wrap: anywhere;
+  text-shadow:
+    0 1px 1px rgb(0 0 0 / .55),
+    0 2px 10px rgb(0 0 0 / .4);
+}
+.moments-cover-avatar { position: absolute; right: max(16px, calc((100% - 680px) / 2)); bottom: -26px; z-index: 3; display: grid; place-items: center; width: 78px; height: 78px; box-sizing: border-box; border: 3px solid var(--surface, #fffcf7); border-radius: 50%; background: #241d1f; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); }
+/* Error sits under the hanging avatar so it never covers the name or camera buttons. */
+.moments-cover-error { position: relative; z-index: 4; margin: 34px 16px 0; padding: 10px; border-radius: 10px; background: rgba(30, 22, 16, 0.92); color: #ffe0bf; font-size: 12px; line-height: 1.5; }
+
+/* Phase 6h: cover avatar in the glass system, self-contained (does not rely on the global
+   .capsule-avatar base from home.css for centring). Alpha .2 in every theme; colours from
+   the shared :root glass tokens; faint gold ring; no blue. Sizes unchanged (78px ring, 72px avatar). */
+.moments-cover-avatar {
+  border: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  background: rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--clock-gold, #c9a46a) 34%, transparent),
+    inset 0 1px 1px rgb(255 255 255 / .18),
+    0 8px 24px rgb(0 0 0 / .28);
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+}
+.moments-cover-avatar .capsule-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / .14);
+  background: color-mix(in srgb, var(--clock-gold, #c9a46a) 12%, transparent);
+  color: var(--moment-glass-text, var(--text));
+  font-family: var(--f-ui);
+  font-size: 26px;
+  font-weight: 600;
+}
+.moments-cover-avatar .capsule-avatar__initial { line-height: 1; letter-spacing: .02em; user-select: none; }
+.moments-cover-avatar .capsule-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+/* A decorative frame already rings the avatar: drop the glass disc and gold ring so it is framed once, not twice. */
+.moments-cover-avatar[data-framed='true'] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .28);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .moments-cover-avatar { background: var(--moment-glass-solid, #121419); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .moments-cover-avatar { background: var(--moment-glass-solid, #121419); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-action-btn { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cover-action-btn { background: rgb(0 0 0 / .42); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

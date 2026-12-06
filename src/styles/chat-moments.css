@@ -1,6 +1,5 @@
 /* Cover/Memo geometry must be ready with the Moments shell, before deferred font styles. */
 @import '../components/chat/moments/MomentsCover.css';
-@import '../components/chat/moments/CoverMemoStream.css';
 
 .chat-landing-page {
   display: flex;
@@ -157,7 +156,7 @@ body.chat-moments-active .companion-pet-host {
 
 .moment-media-cell { animation: moment-media-reveal 360ms cubic-bezier(.2,.75,.28,1) both; animation-delay: calc(var(--moment-media-index, 0) * 150ms); }
 
-.moments-overlay { z-index: 80; }
+.moments-overlay { z-index: 1650; } /* above the moments window (1600), below the image viewer (1720) */
 /* P1A: compact, content-driven composer. Header + visibility footer stay reachable;
    only the bounded draft body scrolls. Media ownership and save transaction are unchanged. */
 .moments-compose-sheet { position: relative; display: flex; flex-direction: column; width: min(100%, 430px); max-height: min(76dvh, 640px); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 22px; background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 20px 60px rgb(15 25 35 / .24); }
@@ -401,16 +400,14 @@ body.chat-moments-active .companion-pet-host {
 .social-page .moments-cover, .social-page .moments-cover-block { background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .social-page .moment-post-body p,.social-page .moment-likes,.social-page .moment-comment-row p { color:var(--social-text); }
 .social-page .moment-post-actions button { background:var(--social-surface-hover); color:var(--social-text); border-color:var(--social-border); }
-.social-page .cover-memo-actions.is-text button { color: var(--social-muted); }
 .social-page .moment-post-actions button.is-active,.social-page .moment-likes span { color:var(--social-accent); }
 .social-page .post-action-menu { background: #fffcf7; color: var(--text, #241c16); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 12px 32px rgb(28 20 14 / 0.22), 0 2px 8px rgb(28 20 14 / 0.08); }
 :root[data-theme='dark'] .post-action-menu,
 :root[data-theme='dark'] .social-page .post-action-menu { background: #2c2622; color: #f3ebe3; border-color: rgb(255 255 255 / 0.1); box-shadow: 0 16px 36px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08); }
 .social-page .moment-interactions { background:transparent; }
 .social-page .moments-cover-default { background:radial-gradient(ellipse at 20% 15%,color-mix(in srgb,var(--social-accent) 14%,transparent),transparent 70%),linear-gradient(135deg,var(--surface),var(--bg)); }
-.social-page .moments-cover-veil { background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 28%,transparent),transparent 65%); }
-.social-page .cover-action-btn { background:var(--glass-bg-strong); color:var(--social-text); border-color:var(--social-border); min-width:44px; min-height:44px; }
-.social-page .cover-memo-toggle:hover,.social-page .cover-action-btn:hover { background:var(--social-surface-hover); }
+/* Cover veil/scrim lives in MomentsCover.css so the overlaid name stays readable in both themes. */
+/* Cover controls are ghost buttons (see MomentsCover.css); no solid fill in either theme. */
 @media(prefers-reduced-transparency:reduce) { .social-page .moment-post { background:var(--surface); backdrop-filter:none; -webkit-backdrop-filter:none; } }
 :root[data-theme='dark'] .social-page .moment-post.rune-glass-surface { background:var(--rune-glass-tint); border-color:var(--rune-glass-border); }
 .social-page .moments-empty-mark { background:color-mix(in srgb,var(--social-accent) 14%,transparent); color:var(--social-accent); }
@@ -564,4 +561,169 @@ body.chat-moments-active .companion-pet-host {
 .chat-workspace:not(.is-mobile) .chat-moments-menu,
 .chat-moments-shell:not(.is-mobile) .chat-moments-menu {
   display: none;
+}
+
+/* Phase 6d: reference-style liquid glass. Dark-tint cards float over an ambient moments
+   background. Tokens:
+   --moments-bg-image   ambient layer (product default: local gradient; a user wallpaper can
+                        set it later, and the global wallpaper wins when one is active)
+   --moments-bg-scrim   readability scrim painted over the image
+   --moment-glass-alpha card tint alpha, .2 in every theme (user-chosen variant A)
+   --moment-glass-blur  card blur radius
+   Tokens live on :root so the chat sidebar and icon rail share them. Alpha is theme-independent:
+   themes change colours only. */
+:root {
+  --moments-bg-image:
+    radial-gradient(70% 45% at 18% 12%, rgb(176 136 80 / .30), transparent 70%),
+    radial-gradient(60% 50% at 88% 48%, rgb(86 104 96 / .30), transparent 72%),
+    radial-gradient(55% 40% at 24% 92%, rgb(112 92 128 / .26), transparent 70%),
+    linear-gradient(180deg, #0b0b0d, #050505);
+  --moments-bg-scrim: linear-gradient(180deg, rgb(5 5 5 / .30), rgb(5 5 5 / .10) 35%, rgb(5 5 5 / .40));
+  --moment-glass-alpha: .2;
+  --moment-glass-blur: 24px;
+  --moment-glass-rgb: 15 18 25;
+  --moment-glass-border: rgb(255 255 255 / .18);
+  --moment-glass-inner: rgb(255 255 255 / .05);
+  --moment-glass-shadow: inset 0 1px 1px rgb(255 255 255 / .15), inset 0 -1px 1px rgb(0 0 0 / .2), 0 8px 32px rgb(0 0 0 / .5);
+  --moment-glass-text: #e0e4ea;
+  --moment-glass-muted: #8a9aaa;
+  --moment-glass-solid: rgb(18 20 26 / .94);
+}
+:root[data-theme='light'] {
+  /* Colours only; alpha stays at the shared .2. Stronger glows + warmer tint keep a .2 white
+     glass visible over the cream base. */
+  --moments-bg-image:
+    radial-gradient(70% 45% at 18% 12%, rgb(222 176 110 / .55), transparent 70%),
+    radial-gradient(60% 50% at 88% 48%, rgb(140 182 164 / .55), transparent 72%),
+    radial-gradient(55% 40% at 24% 92%, rgb(180 160 210 / .50), transparent 70%),
+    linear-gradient(180deg, #ece7df, #dfd9cf);
+  --moments-bg-scrim: linear-gradient(180deg, rgb(255 255 255 / .12), transparent 40%, rgb(255 255 255 / .16));
+  --moment-glass-rgb: 255 252 246;
+  --moment-glass-border: rgb(255 255 255 / .85);
+  --moment-glass-inner: rgb(60 46 32 / .06);
+  --moment-glass-shadow: inset 0 1px 1px rgb(255 255 255 / .9), inset 0 -1px 1px rgb(60 46 32 / .08), 0 0 0 .5px rgb(60 46 32 / .14), 0 8px 28px rgb(60 46 32 / .16);
+  --moment-glass-text: #1c1a18;
+  --moment-glass-muted: #5f5850;
+  --moment-glass-solid: rgb(250 249 247 / .95);
+}
+/* Ambient layer: fixed to the viewport, behind the moments shell. */
+#chat-view.chat-landing-page.is-moments { position: relative; isolation: isolate; background: transparent; }
+#chat-view.chat-landing-page.is-moments::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--moments-bg-scrim), var(--moments-bg-image);
+  background-position: center;
+  background-size: cover;
+  background-color: #050505;
+}
+:root[data-theme='light'] #chat-view.chat-landing-page.is-moments::before { background-color: #efece7; }
+/* A global wallpaper image is the user's choice: let it show through instead. */
+:root[data-wallpaper-image='true'] #chat-view.chat-landing-page.is-moments::before { background: var(--moments-bg-scrim); }
+
+:is(#chat-view, .moments-modal).social-page .moment-post-list { display: flex; flex-direction: column; gap: 14px; }
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail),
+:root[data-theme] :is(#chat-view, .moments-modal).social-page .moment-post.rune-glass-surface:not(.is-detail) {
+  padding: 14px 16px 12px;
+  border: 1px solid var(--moment-glass-border);
+  border-radius: 20px;
+  background: rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha));
+  box-shadow: var(--moment-glass-shadow);
+  backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+  color: var(--moment-glass-text);
+  contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) > .rune-glass-surface__content { background: transparent; }
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-post-body p,
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-likes,
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-comment-row p { color: var(--moment-glass-text); }
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) time,
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-comments-toggle { color: var(--moment-glass-muted); }
+/* Inner layers: tint only, no nested blur. */
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-interactions {
+  margin-top: 8px;
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: var(--moment-glass-inner);
+}
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-post-actions button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--moment-glass-muted);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-post-actions button:hover {
+  background: var(--moment-glass-inner);
+  border-color: var(--moment-glass-border);
+  color: var(--moment-glass-text);
+}
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-post-actions button.is-active { color: var(--social-accent); }
+:is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-media-cell { border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+
+/* Header: transparent bar, round glass buttons, shadowed title (mobile). */
+:is(#chat-view, .moments-modal).social-page .chat-moments-page-header {
+  /* Soft fade instead of a bar, so posts scrolling underneath don't collide with the title. */
+  background: linear-gradient(180deg, rgb(5 5 5 / .62), rgb(5 5 5 / .34) 70%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 6px 12px;
+}
+:is(#chat-view, .moments-modal).social-page .chat-moments-page-header h1 { color: var(--moment-glass-text); text-shadow: 0 2px 8px rgb(0 0 0 / .5); }
+:root[data-theme='light'] :is(#chat-view, .moments-modal).social-page .chat-moments-page-header { background: linear-gradient(180deg, rgb(244 241 236 / .8), rgb(244 241 236 / .45) 70%, transparent); }
+:root[data-theme='light'] :is(#chat-view, .moments-modal).social-page .chat-moments-page-header h1 { text-shadow: 0 1px 6px rgb(255 255 255 / .6); }
+:is(#chat-view, .moments-modal).social-page .chat-moments-page-header .chat-moments-menu,
+:is(#chat-view, .moments-modal).social-page .chat-moments-page-header .moments-compose-entry {
+  border-radius: 999px;
+  border: 1px solid var(--moment-glass-border);
+  background: rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha));
+  color: var(--moment-glass-text);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .15), 0 4px 16px rgb(0 0 0 / .3);
+  backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+}
+/* New-posts pill and pull chip share the card glass. */
+:is(#chat-view, .moments-modal).social-page .moments-new-pill,
+:is(#chat-view, .moments-modal).social-page .moments-pull__chip {
+  border-color: var(--moment-glass-border);
+  background: rgb(var(--moment-glass-rgb) / max(var(--moment-glass-alpha), .3));
+  color: var(--moment-glass-text);
+  box-shadow: var(--moment-glass-shadow);
+  backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur)) saturate(180%);
+}
+
+/* Phase 6g: light cover banner was flat white (surface->bg). Light gets a warm glass banner with
+   the same .2 alpha over a gold/sage wash; dark keeps its existing cover. */
+:root[data-theme='light'] :is(#chat-view, .moments-modal).social-page .moments-cover-hero { background: transparent; }
+:root[data-theme='light'] :is(#chat-view, .moments-modal).social-page .moments-cover-default {
+  background:
+    linear-gradient(rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha)), rgb(var(--moment-glass-rgb) / var(--moment-glass-alpha))),
+    radial-gradient(ellipse 80% 90% at 18% 10%, rgb(214 168 104 / .42), transparent 62%),
+    radial-gradient(ellipse 70% 80% at 84% 92%, rgb(150 186 168 / .38), transparent 64%),
+    linear-gradient(130deg, #eadfce, #d9cdbd);
+}
+/* Light theme no longer tints the cover veil cream — the name is white in both themes. */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail),
+  :is(#chat-view, .moments-modal).social-page .chat-moments-page-header :is(.chat-moments-menu, .moments-compose-entry),
+  :is(#chat-view, .moments-modal).social-page :is(.moments-new-pill, .moments-pull__chip) { background: var(--moment-glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail),
+  :root[data-theme] :is(#chat-view, .moments-modal).social-page .moment-post.rune-glass-surface:not(.is-detail),
+  :is(#chat-view, .moments-modal).social-page .chat-moments-page-header :is(.chat-moments-menu, .moments-compose-entry),
+  :is(#chat-view, .moments-modal).social-page :is(.moments-new-pill, .moments-pull__chip) {
+    background: var(--moment-glass-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#chat-view, .moments-modal).social-page .moment-post:not(.is-detail) .moment-post-actions button { transition: none; }
 }

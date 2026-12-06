@@ -54,51 +54,6 @@ describe('MomentsCover profile header', () => {
       loading: false,
       error: undefined,
     });
-    useCompanionBoardStore.setState({ boardItems: [] });
-  });
-
-  afterEach(() => {
-    act(() => root?.unmount());
-    host?.remove();
-    root = null;
-    host = null;
-    useMomentsStore.setState({ posts: [], comments: [], hydrated: false, loading: false, error: undefined });
-    useCompanionBoardStore.setState({ boardItems: [] });
-  });
-
-  it('renders a compact profile and keeps guestbook actions without the leftover empty rail', () => {
-    const el = mount();
-    const profile = el.querySelector('[data-testid="moments-profile"]');
-    expect(profile).not.toBeNull();
-    expect(profile?.querySelector('.moments-profile-name')?.textContent).toBe('夜航');
-    expect(profile?.querySelector('.moments-profile-bio')?.textContent).toBe('慢慢走，也不遲。');
-    expect(profile?.querySelector('.moments-profile-meta')?.textContent).toBe('1 則動態');
-    expect(el.textContent).not.toContain('Rune · 朋友圈');
-    expect(el.textContent).not.toContain('還沒有留言。');
-    expect(el.querySelector('.cover-memo-empty')).toBeNull();
-    expect(el.querySelector('.moments-cover-bar')).toBeNull();
-    expect(el.querySelector('[data-testid="moments-board-add"]')?.textContent).toBe('寫封面留言');
-    expect(el.querySelector('[data-testid="moments-board-history"]')?.textContent).toBe('查看封面留言');
-  });
-
-  it('opens the existing guestbook history dialog from the compact control', () => {
-    const el = mount();
-    act(() => { el.querySelector<HTMLButtonElement>('[data-testid="moments-board-history"]')?.click(); });
-    expect(document.body.textContent).toContain('全部留言');
-    expect(document.body.textContent).toContain('還沒有留言。');
-  });
-
-  it('falls back to bio when there is no signature and counts only the owner posts', () => {
-    useAppStore.setState({
-      profile: { ...useAppStore.getState().profile, signature: '', bio: '今天也慢慢來。' },
-    });
-    useMomentsStore.setState({ posts: [], comments: [], hydrated: true, loading: false });
-    const el = mount();
-    expect(el.querySelector('.moments-profile-bio')?.textContent).toBe('今天也慢慢來。');
-    expect(el.querySelector('.moments-profile-meta')?.textContent).toBe('還沒有動態');
-  });
-
-  it('keeps guestbook text actions and never renders the flip-card rail', () => {
     useCompanionBoardStore.setState({
       boardItems: [{
         id: 'memo-1',
@@ -111,13 +66,60 @@ describe('MomentsCover profile header', () => {
         order: 0,
       }],
     });
+  });
+
+  afterEach(() => {
+    act(() => root?.unmount());
+    host?.remove();
+    root = null;
+    host = null;
+    useMomentsStore.setState({ posts: [], comments: [], hydrated: false, loading: false, error: undefined });
+    useCompanionBoardStore.setState({ boardItems: [] });
+  });
+
+  it('overlays the display name on the cover and drops the info block under it', () => {
     const el = mount();
-    expect(el.querySelector('[data-testid="moments-board-add"]')?.textContent).toBe('寫封面留言');
-    expect(el.querySelector('[data-testid="moments-board-history"]')?.textContent).toBe('封面留言 1');
+    const name = el.querySelector('[data-testid="moments-cover-name"]');
+    expect(name).not.toBeNull();
+    expect(name?.textContent).toBe('夜航');
+    expect(el.querySelector('.moments-cover-hero')?.contains(name)).toBe(true);
+    expect(el.querySelector('[data-testid="moments-profile"]')).toBeNull();
+    expect(el.querySelector('.moments-profile-bio')).toBeNull();
+    expect(el.querySelector('.moments-profile-meta')).toBeNull();
+    expect(el.textContent).not.toContain('慢慢走，也不遲。');
+    expect(el.textContent).not.toContain('這行不該出現在簽名已存在時');
+    expect(el.textContent).not.toContain('1 則動態');
+    expect(el.textContent).not.toContain('還沒有動態');
+    expect(el.textContent).not.toContain('寫封面留言');
+    expect(el.textContent).not.toContain('封面留言');
+    expect(el.textContent).not.toContain('Rune · 朋友圈');
+    expect(el.querySelector('[data-testid="moments-board-add"]')).toBeNull();
+    expect(el.querySelector('[data-testid="moments-board-history"]')).toBeNull();
+    expect(el.querySelector('.cover-memo')).toBeNull();
     expect(el.querySelector('.guestbook-card')).toBeNull();
-    expect(el.querySelector('.cover-memo-area')).toBeNull();
-    act(() => { el.querySelector<HTMLButtonElement>('[data-testid="moments-board-history"]')?.click(); });
-    expect(document.body.textContent).toContain('全部留言');
-    expect(document.body.textContent).toContain('散步備註');
+    expect(el.querySelector('.moments-cover-bar')).toBeNull();
+    expect(el.querySelector('[data-testid="moments-cover-identity"]')).not.toBeNull();
+    expect(el.querySelector('.cover-action-btn[aria-label="更換封面"]')).not.toBeNull();
+  });
+
+  it('keeps stored cover-comment data even though the entry points are gone', () => {
+    const el = mount();
+    expect(el.querySelector('[data-testid="moments-board-add"]')).toBeNull();
+    expect(useCompanionBoardStore.getState().boardItems).toHaveLength(1);
+    expect(useCompanionBoardStore.getState().boardItems[0]?.title).toBe('散步備註');
+    expect(useAppStore.getState().profile.signature).toBe('慢慢走，也不遲。');
+  });
+
+  it('still hides the leftover empty rail when there are no posts or memos', () => {
+    useAppStore.setState({
+      profile: { ...useAppStore.getState().profile, signature: '', bio: '今天也慢慢來。' },
+    });
+    useMomentsStore.setState({ posts: [], comments: [], hydrated: true, loading: false });
+    useCompanionBoardStore.setState({ boardItems: [] });
+    const el = mount();
+    expect(el.querySelector('[data-testid="moments-cover-name"]')?.textContent).toBe('夜航');
+    expect(el.textContent).not.toContain('今天也慢慢來。');
+    expect(el.textContent).not.toContain('還沒有動態');
+    expect(el.querySelector('.cover-memo-empty')).toBeNull();
   });
 });

@@ -1,0 +1,87 @@
+/* Desktop tier shell (>= 1024px viewport; class set by StandardShell from useViewportTier).
+   Everything is scoped to #app.app--desktop, so the phone frame (< 1024px, including the
+   768–1023px tablet band) is untouched. Chat routes (Phase 2) use the same global rail and fill
+   the width to its right; the 1280px #app.app--chat-wide cap in mobile-shell.css is out-specified here. */
+:root { --desktop-rail-width: 72px; --desktop-content-max: 720px; }
+
+html[data-layout='desktop'] #app.app-content-layer.app--desktop {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: row;
+  /* No Dock at this tier: release its reserved bottom inset. */
+  --dock-effective-inset: 0px;
+  --app-dock-reserved-height: 0px;
+}
+
+html[data-layout='desktop'] #app.app--desktop > .app-workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html[data-layout='desktop'] #app.app--desktop .mobile-dock-host,
+html[data-layout='desktop'] #app.app--desktop .mobile-dock-reveal,
+html[data-layout='desktop'] #app.app--desktop .mobile-tab-bar { display: none !important; }
+
+/* Centered content column; the scrollbar stays at the window edge. */
+html[data-layout='desktop'] #app.app--desktop .app-main {
+  margin-bottom: 0;
+  padding-bottom: 32px;
+  padding-inline: max(24px, calc((100% - var(--desktop-content-max)) / 2));
+}
+html[data-layout='desktop'] #app.app--desktop .system-top-bar {
+  padding-inline: max(16px, calc((100% - var(--desktop-content-max)) / 2));
+}
+/* Chat and moments own the full content area right of the rail: history sidebar + conversation,
+   no 720 column padding. The conversation column keeps its own 860px cap (ChatWorkspace.css). */
+html[data-layout='desktop'] #app.app--desktop.app--chat .app-main { padding-inline: 0; padding-bottom: 0; }
+html[data-layout='desktop'] #app.app--desktop.app--chat .system-top-bar { padding-inline: 16px; }
+/* Map / Music own the full content area. The map's phone-sized desktop frame
+   (RuneMapPage.css, 2026-11-25) is superseded by the always-wide desktop decision. */
+html[data-layout='desktop'] #app.app--desktop.app--desktop-bleed .app-main { padding-inline: 0; padding-bottom: 0; }
+html[data-layout='desktop'] #app.app--desktop.app--desktop-bleed .system-top-bar { padding-inline: 16px; }
+
+/* Shell overlays (MobileShellOverlay portals into #app). Fullscreen panels stay off the rail and
+   inside the content column. Sheet and dialog variants dim the whole window and center their
+   panel in the content area (styles/desktop-dialogs.css gives them the dialog look). */
+html[data-layout='desktop'] #app.app--desktop .mobile-shell-overlay--fullscreen {
+  left: var(--desktop-rail-width);
+  width: auto;
+  right: 0;
+  justify-content: center;
+}
+html[data-layout='desktop'] #app.app--desktop .mobile-shell-overlay--fullscreen > * {
+  width: min(100%, var(--desktop-content-max));
+  max-width: var(--desktop-content-max);
+}
+html[data-layout='desktop'] #app.app--desktop :is(.mobile-shell-overlay--sheet, .mobile-shell-overlay--dialog) {
+  left: 0;
+  right: 0;
+  width: auto;
+  box-sizing: border-box;
+  padding: 0 0 0 var(--desktop-rail-width) !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Calendar event editor: its wide-frame rule stretches it to 100%; keep it in the column. */
+html[data-layout='desktop'] #app.app--desktop .ct-editor {
+  width: min(100%, var(--desktop-content-max));
+  max-width: var(--desktop-content-max);
+  margin-inline: auto;
+}
+
+/* Chat wide workspace already hides the Dock at >= 1024px; release its reserved inset too,
+   which removes the empty strip under /chat/moments. */
+@media (min-width: 1024px) {
+  #app.app--chat-wide { --dock-effective-inset: 0px; }
+}
+
+/* Toast: centered on the content area, not the whole window (the rail sits on the left). */
+html[data-layout='desktop'] .toast { left: calc(50% + var(--desktop-rail-width) / 2); }

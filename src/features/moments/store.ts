@@ -38,6 +38,9 @@ interface MomentsState {
   loading: boolean;
   error?: string;
   hydrate: () => Promise<void>;
+  /** Re-reads the local moments repository; used by pull-to-refresh and the wide refresh action. */
+  refreshing: boolean;
+  refresh: () => Promise<void>;
   publishPost: (draft: MomentDraft, authorId?: MomentAuthorId) => Promise<string>;
   updatePost: (postId: string, draft: MomentDraft, actorId?: MomentAuthorId, recovery?: MomentMediaRecovery) => Promise<void>;
   toggleLike: (postId: string, authorId?: MomentAuthorId) => Promise<MomentPost>;
@@ -48,6 +51,7 @@ interface MomentsState {
 }
 
 let hydrationPromise: Promise<void> | null = null;
+let refreshPromise: Promise<void> | null = null;
 
 // Transient single-runtime coordination, not business state or cross-tab locking.
 const postMutationTails = new Map<string, Promise<void>>();
@@ -66,6 +70,7 @@ export const useMomentsStore = create<MomentsState>((set, get) => ({
   comments: [],
   hydrated: false,
   loading: false,
+  refreshing: false,
 
   hydrate: async () => {
     if (get().hydrated) return;
@@ -79,6 +84,19 @@ export const useMomentsStore = create<MomentsState>((set, get) => ({
       })
       .finally(() => { hydrationPromise = null; });
     return hydrationPromise;
+  },
+
+  refresh: async () => {
+    if (refreshPromise) return refreshPromise;
+    if (!get().hydrated) return get().hydrate();
+    set({ refreshing: true, error: undefined });
+    refreshPromise = loadMoments()
+      .then(({ posts, comments }) => set({ posts, comments, refreshing: false }))
+      .catch((error) => {
+        set({ refreshing: false, error: error instanceof Error ? error.message : '朋友圈更新失敗' });
+      })
+      .finally(() => { refreshPromise = null; });
+    return refreshPromise;
   },
 
   publishPost: async (draft, authorId = CURRENT_USER_MOMENT_AUTHOR_ID) => {

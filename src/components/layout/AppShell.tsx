@@ -41,6 +41,12 @@ function useAppFrameSize() {
 import { UpdateCenter } from '@/components/UpdateCenter/UpdateCenter';
 import { Toast } from '@/components/ui/Toast';
 import { MobileTabBar } from '@/components/navigation/MobileTabBar';
+import { DesktopNavRail } from '@/components/navigation/DesktopNavRail';
+import { useViewportTier } from '@/hooks/useViewportTier';
+import { isDesktopBleedRoute } from '@/features/navigation/desktopNav';
+import '@/styles/desktop-shell.css';
+import '@/styles/desktop-dialogs.css';
+import { DesktopDialogHost } from '@/components/layout/DesktopDialogHost';
 import { SystemTopBar } from '@/components/layout/SystemTopBar';
 import { FloatingAudioPlayer } from '@/components/layout/FloatingAudioPlayer';
 import { ClawdPactWindow } from '@/components/layout/ClawdPactWindow';
@@ -62,6 +68,8 @@ import { TodayStatusFloat } from '@/components/home/DailyTideFloatingWindow';
 import { UsageHost } from '@/components/usage/UsageHost';
 import { useTideRailSync } from '@/hooks/useTideRailSync';
 import { GlobalChatCallHost } from '@/components/chat/call/GlobalChatCallHost';
+import { MomentsOverlayHost } from '@/features/moments/module/MomentsOverlayHost';
+import { useMomentsUnderlayLocation } from '@/features/moments/module/momentsRoute';
 import { isChatConversationRoute, isChatMomentRoute, isChatRoute, isChatWideFrameRoute } from '@/utils/chatRoutes';
 import { isMusicRoute } from '@/utils/musicRoutes';
 import { RuneUtilityHost } from '@/components/layout/RuneUtilityHost';
@@ -110,7 +118,9 @@ function ImmersiveShell({ children }: { children: React.ReactNode }) {
    StandardShell — full app layout
    ════════════════════════════════════════ */
 function StandardShell({ children }: { children: React.ReactNode }) {
-  const location = useLocation();
+  // While the moments window is open the URL is /chat/moments, but the shell chrome (dock, frame width,
+  // chat classes) must keep describing the page underneath, not the window.
+  const location = useMomentsUnderlayLocation();
   const isChat = isChatRoute(location.pathname);
   const isChatDetail = isChatConversationRoute(location.pathname) || location.pathname === '/chat';
   const isMoments = isChatMomentRoute(location.pathname);
@@ -121,6 +131,10 @@ function StandardShell({ children }: { children: React.ReactNode }) {
   const isMusic = isMusicRoute(location.pathname);
   const isMusicHome = isMusic && !location.pathname.startsWith('/music/listen/');
   const isMusicListen = location.pathname.startsWith('/music/listen/');
+  const viewportTier = useViewportTier();
+  // Desktop tier: one global rail on every route. Chat sits full width to the right of it (no chat-only rail).
+  const isDesktopShell = viewportTier === 'desktop';
+  const isDesktopBleed = isDesktopShell && isDesktopBleedRoute(location.pathname);
   useAppFrameSize();
   useEffect(() => { rememberSettingsReturnRoute(location.pathname); }, [location.pathname]);
 
@@ -143,7 +157,9 @@ function StandardShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div id="bg-layer" />
-      <div id="app" data-testid="app-shell-ready" className={`app-content-layer${isChat ? ' app--chat' : ''}${isChatDetail ? ' app--chat-detail' : ''}${isCalendarWorkspace ? ' app--calendar-wide' : ''}${isChatWideFrame ? ' app--chat-wide' : ''}`}>
+      <div id="app" data-testid="app-shell-ready" className={`app-content-layer${isChat ? ' app--chat' : ''}${isChatDetail ? ' app--chat-detail' : ''}${isCalendarWorkspace ? ' app--calendar-wide' : ''}${isChatWideFrame ? ' app--chat-wide' : ''}${isDesktopShell ? ' app--desktop' : ''}${isDesktopBleed ? ' app--desktop-bleed' : ''}`}>
+        {isDesktopShell && <DesktopNavRail />}
+        {isDesktopShell && <DesktopDialogHost />}
         <div className="app-workspace">
           <div id="rune-top-island-slot" className="rune-top-island-slot" />
           <SystemTopBar />
@@ -154,10 +170,11 @@ function StandardShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
         <div className="mobile-dock-host" data-testid="mobile-dock-host">
-          {!isChatDetail && resolveDockVisibility({ pathname: location.pathname }) && <MobileTabBar />}
+          {!isChatDetail && !isDesktopShell && resolveDockVisibility({ pathname: location.pathname }) && <MobileTabBar />}
         </div>
       <ReadyGate><Toast /></ReadyGate>
       <ReadyGate><FocusSettlementSheet /></ReadyGate>
+        <MomentsOverlayHost />
       </div>
       <ReadyGate>
         <UpdateCenter />

@@ -318,8 +318,8 @@ body { overflow: hidden; }
 }
 
 @media (min-width: 1024px) {
-  /* Launcher lives on the icon rail; keep UsageHost / FocusCapsule in the top bar. */
-  #app.app--chat-wide .system-top-bar .route-status-island {
+  /* Legacy (pre-desktop-shell) chat rail owned the launcher; the desktop shell now shows the top-bar launcher. */
+  #app.app--chat-wide:not(.app--desktop) .system-top-bar .route-status-island {
     display: none;
   }
 
