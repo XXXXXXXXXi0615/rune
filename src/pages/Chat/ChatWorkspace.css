@@ -2127,3 +2127,75 @@
   min-height: 100%;
   overflow: visible;
 }
+
+/* ── Inline conversation title (replaces the old details panel) ───────────── */
+.chat-workspace .cw-conversation-title-button.is-editable { cursor: text; }
+.chat-workspace .cw-conversation-title-button.is-editable:hover {
+  text-decoration: underline dotted color-mix(in srgb, var(--clock-gold, #c9a46a) 70%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.chat-workspace .cw-conversation-title-button.is-editable:focus-visible {
+  /* Keyboard focus: a gold underline hugging the text (a ring would span the whole title column). */
+  outline: none;
+  text-decoration: underline solid color-mix(in srgb, var(--clock-gold, #c9a46a) 85%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.chat-workspace .cw-conversation-title-button.is-static { cursor: default; }
+
+.chat-workspace .cw-conversation-title-input {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  max-width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0 0 1px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--moment-glass-text, var(--text));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 790;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+  caret-color: var(--clock-gold, #c9a46a);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--clock-gold, #c9a46a) 55%, transparent);
+  transition: box-shadow .16s ease;
+}
+.chat-workspace .cw-conversation-title-input:focus {
+  box-shadow:
+    inset 0 -1.5px 0 var(--clock-gold, #c9a46a),
+    0 6px 10px -8px color-mix(in srgb, var(--clock-gold, #c9a46a) 80%, transparent);
+}
+.chat-workspace .cw-conversation-title-input::selection {
+  background: color-mix(in srgb, var(--clock-gold, #c9a46a) 32%, transparent);
+}
+/* iOS zooms any focused field under 16px; keep the 14px look with a 16px field scaled down. */
+@media (pointer: coarse) {
+  .chat-workspace .cw-conversation-title-input {
+    width: calc(min(100%, 420px) / .875);
+    max-width: none;
+    font-size: 16px;
+    line-height: 18px;
+    transform: scale(.875);
+    transform-origin: left center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-workspace .cw-conversation-title-input { transition: none; }
+}
+
+.cw-plus-menu .cw-plus-menu-meta {
+  padding: 7px 11px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,.14)) 70%, transparent);
+  margin-bottom: 2px;
+  color: var(--text-4, #8b8f98);
+  font-size: 11px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  user-select: none;
+}

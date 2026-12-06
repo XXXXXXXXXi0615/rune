@@ -160,10 +160,14 @@ afterEach(() => {
 });
 
 describe('Chat history layout', () => {
-  it('renders date groups and a group badge, and hides the leftover sidebar moments icon on wide', () => {
+  it('renders date groups and a group badge, and has no sidebar moments icon on wide', () => {
     const el = renderShell('/chat');
     expect(el.querySelector('[data-testid="chat-history-moments"]')).toBeNull();
-    expect(el.querySelector('[data-testid="chat-icon-rail"]')).not.toBeNull();
+    // The global DesktopNavRail owns the left strip; chat renders no rail of its own.
+    expect(el.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
+    const momentsEntry = el.querySelector('[data-testid="chat-history-moments-entry"]') as HTMLAnchorElement | null;
+    expect(momentsEntry?.getAttribute('href')).toBe('/chat/moments');
+    expect(momentsEntry?.textContent).toContain('朋友圈');
     expect(el.textContent).not.toContain('建立群聊');
     expect(el.querySelector('.chat-section-tab')).toBeNull();
     expect(el.querySelector('[data-testid="ai-status-compact"]')).toBeNull();
@@ -258,18 +262,13 @@ describe('Chat history layout', () => {
     expect(!deleted || Boolean(deleted.deletedAt)).toBe(true);
   });
 
-  it('keeps an icon-only moments entry in the mobile history drawer', () => {
+  it('no longer carries a moments entry in the mobile history drawer', () => {
     const el = renderShell('/chat', true);
-    const moments = el.querySelector('[data-testid="chat-history-moments"]');
-    expect(moments?.getAttribute('aria-label')).toBe('朋友圈');
-    expect(moments?.textContent?.trim()).toBe('');
+    expect(el.querySelector('[data-testid="chat-history-moments"]')).toBeNull();
+    expect(el.querySelector('[data-testid="chat-history-sidebar"]')?.textContent).toContain('新對話');
+    expect(el.querySelector('.chat-history-collapse')).not.toBeNull();
+    expect(el.querySelector('[data-testid="chat-history-moments-entry"]')).toBeNull();
     expect(el.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
-  });
-
-  it('routes the moments icon to /chat/moments', () => {
-    const el = renderShell('/chat', true);
-    act(() => { (el.querySelector('[data-testid="chat-history-moments"]') as HTMLAnchorElement).click(); });
-    expect(el.querySelector('[data-testid="moments-page"]')).not.toBeNull();
   });
 
   it('traps focus in the mobile history drawer and restores it on Escape', async () => {
@@ -434,7 +433,8 @@ describe('Chat history layout', () => {
     const workspace = el.querySelector('.chat-workspace');
     expect(workspace?.classList.contains('is-mobile')).toBe(false);
     expect(workspace?.classList.contains('is-drawer-open')).toBe(false);
-    expect(el.querySelector('[data-testid="chat-icon-rail"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
+    expect(el.querySelector('[data-testid="chat-history-moments-entry"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="chat-history-new"]')?.textContent).toContain('新對話');
   });
 });

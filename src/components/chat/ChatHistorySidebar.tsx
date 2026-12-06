@@ -1,27 +1,17 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { MomentsIcon } from '@/components/chat/ChatMomentsOrb';
+import { useMomentsOpenLink, useMomentsRoute } from '@/features/moments/module/momentsRoute';
 import { ConversationList } from '@/components/chat/ConversationList';
-import { isChatMomentRoute } from '@/utils/chatRoutes';
 import { useChatShell } from '@/components/chat/ChatShell';
 import { useReplyActionsStore } from '@/features/chat/replyActionsStore';
 import { matchesBookmarkHistoryFilter, type HistorySidebarFilter } from '@/features/chat/historySidebarFilter';
 import { useAppStore } from '@/store/useAppStore';
 import './ChatHistorySidebar.css';
 
-function MomentsIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="7" y="7" width="13" height="13" rx="2.4" />
-      <path d="M17 7V6.2A2.2 2.2 0 0 0 14.8 4H6.2A2.2 2.2 0 0 0 4 6.2v8.6A2.2 2.2 0 0 0 6.2 17H7" />
-      <circle cx="13.2" cy="12.2" r="1.7" />
-      <path d="m16.6 16.2-2.1-2.2-2.3 2.4H8.8l3.2-3.4" />
-    </svg>
-  );
-}
-
 export function ChatHistorySidebar() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const momentsActive = isChatMomentRoute(pathname);
+  const momentsOpen = useMomentsRoute().open;
+  const openLink = useMomentsOpenLink();
   const shell = useChatShell();
   const bookmarks = useReplyActionsStore((state) => state.bookmarks);
   const conversations = useAppStore((state) => state.conversations || []);
@@ -68,18 +58,21 @@ export function ChatHistorySidebar() {
       id="chat-history-sidebar"
     >
       <div className="chat-history-top">
-        {shell.isMobile ? (
+        {!shell.isMobile && (
           <NavLink
-            to="/chat/moments"
-            className={({ isActive }) => `chat-history-moments${isActive || momentsActive ? ' is-active' : ''}`}
-            aria-label="朋友圈"
-            title="朋友圈"
-            data-testid="chat-history-moments"
-            onClick={closeIfNeeded}
+            to={openLink.to}
+            state={openLink.state}
+            onClick={openLink.onClick}
+            end
+            className={`chat-history-moments${momentsOpen ? ' is-active' : ''}`}
+            data-testid="chat-history-moments-entry"
+            aria-haspopup="dialog"
+            aria-expanded={momentsOpen}
           >
-            <MomentsIcon />
+            <MomentsIcon size={18} />
+            <span>朋友圈</span>
           </NavLink>
-        ) : null}
+        )}
         <button
           type="button"
           className="chat-history-collapse"

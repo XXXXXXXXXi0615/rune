@@ -132,3 +132,28 @@
   border: 0;
   box-shadow: none;
 }
+
+/* Phase 6f: icon rail shares the moments liquid glass so rail + sidebar read as one surface.
+   Buttons inside stay tint-only. Alpha is theme-independent. */
+.chat-icon-rail,
+[data-theme] .chat-icon-rail {
+  border-right: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  background: rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2));
+  box-shadow: var(--moment-glass-shadow);
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  color: var(--moment-glass-text);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .chat-icon-rail, [data-theme] .chat-icon-rail { background: var(--moment-glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .chat-icon-rail, [data-theme] .chat-icon-rail { background: var(--moment-glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+.chat-icon-rail .chat-icon-rail__btn:hover,
+.chat-icon-rail .chat-icon-rail__btn:focus-visible { background: var(--moment-glass-inner); }
+.chat-icon-rail .chat-icon-rail__btn.is-active {
+  background: color-mix(in srgb, var(--clock-gold, #c9a46a) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-gold, #c9a46a) 32%, transparent);
+  color: var(--moment-glass-text);
+}

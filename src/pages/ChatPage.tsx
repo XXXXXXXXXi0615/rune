@@ -3,7 +3,8 @@ import '@/components/chat/ChatThemeStudio.css'; // Keep canonical chat-theme run
 import { useUsageStore } from '@/store/useUsageStore';
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useMomentsUnderlayLocation } from '@/features/moments/module/momentsRoute';
 import { MessageList } from '@/components/chat/MessageList';
 import { ArchiveModal } from '@/components/chat/ArchiveModal';
 import { ChatInput, type ChatInputHandle } from '@/components/chat/ChatInput';
@@ -18,6 +19,7 @@ import { listThreadsForViewer, getCharacterDmSnapshot } from '@/features/charact
 import { IdentityAvatar, NarratorAvatar } from '@/components/chat/ConversationAvatars';
 import { useAppStore, selectPartnerDisplayName, selectAgentDisplayName } from '@/store/useAppStore';
 import { ChatHistorySidebar } from '@/components/chat/ChatHistorySidebar';
+import { ChatMomentsOrb, shouldShowMomentsOrb } from '@/components/chat/ChatMomentsOrb';
 import { useChatShellOptional } from '@/components/chat/ChatShell';
 import { createConversationOnFirstSend } from '@/features/chat/createConversationOnFirstSend';
 import { useQuestStore } from '@/store/useQuestStore';
@@ -319,7 +321,8 @@ function MessageActionPopover({
 
 export function ChatPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
-  const location = useLocation();
+  // The moments window floats over this page; the page keeps seeing its own location (orb, draft state).
+  const location = useMomentsUnderlayLocation();
   const navigate = useNavigate();
   const shell = useChatShellOptional();
   const draftProjectId = (location.state as { draftProjectId?: string } | null)?.draftProjectId;
@@ -1897,6 +1900,7 @@ export function ChatPage() {
             data-pet-safe-region="interactive"
             data-composer-exclusion-zone="true"
           >
+            {shouldShowMomentsOrb(shell?.isMobile, location.pathname, shell?.collapsed) ? <ChatMomentsOrb layout={shell?.isMobile ? 'phone' : 'desktop'} /> : null}
             {gachaContexts.length > 0 && (
               <div className="chat-composer-context">
                 {gachaContexts.map((gc, idx) => (

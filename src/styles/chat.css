@@ -7886,3 +7886,31 @@ body.dark .attachment-launcher-action {
 .chat-workspace:has(.chat-c1) .cw-message-canvas {
   --chat-composer-reserve: calc(104px + env(safe-area-inset-bottom, 0px));
 }
+
+/* Phase 6g: conversation thread header uses the shared liquid glass (tokens on :root in
+   chat-moments.css). One blur on the bar; alpha .2 in every theme. Replaces the accent-blue
+   glow on the header and the blue/violet wash at the top of the message column. */
+:root[data-theme] .chat-workspace .cw-pill-header {
+  border: 0;
+  border-bottom: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  background: rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .08), 0 8px 24px rgb(0 0 0 / .18);
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  color: var(--moment-glass-text);
+}
+:root[data-theme='light'] .chat-workspace .cw-pill-header { box-shadow: inset 0 1px 1px rgb(255 255 255 / .8), 0 6px 20px rgb(60 46 32 / .10); }
+:root[data-theme] .chat-workspace .cw-pill-header :is(.cw-conversation-title-button, h1, h2, strong) {
+  color: var(--moment-glass-text);
+  text-shadow: 0 1px 6px rgb(0 0 0 / .35);
+}
+:root[data-theme='light'] .chat-workspace .cw-pill-header :is(.cw-conversation-title-button, h1, h2, strong) { text-shadow: 0 1px 4px rgb(255 255 255 / .6); }
+:root[data-theme] .chat-workspace .cw-main {
+  background-image: radial-gradient(120% 60% at 50% -8%, color-mix(in srgb, var(--clock-gold, #c9a46a) 9%, transparent), transparent 68%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme] .chat-workspace .cw-pill-header { background: var(--moment-glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] .chat-workspace .cw-pill-header { background: var(--moment-glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

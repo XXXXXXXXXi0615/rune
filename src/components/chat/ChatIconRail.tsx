@@ -3,22 +3,13 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AppIcon } from '@/components/icons/AppIcon';
 import { RuneBrandLogo } from '@/components/branding/RuneBrandLogo';
 import { useChatShell } from '@/components/chat/ChatShell';
-import { isChatConversationRoute, isChatMomentRoute } from '@/utils/chatRoutes';
+import { MomentsIcon } from '@/components/chat/ChatMomentsOrb';
+import { useMomentsOpenLink, useMomentsRoute } from '@/features/moments/module/momentsRoute';
+import { isChatConversationRoute } from '@/utils/chatRoutes';
 import { useRuneUtilityStore } from '@/store/useRuneUtilityStore';
 import './ChatIconRail.css';
 
 type RailAction = 'new' | 'moments' | 'search' | 'projects' | 'bookmarks' | 'settings' | 'launcher';
-
-function MomentsIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="7" y="7" width="13" height="13" rx="2.4" />
-      <path d="M17 7V6.2A2.2 2.2 0 0 0 14.8 4H6.2A2.2 2.2 0 0 0 4 6.2v8.6A2.2 2.2 0 0 0 6.2 17H7" />
-      <circle cx="13.2" cy="12.2" r="1.7" />
-      <path d="m16.6 16.2-2.1-2.2-2.3 2.4H8.8l3.2-3.4" />
-    </svg>
-  );
-}
 
 function FolderIcon() {
   return (
@@ -99,7 +90,8 @@ export function ChatIconRail() {
     shell.goToNewChat();
   }, [shell]);
 
-  const momentsActive = isChatMomentRoute(pathname);
+  const momentsActive = useMomentsRoute().open;
+  const momentsLink = useMomentsOpenLink();
   const newActive = (pathname === '/chat' || pathname === '/chat/') && section === null;
   const searchActive = section === 'search' || (section === null && isChatConversationRoute(pathname));
   const projectsActive = section === 'projects';
@@ -123,7 +115,7 @@ export function ChatIconRail() {
 
   const renderIcon = (id: RailAction) => {
     if (id === 'new') return <AppIcon name="plus" size={20} />;
-    if (id === 'moments') return <MomentsIcon />;
+    if (id === 'moments') return <MomentsIcon size={22} />;
     if (id === 'search') return <AppIcon name="search" size={20} />;
     if (id === 'projects') return <FolderIcon />;
     if (id === 'bookmarks') return <BookmarkIcon />;
@@ -158,14 +150,15 @@ export function ChatIconRail() {
             return (
               <NavLink
                 key={item.id}
-                to="/chat/moments"
+                to={momentsLink.to}
+                state={momentsLink.state}
                 data-rail-item
                 data-testid={item.testId}
                 className={({ isActive: routeActive }) => `chat-icon-rail__btn${routeActive || momentsActive ? ' is-active' : ''}`}
                 aria-label={item.label}
                 aria-current={momentsActive ? 'page' : undefined}
                 title={tooltip}
-                onClick={() => setSection(null)}
+                onClick={(event) => { momentsLink.onClick(event); setSection(null); }}
               >
                 {renderIcon(item.id)}
                 <span className="chat-icon-rail__tooltip">{tooltip}</span>

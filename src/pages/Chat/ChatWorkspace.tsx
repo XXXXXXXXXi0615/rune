@@ -16,8 +16,10 @@ import { resolveCharacterDisplayName } from '@/features/characters/legacyCharact
 import { resolveDirectChatCounterpartTitle } from '@/features/chat/headerIdentity';
 import type { Conversation } from '@/types';
 import './ChatWorkspace.css';
-import { ChatIconRail } from '@/components/chat/ChatIconRail';
 import './ChatEngine.css';
+
+/** Same cap as the history-list rename dialog. */
+const CONVERSATION_TITLE_MAX_LENGTH = 40;
 
 type AiState = 'idle' | 'thinking' | 'streaming' | 'error';
 
@@ -132,7 +134,6 @@ export function ChatWorkspace({ sidebar, header, children, composer, background,
   return (
     <div className={`chat-workspace${isMobile ? ' is-mobile' : ''}${collapsed ? ' is-collapsed' : ''}${drawerOpen ? ' is-drawer-open' : ''}${composer ? '' : ' cw-no-composer'}`}>
       <div className="cw-drawer-backdrop" onClick={onCloseDrawer} aria-hidden="true" />
-      <ChatIconRail />
       {sidebar}
       <main className="cw-main" aria-label="聊天工作區">
         {header}
@@ -212,6 +213,7 @@ export function ChatWorkspaceHeader({
   const { pathname } = useLocation();
   const presences = usePresenceStore((state) => state.presences);
   const profile = useAppStore((state) => state.profile);
+  const renameConversation = useAppStore((state) => state.renameConversation);
   const partner = useAppStore((state) => state.partner);
   const [statusClock, setStatusClock] = useState(() => Date.now());
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
@@ -224,7 +226,7 @@ export function ChatWorkspaceHeader({
     else setInternalTrayOpen(value);
   };
   const [quickTrayMaxHeight, setQuickTrayMaxHeight] = useState(QUICK_TRAY_MAX_HEIGHT);
-  const [infoPanel, setInfoPanel] = useState<'user' | 'partner' | 'conversation' | null>(null);
+  const [infoPanel, setInfoPanel] = useState<'partner' | null>(null);
   const [characterLibraryOpen, setCharacterLibraryOpen] = useState(false);
   const characterFrame = useCharacterFrame(infoPanel === 'partner' || characterLibraryOpen);
   const characterFrameWidth = characterFrame.right - characterFrame.left;
@@ -386,6 +388,40 @@ export function ChatWorkspaceHeader({
     ? (namedTitle && namedTitle !== '新對話' ? namedTitle : resolveDirectChatCounterpartTitle(conversation, characters, partnerName))
     : title;
 
+  /* Inline title rename. Only an existing, non-group conversation is editable: a brand-new chat has
+     no stored record to rename yet, and group titles are edited in the group settings entry. */
+  const canEditTitle = Boolean(conversation) && !isGroup;
+  const conversationId = conversation?.id;
+  const [titleEditing, setTitleEditing] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const titleSkipBlurRef = useRef(false);
+  useEffect(() => { setTitleEditing(false); }, [conversationId]);
+  useEffect(() => {
+    if (!titleEditing) return;
+    titleInputRef.current?.focus();
+    titleInputRef.current?.select();
+  }, [titleEditing]);
+  const beginTitleEdit = () => {
+    if (!canEditTitle) return;
+    setPlusMenuOpen(false);
+    setMoreMenuOpen(false);
+    titleSkipBlurRef.current = false;
+    setTitleDraft(conversationTitle);
+    setTitleEditing(true);
+  };
+  const finishTitleEdit = (commit: boolean, viaKey: boolean) => {
+    if (!titleEditing) return;
+    // Enter / Esc also move focus, so the blur that follows must not commit a second time.
+    if (viaKey) titleSkipBlurRef.current = true;
+    const next = titleDraft.trim().slice(0, CONVERSATION_TITLE_MAX_LENGTH);
+    setTitleEditing(false);
+    // Empty or unchanged reverts silently; only a real change writes through the existing rename action.
+    if (commit && conversationId && next && next !== conversationTitle) renameConversation(conversationId, next);
+    if (viaKey) requestAnimationFrame(() => titleButtonRef.current?.focus({ preventScroll: true }));
+  };
+
   /* One derivation of the participant preview, shared by the header stack and the
      quick tray — no second participant source. */
   const previewParticipants = toTrayParticipants(participants, legacyParticipants);
@@ -409,19 +445,16 @@ export function ChatWorkspaceHeader({
           </button>
         )}
         <div className={`cw-pill-title-copy${isGroup ? ' is-group-title' : ''}`}>
+          {isGroup ? (
           <button
             type="button"
-            className={`cw-conversation-title-button${isGroup ? ' is-group-title-line' : ''}`}
-            onClick={() => isGroup ? openFullGroupSettings() : setInfoPanel('conversation')}
-            aria-label={isGroup ? `查看群聊資料：${conversationTitle}，${groupCount} 位成員` : `查看對話詳情：${conversationTitle}`}
-            title={isGroup ? `${conversationTitle} (${groupCount})` : conversationTitle}
+            className="cw-conversation-title-button is-group-title-line"
+            onClick={openFullGroupSettings}
+            aria-label={`查看群聊資料：${conversationTitle}，${groupCount} 位成員`}
+            title={`${conversationTitle} (${groupCount})`}
           >
-            {isGroup ? (
-              <>
-                <span className="cw-group-title-name">{conversationTitle}</span>
-                <span className="cw-group-title-count"> ({groupCount})</span>
-              </>
-            ) : conversationTitle}
+            <span className="cw-group-title-name">{conversationTitle}</span>
+            <span className="cw-group-title-count"> ({groupCount})</span>
             {isArchived && (
               <span className="cw-archived-badge" title="此對話已封存">
                 <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -432,6 +465,55 @@ export function ChatWorkspaceHeader({
               </span>
             )}
           </button>
+          ) : titleEditing && canEditTitle ? (
+          <input
+            ref={titleInputRef}
+            className="cw-conversation-title-input"
+            type="text"
+            value={titleDraft}
+            maxLength={CONVERSATION_TITLE_MAX_LENGTH}
+            aria-label="對話標題"
+            enterKeyHint="done"
+            autoComplete="off"
+            spellCheck={false}
+            data-testid="chat-title-input"
+            onChange={(event) => setTitleDraft(event.target.value)}
+            onBlur={() => {
+              if (titleSkipBlurRef.current) { titleSkipBlurRef.current = false; return; }
+              finishTitleEdit(true, false);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === 'Enter') { event.preventDefault(); finishTitleEdit(true, true); }
+              else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finishTitleEdit(false, true); }
+            }}
+          />
+          ) : canEditTitle ? (
+          <button
+            type="button"
+            ref={titleButtonRef}
+            className="cw-conversation-title-button is-editable"
+            onClick={beginTitleEdit}
+            aria-label={`編輯對話標題：${conversationTitle}`}
+            title="點一下改名"
+            data-testid="chat-title-button"
+          >
+            {conversationTitle}
+            {isArchived && (
+              <span className="cw-archived-badge" title="此對話已封存">
+                <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 7a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V7z" />
+                  <path d="M4 10h16v7a3 3 0 01-3 3H7a3 3 0 01-3-3v-7z" />
+                </svg>
+                已封存
+              </span>
+            )}
+          </button>
+          ) : (
+          <span className="cw-conversation-title-button is-static" data-testid="chat-title-static">
+            {conversationTitle}
+          </span>
+          )}
           {!isGroup && (
           <small>{!conversation ? '寫下第一則訊息就會開始紀錄' : (modelStatus === 'unconfigured' ? (
             <button
@@ -491,6 +573,7 @@ export function ChatWorkspaceHeader({
         <div className="cw-plus-menu-wrap" ref={moreMenuRef}>
           <button type="button" className="cw-pill-button" onClick={() => { setQuickTrayOpen(false); setMoreMenuOpen((open) => !open); }} aria-label="更多對話操作" aria-haspopup="menu" aria-expanded={moreMenuOpen}><Icon name="more" /></button>
           {moreMenuOpen && <div className="cw-plus-menu" role="menu" aria-label="對話操作" data-pet-safe-region="interactive">
+            {conversation && !isGroup && <div className="cw-plus-menu-meta" role="presentation" data-testid="chat-menu-meta">{conversation.messages.length} 則訊息 · {userName} × {displayPartnerName}</div>}
             {onBackground && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onBackground(); }}><Icon name="theme"/><span>聊天背景</span></button>}
             {onTheme && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onTheme(); }}><Icon name="spark"/><span>聊天外觀編輯器</span></button>}
             {onArchive && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); onArchive(); }}><Icon name="book"/><span>{isArchived ? '取消封存' : '封存對話'}</span></button>}
@@ -505,14 +588,6 @@ export function ChatWorkspaceHeader({
         <div><p className="cw-header-info-kicker">{activeCharacter?.folderId === 'core' ? '核心陪伴' : '角色'}</p><h2>{displayPartnerName}</h2><p>{activeCharacter?.subtitle || 'Rune 角色'}</p><small>{stateLabel}{providerLabel ? ` · ${providerLabel}` : ''}</small></div>
         <div className="cw-character-quick-actions"><button type="button" onClick={() => { setInfoPanel(null); setCharacterLibraryOpen(true); }}>查看角色卡</button><button type="button" onClick={() => { setInfoPanel(null); setCharacterLibraryOpen(true); }}>編輯</button><button type="button" onClick={onModel}>模型狀態</button><button type="button" onClick={() => activeCharacter && onStartCharacterChat(activeCharacter.id)}>開始新對話</button></div>
       </aside></div>, document.body)}
-      {infoPanel && infoPanel !== 'partner' && <div className="cw-header-info-backdrop" role="presentation" onClick={() => setInfoPanel(null)}>
-        <section className="cw-header-info" role="dialog" aria-modal="true" aria-label={infoPanel === 'user' ? '目前發言身份' : '對話詳情'} onClick={(event) => event.stopPropagation()}>
-          <button type="button" className="cw-header-info-close" onClick={() => setInfoPanel(null)} aria-label="關閉">×</button>
-          <p className="cw-header-info-kicker">{infoPanel === 'user' ? '目前發言身份' : 'Conversation Details'}</p>
-          <h2>{infoPanel === 'user' ? userName : title}</h2>
-          <p>{infoPanel === 'user' ? (profile.bio || profile.signature || '使用你的個人身份發言。') : `${conversation?.messages.length || 0} 則訊息 · ${userName} × ${displayPartnerName}`}</p>
-        </section>
-      </div>}
       <CharacterLibrary open={characterLibraryOpen} onClose={() => setCharacterLibraryOpen(false)} onStartChat={(id) => { setCharacterLibraryOpen(false); onStartCharacterChat(id); }}/>
     </header>
     {/* The tray is anchored as a zero-height sibling of the header instead of a child:

@@ -5,15 +5,10 @@
 .chat-history-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
 }
 
-.chat-workspace:not(.is-mobile) .chat-history-top {
-  justify-content: flex-end;
-}
-
-.chat-history-moments,
 .chat-history-collapse,
 .chat-history-new {
   min-width: 44px;
@@ -28,21 +23,12 @@
   font: inherit;
 }
 
-.chat-history-moments {
-  border-radius: 14px;
-  color: var(--text-2);
-  text-decoration: none;
-}
-
-.chat-history-moments.is-active,
-.chat-history-moments:hover,
 .chat-history-collapse:hover,
 .chat-history-new:hover {
   background: color-mix(in srgb, var(--text) 8%, var(--surface));
   color: var(--text);
 }
 
-.chat-history-moments:focus-visible,
 .chat-history-collapse:focus-visible,
 .chat-history-new:focus-visible {
   outline: 2px solid var(--accent);
@@ -143,7 +129,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-history-moments,
   .chat-history-new,
   .cw-sidebar {
     transition: none;
@@ -629,4 +614,153 @@
   padding: 4px 10px 6px 28px;
   color: var(--text-3);
   font-size: 12px;
+}
+
+/* Phase 6f: wide sidebar shares the moments liquid glass (tokens from chat-moments.css :root).
+   One blur on the panel; rows and buttons inside are tint-only. Alpha is theme-independent. */
+.chat-workspace:not(.is-mobile) > .cw-sidebar,
+html[data-wallpaper-image='true'] .chat-workspace:not(.is-mobile) > .cw-sidebar {
+  border-right: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18)) !important;
+  background: rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2)) !important;
+  box-shadow: var(--moment-glass-shadow) !important;
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%) !important;
+  color: var(--moment-glass-text);
+}
+.chat-workspace:not(.is-mobile) > .cw-sidebar .conv-card.compact.active,
+[data-theme] .chat-workspace:not(.is-mobile) > .cw-sidebar .conv-card.compact.active {
+  background: var(--moment-glass-inner);
+  box-shadow: inset 0 0 0 1px var(--moment-glass-border);
+}
+.chat-workspace:not(.is-mobile) > .cw-sidebar .chat-history-new:hover,
+.chat-workspace:not(.is-mobile) > .cw-sidebar .chat-project-new-chat,
+[data-theme] .chat-workspace:not(.is-mobile) > .cw-sidebar .chat-project-new-chat,
+.chat-workspace:not(.is-mobile) > .cw-sidebar .chat-project-new-chat:hover,
+.chat-workspace:not(.is-mobile) > .cw-sidebar input {
+  background: var(--moment-glass-inner);
+  border-color: var(--moment-glass-border);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .chat-workspace:not(.is-mobile) > .cw-sidebar { background: var(--moment-glass-solid) !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .chat-workspace:not(.is-mobile) > .cw-sidebar,
+  html[data-wallpaper-image='true'] .chat-workspace:not(.is-mobile) > .cw-sidebar {
+    background: var(--moment-glass-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Phase 6g: group badge drops the accent blue; faint gold chip like the rail's active state. */
+.chat-group-badge,
+[data-theme] .chat-group-badge {
+  background: color-mix(in srgb, var(--clock-gold, #c9a46a) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clock-gold, #c9a46a) 32%, transparent);
+  color: var(--moment-glass-text, var(--text));
+}
+
+/* ── Desktop tier (Phase 2) ─────────────────────────────────────────────
+   The global DesktopNavRail replaced the chat-only icon rail. Chat-specific entries
+   (moments, new chat, collapse) now live in this sidebar's header. Everything below is
+   scoped to the non-mobile workspace, so the phone column and the 768–1023 drawer
+   are untouched. Shared --moment-glass-* tokens (alpha .2 in both themes), gold accents. */
+.chat-history-moments {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--moment-glass-muted, var(--text-2));
+  font: 600 13px/1 var(--font-body, inherit);
+  text-decoration: none;
+  transition: background-color .16s ease, color .16s ease;
+}
+
+.chat-history-moments svg {
+  flex: none;
+}
+
+.chat-history-moments:hover {
+  background: rgb(201 168 106 / .12);
+  color: var(--clock-gold, #C9A86A);
+}
+
+.chat-history-moments.is-active {
+  background: rgb(201 168 106 / .16);
+  color: var(--clock-gold, #C9A86A);
+}
+
+.chat-history-moments:focus-visible {
+  outline: 2px solid var(--clock-gold, #C9A86A);
+  outline-offset: 2px;
+}
+
+.chat-workspace:not(.is-mobile) .cw-sidebar.chat-history-sidebar,
+.chat-moments-shell:not(.is-mobile) .cw-sidebar.chat-history-sidebar {
+  border-right: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  background: rgb(var(--moment-glass-rgb, 15 18 25) / var(--moment-glass-alpha, .2));
+  box-shadow: inset -1px 0 0 var(--moment-glass-inner, rgb(255 255 255 / .05));
+  backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--moment-glass-blur, 24px)) saturate(180%);
+  color: var(--moment-glass-text, var(--text));
+}
+
+.chat-workspace:not(.is-mobile) .chat-history-new:hover,
+.chat-workspace:not(.is-mobile) .chat-history-collapse:hover,
+.chat-moments-shell:not(.is-mobile) .chat-history-new:hover,
+.chat-moments-shell:not(.is-mobile) .chat-history-collapse:hover {
+  background: rgb(201 168 106 / .12);
+  color: var(--clock-gold, #C9A86A);
+}
+
+.chat-workspace:not(.is-mobile) .chat-history-new:focus-visible,
+.chat-workspace:not(.is-mobile) .chat-history-collapse:focus-visible,
+.chat-moments-shell:not(.is-mobile) .chat-history-new:focus-visible,
+.chat-moments-shell:not(.is-mobile) .chat-history-collapse:focus-visible {
+  outline-color: var(--clock-gold, #C9A86A);
+}
+
+/* Collapsing the sidebar leaves only the global rail on the left (formerly ChatIconRail.css). */
+.chat-workspace:not(.is-mobile).is-collapsed .cw-sidebar,
+.chat-moments-shell:not(.is-mobile).is-collapsed .cw-sidebar {
+  flex-basis: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Moments header: expand control while the sidebar is collapsed (desktop only; DOM-gated). */
+.chat-moments-expand {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2, inherit);
+  cursor: pointer;
+}
+.chat-moments-expand svg { width: 20px; height: 20px; }
+.chat-moments-expand:hover { background: rgb(201 168 106 / .12); color: var(--clock-gold, #C9A86A); }
+.chat-moments-expand:focus-visible { outline: 2px solid var(--clock-gold, #C9A86A); outline-offset: 2px; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .chat-workspace:not(.is-mobile) .cw-sidebar.chat-history-sidebar,
+  .chat-moments-shell:not(.is-mobile) .cw-sidebar.chat-history-sidebar {
+    background: var(--moment-glass-solid, rgb(18 20 26 / .94));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }

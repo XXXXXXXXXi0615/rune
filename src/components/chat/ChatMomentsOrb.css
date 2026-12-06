@@ -1,0 +1,143 @@
+/* Floating moments orb. Shares the --moment-glass-* tokens from chat-moments.css,
+   so alpha is 0.2 in both themes and only the tint / border colours change.
+   The anchor is the positioned box: before the component has measured the pane it sits above
+   the composer's top edge (right: -4px keeps it clear of the .chat-perch mascot); once measured
+   (.is-placed) it is moved by transform, dragged by the user, and snapped to a pane edge. */
+.chat-moments-orb-anchor {
+  position: absolute;
+  right: -4px;
+  bottom: calc(100% + 12px);
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+}
+
+.chat-moments-orb-anchor.is-placed {
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  will-change: transform;
+}
+
+/* Short spring on release; slight overshoot, then settle. Instant under reduced motion. */
+.chat-moments-orb-anchor.is-snapping {
+  transition: transform .34s cubic-bezier(.22, 1.25, .36, 1);
+}
+
+.chat-moments-orb-anchor.is-dragging {
+  z-index: 2;
+}
+
+.chat-moments-orb {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--moment-glass-border, rgb(255 255 255 / .18));
+  border-radius: 50%;
+  /* Theme-matched matte behind the transparent hair fringe (not a glass fill). */
+  background: var(--bg, rgb(15 18 25));
+  box-shadow: var(--moment-glass-shadow, inset 0 1px 1px rgb(255 255 255 / .15), 0 8px 32px rgb(0 0 0 / .5));
+  color: var(--clock-gold);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform .16s ease, background-color .16s ease;
+}
+
+.chat-moments-orb__avatar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  transition: filter .16s ease;
+}
+
+.chat-moments-orb:hover .chat-moments-orb__avatar {
+  filter: brightness(1.06);
+}
+
+.chat-moments-orb:active {
+  transform: scale(.94);
+}
+
+.chat-moments-orb-anchor.is-dragging .chat-moments-orb {
+  transform: scale(1.06);
+  cursor: grabbing;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .22), 0 14px 36px rgb(0 0 0 / .55);
+}
+
+.chat-moments-orb:focus-visible {
+  outline: 2px solid var(--clock-gold);
+  outline-offset: 3px;
+}
+
+/* Dark only: brighter ring + gold hairline so the orb reads over near-black. */
+[data-theme="light"] .chat-moments-orb {
+  background: var(--bg, rgb(255 252 246));
+}
+
+[data-theme="dark"] .chat-moments-orb {
+  border-color: rgb(255 255 255 / .36);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / .32),
+    inset 0 -1px 1px rgb(0 0 0 / .22),
+    0 0 0 .5px rgb(201 168 106 / .28),
+    0 8px 32px rgb(0 0 0 / .5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-moments-orb,
+  .chat-moments-orb-anchor.is-snapping,
+  .chat-moments-orb:hover .chat-moments-orb__avatar {
+    transition: none;
+    filter: none;
+  }
+
+  .chat-moments-orb:active {
+    transform: none;
+  }
+}
+
+/* Near-opaque tint when blur cannot be trusted. */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .chat-moments-orb {
+    background: var(--moment-glass-solid, rgb(18 20 26 / .94));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .chat-moments-orb {
+    background: var(--moment-glass-solid, rgb(18 20 26 / .94));
+  }
+}
+
+@media (forced-colors: active) {
+  .chat-moments-orb {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+}
+
+/* Desktop, before measurement only: the composer is a centered 860px column, so the
+   phone-tuned right: -4px would sit on the mascot. Park the fallback at the column's right. */
+html[data-layout='desktop'] .chat-moments-orb-anchor:not(.is-placed) {
+  right: calc((860px - (100vw - var(--desktop-rail-width, 72px))) / 2 + 16px);
+}

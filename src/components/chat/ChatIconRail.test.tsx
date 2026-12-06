@@ -121,11 +121,13 @@ afterEach(() => {
   shellWidth = 1280;
 });
 
-describe('Chat icon rail', () => {
-  it('renders on a widened #app and stays hidden in the 430px frame', async () => {
+/* The chat-only ChatIconRail is no longer rendered: at >= 1024px the global DesktopNavRail owns the
+   left strip, and chat-specific entries (moments, new chat, collapse) live in the history sidebar. */
+describe('Chat desktop entries (no chat-only rail)', () => {
+  it('renders no chat rail on a widened #app or in the 430px frame, new chat stays in the sidebar', async () => {
     const wide = renderShell('/chat', false, 1280);
     await flushFrames();
-    expect(wide.querySelector('[data-testid="chat-icon-rail"]')).not.toBeNull();
+    expect(wide.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
     expect(wide.querySelector('[data-testid="chat-history-new"]')?.textContent).toContain('新對話');
     act(() => root?.unmount());
     wide.remove();
@@ -134,45 +136,33 @@ describe('Chat icon rail', () => {
     const narrow = renderShell('/chat', false, 430);
     await flushFrames();
     expect(narrow.querySelector('[data-testid="chat-icon-rail"]')).toBeNull();
+    expect(narrow.querySelector('[data-testid="chat-history-moments-entry"]')).toBeNull();
     expect(narrow.querySelector('[data-testid="chat-history-new"]')?.textContent).toContain('新對話');
   });
 
   it('marks 朋友圈 active on /chat/moments and keeps the sidebar visible', async () => {
     const el = renderShell('/chat/moments', false, 1280);
     await flushFrames();
-    expect(el.querySelector('[data-testid="chat-icon-rail-moments"]')?.getAttribute('aria-current')).toBe('page');
+    expect(el.querySelector('[data-testid="chat-history-moments-entry"]')?.getAttribute('aria-current')).toBe('page');
     expect(el.querySelector('[data-testid="chat-history-sidebar"]')).not.toBeNull();
     expect(el.querySelector('.chat-workspace')?.classList.contains('is-mobile')).toBe(false);
   });
 
-  it('sends 設定 to /settings and opens the Rune launcher from the avatar', async () => {
+  it('is not marked active on the chat home and links to /chat/moments', async () => {
     const el = renderShell('/chat', false, 1280);
     await flushFrames();
-    const settings = el.querySelector('[data-testid="chat-icon-rail-settings"]') as HTMLAnchorElement;
-    expect(settings.getAttribute('href')).toBe('/settings');
-    act(() => { (el.querySelector('[data-testid="chat-icon-rail-launcher"]') as HTMLButtonElement).click(); });
-    expect(useRuneUtilityStore.getState().open).toBe(true);
+    const entry = el.querySelector('[data-testid="chat-history-moments-entry"]') as HTMLAnchorElement;
+    expect(entry.getAttribute('aria-current')).toBeNull();
+    expect(entry.classList.contains('is-active')).toBe(false);
+    expect(entry.getAttribute('href')).toBe('/chat/moments');
   });
 
-  it('expands a collapsed sidebar and focuses search from the rail', async () => {
+  it('collapses the sidebar from its header toggle', async () => {
     const el = renderShell('/chat', false, 1280);
     await flushFrames();
     act(() => { (el.querySelector('.chat-history-collapse') as HTMLButtonElement).click(); });
     expect(el.querySelector('.chat-workspace')?.classList.contains('is-collapsed')).toBe(true);
-    act(() => { (el.querySelector('[data-testid="chat-icon-rail-search"]') as HTMLButtonElement).click(); });
+    act(() => { (el.querySelector('.chat-history-collapse') as HTMLButtonElement).click(); });
     expect(el.querySelector('.chat-workspace')?.classList.contains('is-collapsed')).toBe(false);
-    expect(el.querySelector('[data-testid="chat-history-search"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="chat-icon-rail-search"]')?.classList.contains('is-active')).toBe(true);
-  });
-
-  it('moves focus with the arrow keys', async () => {
-    const el = renderShell('/chat', false, 1280);
-    await flushFrames();
-    const first = el.querySelector('[data-testid="chat-icon-rail-new"]') as HTMLButtonElement;
-    first.focus();
-    act(() => {
-      first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    });
-    expect((document.activeElement as HTMLElement)?.getAttribute('data-testid')).toBe('chat-icon-rail-moments');
   });
 });
