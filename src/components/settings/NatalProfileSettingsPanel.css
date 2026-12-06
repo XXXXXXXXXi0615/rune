@@ -1,0 +1,45 @@
+.natal-settings { max-width: 760px; margin: 0 auto; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.natal-profile-summary, .natal-form, .natal-import-placeholder {
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-2) 78%, var(--surface));
+  padding: 18px;
+}
+.natal-profile-summary { display: grid; gap: 8px; }
+.natal-profile-summary > div { display: flex; justify-content: space-between; gap: 16px; }
+.natal-profile-summary span, .natal-profile-summary small { color: var(--text-3); font-size: 11px; }
+.natal-profile-summary strong { color: var(--text); font-size: 12px; text-align: right; }
+.natal-form { display: grid; gap: 16px; }
+.natal-mode-picker { margin: 0; padding: 0; border: 0; }
+.natal-mode-picker legend { margin-bottom: 8px; color: var(--text-2); font-size: 11px; }
+.natal-mode-picker > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.natal-mode-picker button { min-height: 42px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--text-2); font: inherit; }
+.natal-mode-picker button.is-active { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--text); }
+.natal-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.natal-form-grid label { display: grid; gap: 6px; color: var(--text-2); font-size: 11px; }
+.natal-form-grid input, .natal-form-grid select, .natal-notifications input[type='time'] { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 13px; padding: 0 12px; background: var(--surface); color: var(--text); font: inherit; }
+.natal-form-grid input:disabled { opacity: .5; }
+.natal-form-grid p { grid-column: 1 / -1; margin: 0; color: var(--text-3); font-size: 11px; line-height: 1.55; }
+.natal-inline-check { display: flex !important; grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; }
+.natal-inline-check input { width: 20px; min-height: 20px; accent-color: var(--accent); }
+.natal-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.natal-form-message { margin: 0; color: var(--text-2); font-size: 11px; }
+.natal-convention-note { margin: 0; color: var(--text-3); font-size: 10.5px; line-height: 1.55; }
+.natal-import-placeholder { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.natal-import-placeholder > div { display: grid; gap: 4px; }
+.natal-import-placeholder strong { color: var(--text); font-size: 13px; }
+.natal-import-placeholder small { color: var(--text-3); font-size: 10.5px; line-height: 1.5; }
+.natal-import-placeholder button { min-height: 40px; padding: 0 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-3); }
+.natal-notifications { gap: 0; }
+.natal-notifications .settings-standard-row { border-bottom: 1px solid color-mix(in srgb, var(--border) 46%, transparent); }
+.natal-notifications .settings-info-block { margin-bottom: 8px; }
+.natal-notifications input[type='time'] { width: 132px; }
+.natal-delete-zone .app-button { margin-top: 12px; }
+
+@media (max-width: 600px) {
+  .natal-form-grid { grid-template-columns: 1fr; }
+  .natal-form-grid--pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .natal-mode-picker > div { grid-template-columns: 1fr; }
+  .natal-import-placeholder { align-items: flex-start; flex-direction: column; }
+  .natal-form-actions .app-button { flex: 1; }
+}

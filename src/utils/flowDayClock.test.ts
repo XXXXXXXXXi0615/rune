@@ -40,6 +40,18 @@ describe('Flow Day Clock canonical Ganzhi model', () => {
     expect(ziAfterMidnight.hourPillar.branch).toBe('子');
   });
 
+  it('supports the explicit late-zi convention without changing the default', () => {
+    const instant = shanghaiDate(2026, 8, 15, 23, 0);
+    expect(calculateFlowDayClock(instant, SHANGHAI).dayPillar.label).toBe('辛酉');
+    expect(calculateFlowDayClock(instant, { ...SHANGHAI, dayBoundary: 'late-zi' }).dayPillar.label).toBe('壬戌');
+  });
+
+  it('exposes the next solar term after the requested instant', () => {
+    const model = calculateFlowDayClock(shanghaiDate(2026, 8, 15, 15), SHANGHAI);
+    expect(model.nextSolarTerm?.name).toBe('處暑');
+    expect(model.nextSolarTerm?.instant.getTime()).toBeGreaterThan(shanghaiDate(2026, 8, 15, 15).getTime());
+  });
+
   it('changes the month pillar at the solar-term instant', () => {
     const boundary = solarTermInstant(2026, 14);
     const before = calculateFlowDayClock(new Date(boundary.getTime() - 1), SHANGHAI);

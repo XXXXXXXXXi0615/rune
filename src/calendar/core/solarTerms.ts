@@ -25,6 +25,13 @@ export interface SolarTermProvider {
   get(year: number, term: SolarTermName | number): SolarTermOccurrence;
 }
 
+export interface NextSolarTerm {
+  name: SolarTermName;
+  instant: Date;
+  accuracy: CalendarAccuracy;
+  provider: string;
+}
+
 const MONTH_BY_INDEX = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11] as const;
 const LONGITUDE_BY_INDEX = [285, 300, 315, 330, 345, 0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270] as const;
 
@@ -59,4 +66,17 @@ export const canonicalSolarTermProvider = astronomySolarTermProvider;
 
 export function solarTermInstant(year: number, term: SolarTermName | number): Date {
   return canonicalSolarTermProvider.get(year, term).instant;
+}
+
+export function nextSolarTerm(now: Date, civilYear: number): NextSolarTerm | null {
+  for (const year of [civilYear, civilYear + 1]) {
+    if (year < canonicalSolarTermProvider.verifiedRange[0] || year > canonicalSolarTermProvider.verifiedRange[1]) continue;
+    for (let index = 0; index < SOLAR_TERM_NAMES.length; index += 1) {
+      const occurrence = canonicalSolarTermProvider.get(year, index);
+      if (occurrence.instant.getTime() > now.getTime()) {
+        return { name: occurrence.name, instant: occurrence.instant, accuracy: occurrence.accuracy, provider: occurrence.provider };
+      }
+    }
+  }
+  return null;
 }

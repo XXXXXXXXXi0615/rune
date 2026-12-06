@@ -6,10 +6,10 @@ import {
   type FiveElement,
 } from './ganzhi';
 import { calendarDateKey, calendarDateTimeParts, deviceCalendarTimezone } from './calendarTimezone';
-import { SOLAR_TERM_NAMES, solarTermGuardInstant, solarTermInstant } from './solarTerms';
+import { nextSolarTerm, SOLAR_TERM_NAMES, solarTermGuardInstant, solarTermInstant, type NextSolarTerm } from './solarTerms';
 
-export type FlowDayBoundary = 'midnight';
-export interface FlowDayClockOptions { calendarTimeZone?: string }
+export type FlowDayBoundary = 'midnight' | 'late-zi';
+export interface FlowDayClockOptions { calendarTimeZone?: string; dayBoundary?: FlowDayBoundary }
 
 export interface FlowDayPillar {
   stem: string;
@@ -25,6 +25,7 @@ export interface FlowDayClockState {
   dayPillar: FlowDayPillar;
   hourPillar: FlowDayPillar;
   solarTerm: string;
+  nextSolarTerm: NextSolarTerm | null;
   timezone: string;
   dayBoundary: FlowDayBoundary;
   boundaryKeys: { year: string; month: string; day: string; hour: string };
@@ -61,19 +62,33 @@ function monthOrderFromLatestTerm(term: { year: number; index: number }): { orde
   return { order: (latest.index - 2) / 2, key: `${latest.year}-${String(latest.index).padStart(2, '0')}` };
 }
 
+function shiftDateKey(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}-${String(shifted.getUTCDate()).padStart(2, '0')}`;
+}
+
+function effectiveDayKey(now: Date, timezone: string, boundary: FlowDayBoundary): string {
+  const civil = calendarDateTimeParts(now, timezone);
+  const key = calendarDateKey(now, timezone);
+  return boundary === 'late-zi' && civil.hour === 23 ? shiftDateKey(key, 1) : key;
+}
+
 export function getFlowDayBoundaryKeys(now: Date, options: FlowDayClockOptions = {}) {
   const timezone = options.calendarTimeZone ?? deviceCalendarTimezone();
+  const dayBoundary = options.dayBoundary ?? 'midnight';
   const civil = calendarDateTimeParts(now, timezone);
   const term = latestSolarTerm(now, civil.year);
   const year = yearForGanzhi(now, civil.year);
   const month = monthOrderFromLatestTerm(term);
-  const dateKey = calendarDateKey(now, timezone);
+  const dateKey = effectiveDayKey(now, timezone, dayBoundary);
   const hourBranch = Math.floor(((civil.hour + 1) % 24) / 2);
   return { year: String(year), month: month.key, day: dateKey, hour: `${dateKey}-${hourBranch}` };
 }
 
 export function calculateFlowDayClock(now: Date, options: FlowDayClockOptions = {}): FlowDayClockState {
   const timezone = options.calendarTimeZone ?? deviceCalendarTimezone();
+  const dayBoundary = options.dayBoundary ?? 'midnight';
   const civil = calendarDateTimeParts(now, timezone);
   const term = latestSolarTerm(now, civil.year);
   const ganzhiYear = yearForGanzhi(now, civil.year);
@@ -82,7 +97,7 @@ export function calculateFlowDayClock(now: Date, options: FlowDayClockOptions = 
   const month = monthOrderFromLatestTerm(term);
   const monthBranchIndex = (2 + month.order) % 12;
   const firstMonthStem = ((yearStemIndex % 5) * 2 + 2) % 10;
-  const dateKey = calendarDateKey(now, timezone); // canonical configured rule: midnight in calendar timezone
+  const dateKey = effectiveDayKey(now, timezone, dayBoundary);
   const dayLabel = dayGanzhi(dateKey);
   const dayStemIndex = HEAVENLY_STEMS.indexOf(dayLabel[0] as (typeof HEAVENLY_STEMS)[number]);
   const dayBranchIndex = EARTHLY_BRANCHES.indexOf(dayLabel[1] as (typeof EARTHLY_BRANCHES)[number]);
@@ -95,8 +110,9 @@ export function calculateFlowDayClock(now: Date, options: FlowDayClockOptions = 
     dayPillar: pillar(dayStemIndex, dayBranchIndex),
     hourPillar: pillar(hourStemIndex, hourBranchIndex),
     solarTerm: term.name,
+    nextSolarTerm: nextSolarTerm(now, civil.year),
     timezone,
-    dayBoundary: 'midnight',
+    dayBoundary,
     boundaryKeys: getFlowDayBoundaryKeys(now, options),
     accuracy: 'verified',
   };

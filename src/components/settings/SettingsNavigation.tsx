@@ -39,7 +39,7 @@ export function getSettingsParentRoute(pathname: string): string {
 
 export function SettingsBreadcrumb({ pathname, label }: { pathname: string; label?: string }) {
   if (pathname === '/settings') return null;
-  const labels: Record<string, string> = { appearance: '外觀', chat: '聊天與陪伴', lunaris: '智能體', 'desktop-pet': '桌寵', advanced: '進階', data: '資料與儲存空間', about: '關於 Rune', modules: '應用管理' };
+  const labels: Record<string, string> = { profile: '個人檔案', appearance: '外觀', chat: '聊天與陪伴', lunaris: '智能體', 'desktop-pet': '桌寵', advanced: '進階', data: '資料與儲存空間', about: '關於 Rune', modules: '應用管理' };
   const parent = pathname.split('/').filter(Boolean)[1];
   return <nav className="settings-breadcrumb" aria-label="設定路徑"><span>{label || labels[parent] || '設定'}</span></nav>;
 }

@@ -77,8 +77,9 @@ test.describe('Home Clock Transparent Hero Phase 1', () => {
         expect(m.background.borderTopWidth).toBe('0px');
         expect(m.background.boxShadow).toBe('none');
         expect(m.background.borderRadius).toBe('0px');
-        // Hero is lighter than the old card (before: 156 / 159 / 186).
-        const ceiling = width === 1440 ? 176 : width === 430 ? 150 : 146;
+        // Celestial Clock V1 adds one lunar line and one inline transit entry,
+        // while remaining a compact transparent hero rather than a dashboard.
+        const ceiling = width === 1440 ? 210 : 190;
         expect(m.rect.h).toBeLessThanOrEqual(ceiling);
         heights[width] = m.rect.h;
         // Hero time is dominant: bigger than before (46.8 / 50 / 52) and ≥ 3.5× the date.

@@ -1,0 +1,131 @@
+.fdc-lunar-line {
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--fdc-gold-ink) 90%, transparent);
+  font-family: 'Noto Serif TC', 'Songti SC', serif;
+  font-size: clamp(10.5px, 1.45vw, 12px);
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+
+.fdc-clock-open-hit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fdc-clock-open-hit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fdc-gold) 72%, white);
+  outline-offset: 3px;
+}
+
+.fdc-transit-pill {
+  position: relative;
+  z-index: 3;
+  min-height: 26px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--fdc-gold) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 24%, transparent);
+  color: var(--fdc-gold-ink);
+  font: inherit;
+  font-size: 10.5px;
+  letter-spacing: .08em;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.fdc-context-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.fdc-context-row .fdc-context-line { margin-top: 0; }
+
+.fdc-transit-pill:focus-visible { outline: 2px solid var(--fdc-gold); outline-offset: 2px; }
+
+.celestial-sheet {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 2px 2px max(8px, env(safe-area-inset-bottom));
+  color: var(--text);
+}
+
+.celestial-sheet__close {
+  position: absolute;
+  top: -45px;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 22px;
+}
+
+.celestial-sheet__section {
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-2) 84%, var(--surface));
+}
+
+.celestial-sheet__eyebrow {
+  margin-bottom: 5px;
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.celestial-sheet h3 { margin: 0; color: var(--text); font-size: 17px; }
+.celestial-sheet p { margin: 8px 0 0; color: var(--text-2); font-size: 12px; line-height: 1.65; }
+.celestial-sheet__lunar { color: color-mix(in srgb, var(--amber) 74%, var(--text)) !important; }
+
+.celestial-sheet__pillars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.celestial-sheet__pillars span {
+  padding: 9px 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--text);
+  font-family: 'Noto Serif TC', 'Songti SC', serif;
+  text-align: center;
+}
+
+.celestial-sheet__facts { display: grid; gap: 8px; margin: 14px 0 0; }
+.celestial-sheet__facts div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
+.celestial-sheet__facts dt { color: var(--text-3); font-size: 11px; }
+.celestial-sheet__facts dd { margin: 0; color: var(--text-2); font-size: 11px; overflow-wrap: anywhere; }
+.celestial-sheet blockquote { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--accent); color: var(--text-2); font-size: 12px; line-height: 1.6; }
+.celestial-sheet__scope { color: var(--text-3) !important; font-size: 10.5px !important; }
+.celestial-sheet__section .app-button { margin-top: 12px; }
+.celestial-sheet__disclaimer { padding: 2px 8px 8px; color: var(--text-3); font-size: 10.5px; line-height: 1.55; }
+
+@media (max-width: 599px) {
+  .fdc-lunar-line { font-size: 10px; }
+  .fdc-context-row { gap: 5px; }
+  .fdc-transit-pill { padding-inline: 7px; font-size: 9.5px; }
+  .celestial-sheet__section { padding: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fdc-transit-pill { transition: none; }
+}

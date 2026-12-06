@@ -25,6 +25,9 @@ export const SETTINGS_COMPATIBILITY_ROWS: SettingsRow[] = [
 ];
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
+  { key: 'profile', label: '個人檔案', description: '身份、本命與私人設定', icon: 'profile', rows: [
+    { key: 'natal-profile', title: '本命命盤', subtitle: '出生資料、手動八字與日主簡易模式', icon: 'moon', route: '/settings/profile/natal' },
+  ] },
   { key: 'appearance', label: '外觀與顯示', description: '背景、字體與首頁顯示', icon: 'palette', rows: [
     { key: 'theme-background', title: '背景', subtitle: '更換背景圖片', icon: 'palette', route: '/settings/appearance/wallpaper' },
     { key: 'typography', title: '字體與排版', subtitle: '字型、字級與閱讀比例', icon: 'font', route: '/settings/appearance/fonts' },

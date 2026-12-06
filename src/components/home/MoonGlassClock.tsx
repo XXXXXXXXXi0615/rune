@@ -1,8 +1,12 @@
-import { useMemo } from 'react';
-import { calculateFlowDayClock, calendarDateTimeParts, getFlowDayBoundaryKeys, type FlowDayPillar } from '@/calendar/core';
+import { useMemo, useState } from 'react';
+import { calculateFlowDayClock, calendarDateKey, calendarDateTimeParts, getFlowDayBoundaryKeys, solarToLunarDate, type FlowDayPillar } from '@/calendar/core';
+import { CelestialClockSheet } from '@/components/celestial/CelestialClockSheet';
+import { buildDailyCelestialBulletin } from '@/features/celestial/dailyTransit';
+import { useNatalProfileStore } from '@/features/celestial/useNatalProfileStore';
 import { useNow } from '@/hooks/useNow';
 import { useAppStore } from '@/store/useAppStore';
 import { useHomeClockStore } from '@/store/useHomeClockStore';
+import '@/components/celestial/CelestialClock.css';
 
 type PillarPriority = 'year' | 'month' | 'day' | 'hour';
 
@@ -50,7 +54,10 @@ function formatCozyDate(date: Date): string {
 export function MoonGlassClock({ compact = false }: { compact?: boolean }) {
   const now = useNow('second');
   const language = useAppStore((state) => state.language);
+  const profileId = useAppStore((state) => state.auth.localIdentity?.profileId ?? 'local-profile');
   const settings = useHomeClockStore((state) => state.settings);
+  const natalProfile = useNatalProfileStore((state) => state.profiles[profileId] ?? null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const keys = getFlowDayBoundaryKeys(now);
   const model = useMemo(
     () => calculateFlowDayClock(now),
@@ -63,6 +70,13 @@ export function MoonGlassClock({ compact = false }: { compact?: boolean }) {
 
   // Flow Day has one presentation contract in every locale: 00–23, no day period.
   const time = calendarDateTimeParts(now, model.timezone);
+  const lunar = useMemo(() => solarToLunarDate(calendarDateKey(now, model.timezone)), [keys.day, model.timezone]);
+  const bulletin = useMemo(
+    () => buildDailyCelestialBulletin(now, model.timezone, natalProfile),
+    // Daily public values change at calendar boundaries; the clock's second tick does not require rebuilding prose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [keys.year, keys.month, keys.day, keys.hour, model.timezone, natalProfile],
+  );
   const hourStr = String(time.hour).padStart(2, '0');
   const minuteStr = String(time.minute).padStart(2, '0');
   const secondStr = settings.showSeconds ? String(time.second).padStart(2, '0') : '';
@@ -84,6 +98,7 @@ export function MoonGlassClock({ compact = false }: { compact?: boolean }) {
               {secondStr !== '' && <span className="fdc-time-secs">{secondStr}</span>}
             </time>
             <div className="fdc-date-line">{date}</div>
+            <div className="fdc-lunar-line" data-testid="flow-day-lunar-date">農曆{lunar.label} · {lunar.yearGanzhi}年</div>
           </div>
           <div className="fdc-pillars-wrapper" data-pet-safe-region aria-label="四柱流日時鐘">
             <Pillar title="年柱" value={model.yearPillar} priority="year" />
@@ -91,9 +106,16 @@ export function MoonGlassClock({ compact = false }: { compact?: boolean }) {
             <Pillar title="日柱" value={model.dayPillar} priority="day" />
             <Pillar title="時柱" value={model.hourPillar} priority="hour" />
           </div>
-          {context && <div className="fdc-context-line">{context}</div>}
+          <div className="fdc-context-row">
+            {context && <div className="fdc-context-line">{context}</div>}
+            <button type="button" className="fdc-transit-pill" onClick={() => setSheetOpen(true)} data-testid="daily-transit-entry">
+              {bulletin.transit ? `今日 · ${bulletin.transit.tenGod}` : '今日天象'}
+            </button>
+          </div>
         </div>
+        <button type="button" className="fdc-clock-open-hit" onClick={() => setSheetOpen(true)} aria-label="開啟詳細曆法" />
       </section>
+      <CelestialClockSheet open={sheetOpen} onClose={() => setSheetOpen(false)} model={model} lunar={lunar} bulletin={bulletin} profile={natalProfile} profileId={profileId} />
     </div>
   );
   if (!compact) return fullClock;

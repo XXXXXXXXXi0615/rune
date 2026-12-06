@@ -17,6 +17,14 @@
 - License: MIT
 - Usage: Canonical UTC solar-longitude solver for calendar solar-term boundaries.
 
+## lunar-typescript
+
+- Project: lunar-typescript
+- Repository: https://github.com/6tail/lunar-typescript
+- Version: 1.8.7
+- License: MIT
+- Usage: Canonical Gregorian / Chinese lunar conversion, including explicit leap-month dates. It does not own Rune solar terms, timezone projection, or BaZi boundary conventions.
+
 ## animal-island-ui
 
 - Author: guokaigdg

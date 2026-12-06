@@ -28,6 +28,7 @@ import { SettingsStashWorkspace, readStashCategory } from '@/pages/RuneStashPage
 import { MemoryWorldPage } from '@/components/settings/MemoryWorldPage';
 import { SharedIdentityEditor } from '@/components/identity/SharedIdentityEditor';
 import { CompanionDisplaySettings } from '@/components/settings/CompanionDisplaySettings';
+import { NatalProfileSettingsPanel } from '@/components/settings/NatalProfileSettingsPanel';
 
 /* ── iOS-style stroke SVG icon set ── */
 const ICON = {
@@ -83,6 +84,7 @@ function SettingsDetailPanel({ route }: { route: string }) {
   const navigate = useNavigate();
 
   switch (route) {
+    case '/settings/profile/natal': return <NatalProfileSettingsPanel />;
     case '/settings/us/user': return <SharedIdentityEditor mode="user" isOpen onClose={() => navigate(getSettingsParentRoute(route))} />;
     case '/settings/us/rune': return <SharedIdentityEditor mode="rune" isOpen onClose={() => navigate(getSettingsParentRoute(route))} />;
     case '/settings/appearance/fonts': return <TypographySettingsPage />;
