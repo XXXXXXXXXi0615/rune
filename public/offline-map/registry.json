@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "regions": [
+    {
+      "id": "zurich-demo-20261123",
+      "name": "蘇黎世示範區",
+      "description": "約 30 公里非私人示範區域；僅作為已驗證離線圖資，不代表任意城市下載。",
+      "assetVersion": "protomaps-4.15.2-20261123",
+      "dataset": "Protomaps Basemap 4.15.2",
+      "osmReplicationTime": "2026-11-23T04:00:00Z",
+      "licence": "© OpenStreetMap contributors · ODbL 1.0",
+      "licenceUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "bbox": [8.3426, 47.2422, 8.7408, 47.5117],
+      "center": [8.5417, 47.3769],
+      "minZoom": 0,
+      "maxZoom": 14,
+      "demo": true,
+      "totalBytes": 18198825,
+      "archiveBytes": 17919450,
+      "archiveSha256": "174a57232495ae65bd54f46911b09629d9fbc953b8be151b887f865bbdf8e64b",
+      "stylePath": "/offline-map/zurich-demo-20261123/style.json",
+      "archivePath": "/offline-map/zurich-demo-20261123/region.pmtiles",
+      "assets": [
+        {
+          "path": "/offline-map/zurich-demo-20261123/region.json",
+          "bytes": 2585,
+          "sha256": "d325b71978cab39acac6de2bbfa1d6a77687314620e5c7dabe4ad1f39436092c"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/style.json",
+          "bytes": 8453,
+          "sha256": "dc1a1cc9e9e0c9b1c3c9e4e4775e7f4aafba65186f822d401bb9906d65694c97"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/region.pmtiles",
+          "bytes": 17919450,
+          "sha256": "174a57232495ae65bd54f46911b09629d9fbc953b8be151b887f865bbdf8e64b"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/sprite.json",
+          "bytes": 72,
+          "sha256": "5e5ffffd5d590d6fe51431f256e605d93297a6737db54573f14b4f45da1b614c"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/sprite.png",
+          "bytes": 88,
+          "sha256": "9b04528112ba1b76f577a902fa9190404bd8621e0ca22c4a2a4566367e66284c"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/sprite@2x.json",
+          "bytes": 72,
+          "sha256": "5076fdeb63383f9af049411055ec3eff926c16b7c782b7a2b1a2ab6246829b70"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/sprite@2x.png",
+          "bytes": 115,
+          "sha256": "bc839233c7ec313bc6111180d1828d0229212154115600612b3ee7b3fe7f1ce5"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/glyphs/Noto Sans Regular/0-255.pbf",
+          "bytes": 76044,
+          "sha256": "62c6d49b15fa836eb6aa45e259c7ca6762f44b011b09e47776efbe4a6db1b397"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/glyphs/Noto Sans Regular/256-511.pbf",
+          "bytes": 127726,
+          "sha256": "2eca7561f9f566bcacfda5dd04fb5880baec1328ec0f5484678289a13994de8a"
+        },
+        {
+          "path": "/offline-map/zurich-demo-20261123/glyphs/Noto Sans Regular/8192-8447.pbf",
+          "bytes": 64220,
+          "sha256": "8ea977a587352fe31b4159ffdbc9a40be79056f2472017c742ea1e4a931864b9"
+        }
+      ]
+    }
+  ]
+}

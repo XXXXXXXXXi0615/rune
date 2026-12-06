@@ -13,3 +13,7 @@
 public/vendor/clawd-pet/pets/*.svg -whitespace
 src/assets/clawd/*.svg -whitespace
 src/assets/stickers/clawd/*.svg -whitespace
+*.mov filter=lfs diff=lfs merge=lfs -text
+*.pmtiles filter=lfs diff=lfs merge=lfs -text
+public/audio/login/rune-login-ambient.mp3 filter=lfs diff=lfs merge=lfs -text
+public/branding/rune/boot/rune-boot-falling-character.png filter=lfs diff=lfs merge=lfs -text
