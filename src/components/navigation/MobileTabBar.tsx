@@ -20,8 +20,6 @@ import { tactilePointerHandlers } from './tactilePress';
 import { TabSlotPicker } from './TabSlotPicker';
 import './MobileTabBar.css';
 
-const CHAT_STAR_ASSET = `${import.meta.env.BASE_URL}assets/navigation/rune-chat-sleepy-star.png`;
-const CHAT_MOON_ASSET = `${import.meta.env.BASE_URL}assets/navigation/rune-chat-moon-orb.png`;
 const LONG_PRESS_MS = 520;
 
 /** Chrome-only backdrop refraction for the dock glass. Hidden; Safari ignores url(#id). */
@@ -54,7 +52,6 @@ export function DockIcon({ iconSrc, iconComponent }: DockItemConfig) {
 export function MobileTabBar({ icons = {} }: MobileTabBarProps = {}) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [useMoonFallback, setUseMoonFallback] = useState(false);
   const [slotsState, setSlotsState] = useState<TabSlotsState>(() => loadTabSlots());
   const [pickerSlot, setPickerSlot] = useState<TabSlotId | null>(null);
   const collapsed = useDockPreferenceStore((state) => state.manuallyCollapsed);
@@ -62,7 +59,6 @@ export function MobileTabBar({ icons = {} }: MobileTabBarProps = {}) {
   const expandDock = useDockPreferenceStore((state) => state.expandDock);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
   const revealButtonRef = useRef<HTMLButtonElement>(null);
-  const chatOrbRef = useRef<HTMLButtonElement>(null);
   const suppressClickRef = useRef(false);
   const dockScale = 'large';
 
@@ -160,37 +156,12 @@ export function MobileTabBar({ icons = {} }: MobileTabBarProps = {}) {
     );
   }
 
-  const orbPress = tactilePointerHandlers(() => chatOrbRef.current);
-  const chatActive = location.pathname === '/chat' || location.pathname.startsWith('/chat/');
-
   return (
     <nav className="mobile-tab-bar" aria-label="主要導航" data-dock-scale={dockScale} data-pet-safe-region="interactive">
       {DockGlassRefractFilter}
       <RuneGlassSurface variant="moon" scrim="local" className="mobile-tab-bar__surface" aria-hidden="true" />
       <div className="mobile-tab-bar__items">
-        {TAB_SLOT_IDS.slice(0, 2).map(renderSlot)}
-        <button
-          ref={chatOrbRef}
-          type="button"
-          className={`mobile-tab-bar__chat-orb${chatActive ? ' is-active' : ''}`}
-          onClick={() => navigate('/chat')}
-          aria-label="與 Rune 對話"
-          aria-current={chatActive ? 'page' : undefined}
-          data-tab-id="chat"
-          data-primary-navigation="true"
-          data-pet-safe-region="interactive"
-          {...orbPress}
-        >
-          <img
-            src={useMoonFallback ? CHAT_MOON_ASSET : CHAT_STAR_ASSET}
-            className={useMoonFallback ? undefined : 'mobile-tab-bar__chat-star'}
-            onError={useMoonFallback ? undefined : () => setUseMoonFallback(true)}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-          />
-        </button>
-        {TAB_SLOT_IDS.slice(2).map(renderSlot)}
+        {TAB_SLOT_IDS.map(renderSlot)}
         <button
           ref={collapseButtonRef}
           type="button"

@@ -3,10 +3,14 @@ import { APP_MODULES, getEnabledModules, getModuleById } from './appModuleRegist
 import type { AppModuleId } from './types';
 
 export const TAB_SLOTS_STORAGE_KEY = 'rune.tabSlots.v1';
-export const TAB_SLOTS_VERSION = 1 as const;
+export const TAB_SLOTS_VERSION = 2 as const;
+export const TAB_SLOTS_V1_VERSION = 1 as const;
 
-export const TAB_SLOT_IDS = ['0', '1', '2', '3'] as const;
+/** Five equal custom slots. Index 2 is the former fixed centre position. */
+export const TAB_SLOT_IDS = ['0', '1', '2', '3', '4'] as const;
 export type TabSlotId = (typeof TAB_SLOT_IDS)[number];
+export const CENTER_TAB_SLOT_ID: TabSlotId = '2';
+const TAB_SLOT_IDS_V1 = ['0', '1', '2', '3'] as const;
 
 export const TAB_SLOT_ICONS = [
   'plus', 'home', 'chat', 'sparkle', 'music', 'calendar', 'search', 'settings', 'mapPinned',
@@ -35,6 +39,12 @@ export interface TabSlotsState {
 
 export const EMPTY_TAB_SLOTS: TabSlotsState = { version: TAB_SLOTS_VERSION, slots: {} };
 
+/** Line-icon chat destination that used to live in the fixed centre orb. */
+export const DEFAULT_CHAT_TAB_ASSIGNMENT: TabSlotAssignment = {
+  icon: 'chat',
+  target: { type: 'route', moduleId: 'chat', path: '/chat' },
+};
+
 const ICON_SET = new Set<string>(TAB_SLOT_ICONS);
 
 const TARGET_LABELS: Record<string, string> = {
@@ -49,6 +59,29 @@ const TARGET_LABELS: Record<string, string> = {
 
 export function emptyTabSlots(): TabSlotsState {
   return { version: TAB_SLOTS_VERSION, slots: {} };
+}
+
+export function defaultTabSlots(): TabSlotsState {
+  return { version: TAB_SLOTS_VERSION, slots: { [CENTER_TAB_SLOT_ID]: DEFAULT_CHAT_TAB_ASSIGNMENT } };
+}
+
+export function isChatAssignment(assignment: TabSlotAssignment | undefined): boolean {
+  return !!assignment && assignment.target.type === 'route' && assignment.target.moduleId === 'chat';
+}
+
+export function slotsIncludeChat(slots: TabSlotsState['slots']): boolean {
+  return Object.values(slots).some((assignment) => isChatAssignment(assignment));
+}
+
+/** Lift a v1 4-slot document into v2: keep left/right order, insert a centre slot. */
+export function migrateTabSlotsFromV1(v1Slots: Partial<Record<(typeof TAB_SLOT_IDS_V1)[number], TabSlotAssignment>>): TabSlotsState {
+  const slots: TabSlotsState['slots'] = {};
+  if (v1Slots['0']) slots['0'] = v1Slots['0'];
+  if (v1Slots['1']) slots['1'] = v1Slots['1'];
+  if (v1Slots['2']) slots['3'] = v1Slots['2'];
+  if (v1Slots['3']) slots['4'] = v1Slots['3'];
+  if (!slotsIncludeChat(slots)) slots[CENTER_TAB_SLOT_ID] = DEFAULT_CHAT_TAB_ASSIGNMENT;
+  return { version: TAB_SLOTS_VERSION, slots };
 }
 
 export function isTabSlotId(value: unknown): value is TabSlotId {
@@ -81,26 +114,44 @@ export function sanitizeAssignment(input: unknown): TabSlotAssignment | null {
   return null;
 }
 
-export function parseTabSlots(raw: unknown): TabSlotsState {
-  if (!raw || typeof raw !== 'object') return emptyTabSlots();
-  const data = raw as { version?: unknown; slots?: unknown };
-  if (data.version !== TAB_SLOTS_VERSION || !data.slots || typeof data.slots !== 'object' || Array.isArray(data.slots)) {
-    return emptyTabSlots();
-  }
+function sanitizeSlotMap(
+  raw: Record<string, unknown>,
+  allowed: readonly string[],
+): TabSlotsState['slots'] {
   const slots: TabSlotsState['slots'] = {};
-  for (const [key, value] of Object.entries(data.slots as Record<string, unknown>)) {
-    if (!isTabSlotId(key)) continue;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!allowed.includes(key) || !isTabSlotId(key)) continue;
     const assignment = sanitizeAssignment(value);
     if (assignment) slots[key] = assignment;
   }
-  return { version: TAB_SLOTS_VERSION, slots };
+  return slots;
+}
+
+export function parseTabSlots(raw: unknown): TabSlotsState {
+  if (!raw || typeof raw !== 'object') return emptyTabSlots();
+  const data = raw as { version?: unknown; slots?: unknown };
+  if (!data.slots || typeof data.slots !== 'object' || Array.isArray(data.slots)) {
+    return emptyTabSlots();
+  }
+  const rawSlots = data.slots as Record<string, unknown>;
+  if (data.version === TAB_SLOTS_V1_VERSION) {
+    return migrateTabSlotsFromV1(sanitizeSlotMap(rawSlots, TAB_SLOT_IDS_V1));
+  }
+  if (data.version !== TAB_SLOTS_VERSION) return emptyTabSlots();
+  return { version: TAB_SLOTS_VERSION, slots: sanitizeSlotMap(rawSlots, TAB_SLOT_IDS) };
 }
 
 export function loadTabSlots(): TabSlotsState {
   try {
     const text = localStorage.getItem(TAB_SLOTS_STORAGE_KEY);
-    if (!text) return emptyTabSlots();
-    return parseTabSlots(JSON.parse(text));
+    if (!text) return defaultTabSlots();
+    const raw = JSON.parse(text) as unknown;
+    const parsed = parseTabSlots(raw);
+    // Persist a one-time v1 → v2 rewrite so later loads stay on version 2.
+    if (raw && typeof raw === 'object' && (raw as { version?: unknown }).version === TAB_SLOTS_V1_VERSION) {
+      saveTabSlots(parsed);
+    }
+    return parsed;
   } catch {
     return emptyTabSlots();
   }
